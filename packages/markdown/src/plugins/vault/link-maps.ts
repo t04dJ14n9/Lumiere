@@ -61,7 +61,7 @@ export class LinkMaps {
     this.forgetMentions(sourcePath);
     this.linkpaths.set(sourcePath, links);
     for (const link of links) {
-      const key = linkLookupKey(link.path);
+      const key = mentionKey(link.path);
       const sources = this.mentions.get(key) ?? new Set<string>();
       sources.add(sourcePath);
       this.mentions.set(key, sources);
@@ -162,7 +162,7 @@ export class LinkMaps {
 
   private forgetMentions(sourcePath: string): void {
     for (const link of this.linkpaths.get(sourcePath) ?? []) {
-      const key = linkLookupKey(link.path);
+      const key = mentionKey(link.path);
       const sources = this.mentions.get(key);
       sources?.delete(sourcePath);
       if (sources?.size === 0) {
@@ -170,6 +170,11 @@ export class LinkMaps {
       }
     }
   }
+}
+
+/** A folder link may end in `/`, which leaves no name to look the link up by. */
+function mentionKey(linkpath: string): string {
+  return linkLookupKey(linkpath.replace(/\/+$/u, ""));
 }
 
 /** Same entries in the same order; a missing map is an empty one, as the readers see it. */

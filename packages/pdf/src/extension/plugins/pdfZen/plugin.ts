@@ -9,9 +9,9 @@ import { StatusBarAfterZen, type StatusBarSetting } from "./status-bar";
  * Zen mode for PDFs: VS Code's own Zen Mode (hidden sidebar, status bar and
  * panels, full screen, the reader's `zenMode.*` settings), plus the viewer's
  * part of it. Viewers are told while it lasts so full-screen zen exit can be
- * reported; PDF controls stay on the status bar / command palette (no
- * floating overlay). Core has no way to ask "is zen on?", so there are two
- * commands, chosen by the `inZenMode` context key in menus and keybindings.
+ * reported; PDF controls stay on the status bar / command palette. Core has
+ * no way to ask "is zen on?", so there are two commands, chosen by the
+ * `inZenMode` context key in menus and keybindings.
  * Leaving zen gives back the status bar, which Cursor otherwise keeps hidden
  * (see `StatusBarAfterZen`).
  */
@@ -51,12 +51,7 @@ export const pdfZenPlugin: Plugin = {
       panels.onDidOpen((panel) => panel.setZen(on)),
       "listener",
     );
-    ctx.own(
-      panels.handle("zen", (_panel, message) =>
-        message.exit ? exit() : left(),
-      ),
-      "message handler",
-    );
+    ctx.own(panels.handle("zen", left), "message handler");
     ctx.own(
       vscode.commands.registerCommand(ZEN_COMMAND_IDS.enterZen, enter),
       "command",

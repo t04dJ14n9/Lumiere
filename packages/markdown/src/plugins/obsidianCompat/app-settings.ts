@@ -5,6 +5,7 @@ export const OVERRIDE_KEYS = [
   "links.newLinkFormat",
   "files.attachmentFolder",
   "files.newNoteFolder",
+  "files.newNoteTemplate",
   "vault.excludedFiles",
   "properties.display",
   "editor.defaultMode",
@@ -38,6 +39,7 @@ export function mapAppSettings(value: unknown): ObsidianOverrides {
     ],
     ["files.attachmentFolder", attachmentFolder(value.attachmentFolderPath)],
     ["files.newNoteFolder", newNoteFolder(value)],
+    ["files.newNoteTemplate", stringValue(value.newFileTemplate)],
     ["vault.excludedFiles", ignoreFilters(value.userIgnoreFilters)],
     [
       "properties.display",
@@ -69,6 +71,9 @@ function member(
   return typeof value === "string" && allowed.includes(value)
     ? value
     : undefined;
+}
+function stringValue(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
 }
 function invertBoolean(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? !value : undefined;

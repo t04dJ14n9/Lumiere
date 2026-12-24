@@ -107,7 +107,7 @@ const svgAttributes = {
   "stroke-linecap": "round",
   "stroke-linejoin": "round",
 };
-function iconHTML(node: IconNode, cls: string): string {
+export function iconHTML(node: IconNode, cls: string): string {
   const attributes = (
     attrs: Record<string, string | number | undefined>,
   ): string =>

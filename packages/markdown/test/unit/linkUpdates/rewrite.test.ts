@@ -6,9 +6,11 @@ import {
   linkpathOf,
   vaultLinks,
 } from "../../../src/markdown/metadata/linkpaths";
+import { linkSource } from "../../../src/plugins/linkUpdates/link-source";
 import { rewriteLinks } from "../../../src/plugins/linkUpdates/rewrite";
 import type { RewriteContext } from "../../../src/plugins/linkUpdates/rewrite";
 import { memoryVaults } from "../views/fakes";
+import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
 
 /** Apply edits (line/col) to text, last first. */
 function apply(text: string, edits: ReturnType<typeof rewriteLinks>): string {
@@ -148,7 +150,7 @@ test("a Markdown link keeps its angle brackets and its title", () => {
     apply(text, rewriteLinks(text, "A.md", ctx)),
     [
       "[a](<New (1).md#Some Part>)",
-      '[b](New%20(1).md "Title")',
+      '[b](New%20%281%29.md "Title")',
       "[c](<New (1).md> 'single')",
     ].join("\n"),
   );
@@ -173,12 +175,12 @@ test("a bare destination encodes backslashes as well as spaces", () => {
   );
 });
 
-test("a bare destination encodes the parentheses that have no partner", () => {
+test("a bare destination encodes every parenthesis", () => {
   const text = "[a](Old.md)";
   const written = {
     "New).md": "[a](New%29.md)",
     "New(.md": "[a](New%28.md)",
-    "a (1) b).md": "[a](a%20(1)%20b%29.md)",
+    "a (1) b).md": "[a](a%20%281%29%20b%29.md)",
     ")a(.md": "[a](%29a%28.md)",
   };
   for (const [name, link] of Object.entries(written)) {
@@ -245,10 +247,10 @@ test("text showing the renamed file's name follows it; the writer's own text sta
   assert.equal(
     apply(text, rewriteLinks(text, "A.md", ctx)),
     [
-      "[New](New.md) [New](New.md) [New](New.md) [mine](New.md)",
-      "[lib/Deeper](lib/Deeper.md) [[lib/Deeper|Deeper]] [[lib/Deeper|mine]]",
+      "[New](/New.md) [New](/New.md) [New](/New.md) [mine](/New.md)",
+      "[lib/Deeper](/lib/Deeper.md) [[lib/Deeper|Deeper]] [[lib/Deeper|mine]]",
       // Without a folder in the link, Obsidian keeps a wikilink's alias.
-      "[[New|Old]] [[lib/Deeper\\|Deeper]] ![photo.png](photo.png)",
+      "[[New|Old]] [[lib/Deeper\\|Deeper]] ![photo.png](/photo.png)",
     ].join("\n"),
   );
 });
@@ -277,7 +279,7 @@ test("a dot in a wikilink's note name is not an extension when its alias follows
     apply(text, rewriteLinks(text, "A.md", ctx)),
     [
       "[[lib/Final|Report]] [[lib/Final|Final]] [[lib/Final\\|Final]]",
-      "[[lib/New.v2|New.v2]] [New.v2](lib/New.v2.md) [[lib/photo.v2.png|photo.v2.png]]",
+      "[[lib/New.v2|New.v2]] [New.v2](/lib/New.v2.md) [[lib/photo.v2.png|photo.v2.png]]",
     ].join("\n"),
   );
 });
@@ -291,7 +293,7 @@ test("link text written from a new name escapes brackets and backslashes", () =>
   );
   assert.equal(
     apply(text, rewriteLinks(text, "A.md", ctx)),
-    "[a\\[b\\]\\\\c](a[b]%5Cc.md) ![a\\[b\\]\\\\c](a[b]%5Cc.md) [lib/De\\]ep](lib/De]ep.md)",
+    "[a\\[b\\]\\\\c](/a[b]%5Cc.md) ![a\\[b\\]\\\\c](/a[b]%5Cc.md) [lib/De\\]ep](/lib/De]ep.md)",
   );
 });
 
@@ -319,7 +321,7 @@ test("link text escaped by one rename follows the next rename", () => {
       escaped,
       rewriteLinks(escaped, "A.md", context(notes, secondRenames, "absolute")),
     ),
-    "[Final](Final.md) [lib/Last](lib/Last.md)",
+    "[Final](/Final.md) [lib/Last](/lib/Last.md)",
   );
 });
 
@@ -343,8 +345,8 @@ test("a title with escaped quotes survives a rename", () => {
   assert.equal(
     apply(text, rewriteLinks(text, "A.md", ctx)),
     [
-      '[a](New%20(1).md "Say \\"hello\\"")',
-      "[b](New%20(1).md 'it\\'s')",
+      '[a](New%20%281%29.md "Say \\"hello\\"")',
+      "[b](New%20%281%29.md 'it\\'s')",
       '[c](<New (1).md> "Say \\"hello\\"")',
     ].join("\n"),
   );
@@ -470,6 +472,7 @@ test("a rename to a name with quotes keeps every frontmatter style valid", async
     "  - '[[Old]]'",
     '  - "[[Old|shown]]"',
     "  - see [[Old]]",
+    '  - "[[Old]] [o](Old.md)"',
     "flow: ['[[Old]]', \"[[Old]]\"]",
     "---",
     "[[Old]]",
@@ -483,8 +486,9 @@ test("a rename to a name with quotes keeps every frontmatter style valid", async
   assert.deepEqual(document.toJS(), {
     single: link,
     double: link,
-    plain: `see ${link} here`,
-    list: [link, `[[It's "q"|shown]]`, `see ${link}`],
+    // A link inside other text is no link, as in Obsidian.
+    plain: "see [[Old]] here",
+    list: [link, `[[It's "q"|shown]]`, "see [[Old]]", "[[Old]] [o](Old.md)"],
     flow: [link, link],
   });
   // Quoted values keep their quoting; the body is written as it is.
@@ -505,16 +509,33 @@ test("a link to a name with an apostrophe in a single-quoted value is found and 
   );
 });
 
-test("a plain value that cannot hold the new name is written double-quoted", async () => {
+test("a Markdown link in a property is rewritten in the value's own quoting, percent-encoded as in the body", async () => {
   const { parse } = await import("yaml");
-  const text = ["---", "up: see [[Old]]", "---", ""].join("\n");
-  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a #b: c.md" });
+  const text = [
+    "---",
+    "single: '[Old](Old.md)'",
+    'double: "[shown](Old.md#a%20b)"',
+    "literal: |",
+    "  [o](<Old.md>)",
+    "folded: >-",
+    "  [Old](Old.md)",
+    "inside: see [o](Old.md)",
+    "---",
+    "[Old](Old.md)",
+  ].join("\n");
+  const name = `It's #"q".md`;
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": name });
   const result = apply(text, rewriteLinks(text, "A.md", ctx));
-  // The name's `#` cannot be spelled in a wikilink, so the link is a Markdown
-  // one; its text still holds ` #` and `: `, which a plain value cannot.
-  const link = "[a #b: c](a%20%23b%3A%20c.md)";
-  assert.equal(result, ["---", `up: "see ${link}"`, "---", ""].join("\n"));
-  assert.deepEqual(parse(result.split("---")[1]!), { up: `see ${link}` });
+  const encoded = `It's%20%23"q".md`;
+  const body = `[It's #"q"](${encoded})`;
+  assert.deepEqual(parse(result.split("---")[1]!), {
+    single: body,
+    double: `[shown](${encoded}#a%20b)`,
+    literal: `[o](<It's %23"q".md>)\n`,
+    folded: body,
+    inside: "see [o](Old.md)",
+  });
+  assert.ok(result.endsWith(`\n${body}`), result);
 });
 
 test("a relative link to a note beside a root note of the same name keeps ./ and reads back", () => {
@@ -627,16 +648,17 @@ test("a wikilink to a name it cannot spell becomes a Markdown link with the note
   const text = "[[Old]] [[Old#Part]]";
   const renames = { "Old.md": "sub/a#b.MD" };
   const notes = { ...vault, "A.md": text };
+  // Shortest path: the name alone is unique.
   assert.equal(
     apply(text, rewriteLinks(text, "A.md", context(notes, renames))),
-    "[a#b](sub/a%23b.MD) [a#b#Part](sub/a%23b.MD#Part)",
+    "[a#b](a%23b.MD) [a#b#Part](a%23b.MD#Part)",
   );
   assert.equal(
     apply(
       text,
       rewriteLinks(text, "A.md", context(notes, renames, "absolute")),
     ),
-    "[sub/a#b](sub/a%23b.MD) [sub/a#b#Part](sub/a%23b.MD#Part)",
+    "[sub/a#b](/sub/a%23b.MD) [sub/a#b#Part](/sub/a%23b.MD#Part)",
   );
 });
 
@@ -674,7 +696,7 @@ test("a caret in the renamed file is encoded separately from its block reference
   const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a^b]].md" });
   assert.equal(
     apply(text, rewriteLinks(text, "A.md", ctx)),
-    "[shown](a%5Eb%5D%5D.md#^block)",
+    "[shown](a^b]].md#^block)",
   );
   const caret = context({ ...vault, "A.md": text }, { "Old.md": "a^b.md" });
   assert.equal(
@@ -698,8 +720,8 @@ test("fallback destinations reach a nested note in every link format", () => {
   const notes = { [source]: text, "notes/Old.md": "" };
   const renames = { "notes/Old.md": "notes/A#B.md" };
   for (const [format, path] of [
-    ["shortest", "notes/A%23B.md"],
-    ["absolute", "notes/A%23B.md"],
+    ["shortest", "A%23B.md"],
+    ["absolute", "/notes/A%23B.md"],
     ["relative", "../../notes/A%23B.md"],
   ] as const) {
     assert.equal(
@@ -714,10 +736,7 @@ test("a renamed PDF embed keeps its page and height in both link syntaxes", () =
   const notes = { "Home.md": text, "notes/Old.pdf": "" };
   for (const [name, expected] of [
     ["A^B.pdf", "![[A^B.pdf#page=3&height=400]]"],
-    [
-      "A#B.pdf",
-      "![A#B.pdf#page=3&height=400](notes/A%23B.pdf#page=3&height=400)",
-    ],
+    ["A#B.pdf", "![A#B.pdf#page=3&height=400](A%23B.pdf#page=3&height=400)"],
   ] as const) {
     const ctx = context(notes, { "notes/Old.pdf": `notes/${name}` });
     const result = apply(text, rewriteLinks(text, "Home.md", ctx));
@@ -794,7 +813,7 @@ const ROOTED_LINKS = [
   "[note](/folder/note.md)",
 ].join("\n");
 
-test("a rooted link to a renamed note is written in the link format, without its slash (Obsidian 1.15.1)", () => {
+test("a rooted link to a renamed note is written in the link format and keeps its slash", () => {
   const base = {
     "folder/note.md": "# Heading\n",
     "folder/sub.md": "",
@@ -807,31 +826,31 @@ test("a rooted link to a renamed note is written in the link format, without its
       { "folder/note.md": "other/note.md" },
       {
         shortest: [
-          "[a](note.md)",
-          "[b](note.md#Heading)",
+          "[a](/other/note.md)",
+          "[b](/other/note.md#Heading)",
           "[c](note.md)",
           "[[note]]",
-          '[d](note.md "title")',
-          "[e](note.md)",
-          "[note](note.md)",
+          '[d](/other/note.md "title")',
+          "[e](/other/note.md)",
+          "[note](/other/note.md)",
         ],
         relative: [
-          "[a](other/note.md)",
-          "[b](other/note.md#Heading)",
+          "[a](/other/note.md)",
+          "[b](/other/note.md#Heading)",
           "[c](other/note.md)",
           "[[other/note]]",
-          '[d](other/note.md "title")',
-          "[e](other/note.md)",
-          "[note](other/note.md)",
+          '[d](/other/note.md "title")',
+          "[e](/other/note.md)",
+          "[note](/other/note.md)",
         ],
         absolute: [
-          "[a](other/note.md)",
-          "[b](other/note.md#Heading)",
-          "[c](other/note.md)",
+          "[a](/other/note.md)",
+          "[b](/other/note.md#Heading)",
+          "[c](/other/note.md)",
           "[[other/note]]",
-          '[d](other/note.md "title")',
-          "[e](other/note.md)",
-          "[note](other/note.md)",
+          '[d](/other/note.md "title")',
+          "[e](/other/note.md)",
+          "[note](/other/note.md)",
         ],
       },
     ],
@@ -840,31 +859,31 @@ test("a rooted link to a renamed note is written in the link format, without its
       { "folder/note.md": "other/Renamed Note.md" },
       {
         shortest: [
-          "[a](Renamed%20Note.md)",
-          "[b](Renamed%20Note.md#Heading)",
+          "[a](/other/Renamed%20Note.md)",
+          "[b](/other/Renamed%20Note.md#Heading)",
           "[c](Renamed%20Note.md)",
           "[[Renamed Note]]",
-          '[d](Renamed%20Note.md "title")',
-          "[e](Renamed%20Note.md)",
-          "[Renamed Note](Renamed%20Note.md)",
+          '[d](/other/Renamed%20Note.md "title")',
+          "[e](/other/Renamed%20Note.md)",
+          "[Renamed Note](/other/Renamed%20Note.md)",
         ],
         relative: [
-          "[a](../../other/Renamed%20Note.md)",
-          "[b](../../other/Renamed%20Note.md#Heading)",
+          "[a](/other/Renamed%20Note.md)",
+          "[b](/other/Renamed%20Note.md#Heading)",
           "[c](../../other/Renamed%20Note.md)",
           "[[../../other/Renamed Note]]",
-          '[d](../../other/Renamed%20Note.md "title")',
-          "[e](../../other/Renamed%20Note.md)",
-          "[Renamed Note](../../other/Renamed%20Note.md)",
+          '[d](/other/Renamed%20Note.md "title")',
+          "[e](/other/Renamed%20Note.md)",
+          "[Renamed Note](/other/Renamed%20Note.md)",
         ],
         absolute: [
-          "[a](other/Renamed%20Note.md)",
-          "[b](other/Renamed%20Note.md#Heading)",
-          "[c](other/Renamed%20Note.md)",
+          "[a](/other/Renamed%20Note.md)",
+          "[b](/other/Renamed%20Note.md#Heading)",
+          "[c](/other/Renamed%20Note.md)",
           "[[other/Renamed Note]]",
-          '[d](other/Renamed%20Note.md "title")',
-          "[e](other/Renamed%20Note.md)",
-          "[Renamed Note](other/Renamed%20Note.md)",
+          '[d](/other/Renamed%20Note.md "title")',
+          "[e](/other/Renamed%20Note.md)",
+          "[Renamed Note](/other/Renamed%20Note.md)",
         ],
       },
     ],
@@ -873,31 +892,31 @@ test("a rooted link to a renamed note is written in the link format, without its
       { "folder/note.md": "folder/note2.md" },
       {
         shortest: [
-          "[a](note2.md)",
-          "[b](note2.md#Heading)",
+          "[a](/folder/note2.md)",
+          "[b](/folder/note2.md#Heading)",
           "[c](note2.md)",
           "[[note2]]",
-          '[d](note2.md "title")',
-          "[e](note2.md)",
-          "[note2](note2.md)",
+          '[d](/folder/note2.md "title")',
+          "[e](/folder/note2.md)",
+          "[note2](/folder/note2.md)",
         ],
         relative: [
-          "[a](../../folder/note2.md)",
-          "[b](../../folder/note2.md#Heading)",
+          "[a](/folder/note2.md)",
+          "[b](/folder/note2.md#Heading)",
           "[c](../../folder/note2.md)",
           "[[../../folder/note2]]",
-          '[d](../../folder/note2.md "title")',
-          "[e](../../folder/note2.md)",
-          "[note2](../../folder/note2.md)",
+          '[d](/folder/note2.md "title")',
+          "[e](/folder/note2.md)",
+          "[note2](/folder/note2.md)",
         ],
         absolute: [
-          "[a](folder/note2.md)",
-          "[b](folder/note2.md#Heading)",
-          "[c](folder/note2.md)",
+          "[a](/folder/note2.md)",
+          "[b](/folder/note2.md#Heading)",
+          "[c](/folder/note2.md)",
           "[[folder/note2]]",
-          '[d](folder/note2.md "title")',
-          "[e](folder/note2.md)",
-          "[note2](folder/note2.md)",
+          '[d](/folder/note2.md "title")',
+          "[e](/folder/note2.md)",
+          "[note2](/folder/note2.md)",
         ],
       },
     ],
@@ -909,31 +928,31 @@ test("a rooted link to a renamed note is written in the link format, without its
       },
       {
         shortest: [
-          "[a](note.md)",
-          "[b](note.md#Heading)",
+          "[a](/dest/folder/note.md)",
+          "[b](/dest/folder/note.md#Heading)",
           "[c](note.md)",
           "[[note]]",
-          '[d](note.md "title")',
-          "[e](note.md)",
-          "[note](note.md)",
+          '[d](/dest/folder/note.md "title")',
+          "[e](/dest/folder/note.md)",
+          "[note](/dest/folder/note.md)",
         ],
         relative: [
-          "[a](dest/folder/note.md)",
-          "[b](dest/folder/note.md#Heading)",
+          "[a](/dest/folder/note.md)",
+          "[b](/dest/folder/note.md#Heading)",
           "[c](dest/folder/note.md)",
           "[[dest/folder/note]]",
-          '[d](dest/folder/note.md "title")',
-          "[e](dest/folder/note.md)",
-          "[note](dest/folder/note.md)",
+          '[d](/dest/folder/note.md "title")',
+          "[e](/dest/folder/note.md)",
+          "[note](/dest/folder/note.md)",
         ],
         absolute: [
-          "[a](dest/folder/note.md)",
-          "[b](dest/folder/note.md#Heading)",
-          "[c](dest/folder/note.md)",
+          "[a](/dest/folder/note.md)",
+          "[b](/dest/folder/note.md#Heading)",
+          "[c](/dest/folder/note.md)",
           "[[dest/folder/note]]",
-          '[d](dest/folder/note.md "title")',
-          "[e](dest/folder/note.md)",
-          "[note](dest/folder/note.md)",
+          '[d](/dest/folder/note.md "title")',
+          "[e](/dest/folder/note.md)",
+          "[note](/dest/folder/note.md)",
         ],
       },
     ],
@@ -1039,9 +1058,9 @@ test("a moved note's ./ and ../ links are rewritten when they would name another
           "[[./x]]",
         ],
         absolute: [
-          "[1](a/b/x.md)",
-          "[2](a/x.md)",
-          "[3](a/b/c/x.md)",
+          "[1](/a/b/x.md)",
+          "[2](/a/x.md)",
+          "[3](/a/b/c/x.md)",
           "[4](../../../x.md)",
           "[5](../../../../x.md)",
           "[[a/b/x]]",
@@ -1070,7 +1089,7 @@ test("a moved note's ./ and ../ links are rewritten when they would name another
         absolute: [
           "[1](../x.md)",
           "[2](../../x.md)",
-          "[3](a/b/c/x.md)",
+          "[3](/a/b/c/x.md)",
           "[4](../../../x.md)",
           "[5](../../../../x.md)",
           "[[../x]]",
@@ -1097,10 +1116,10 @@ test("a moved note's ./ and ../ links are rewritten when they would name another
           "[[../../x]]",
         ],
         absolute: [
-          "[1](a/b/x.md)",
-          "[2](a/x.md)",
-          "[3](a/b/c/x.md)",
-          "[4](x.md)",
+          "[1](/a/b/x.md)",
+          "[2](/a/x.md)",
+          "[3](/a/b/c/x.md)",
+          "[4](/x.md)",
           "[5](../../../../x.md)",
           "[[a/b/x]]",
         ],
@@ -1126,9 +1145,9 @@ test("a moved note's ./ and ../ links are rewritten when they would name another
           "[[../../b/x]]",
         ],
         absolute: [
-          "[1](a/b/x.md)",
+          "[1](/a/b/x.md)",
           "[2](../../x.md)",
-          "[3](a/b/c/x.md)",
+          "[3](/a/b/c/x.md)",
           "[4](../../../x.md)",
           "[5](../../../../x.md)",
           "[[a/b/x]]",
@@ -1176,7 +1195,7 @@ test("moving a folder rewrites links between its notes and to them, not a rooted
   };
   const insideExpected: Expected = {
     shortest: [
-      "[sib](tasks.md)",
+      "[sib](/arch/A/tasks.md)",
       "[sib2](tasks.md)",
       "[sib3](tasks.md)",
       "[[tasks]]",
@@ -1185,7 +1204,7 @@ test("moving a folder rewrites links between its notes and to them, not a rooted
       "[[X]]",
     ],
     relative: [
-      "[sib](tasks.md)",
+      "[sib](/arch/A/tasks.md)",
       "[sib2](tasks.md)",
       "[sib3](tasks.md)",
       "[[tasks]]",
@@ -1194,9 +1213,9 @@ test("moving a folder rewrites links between its notes and to them, not a rooted
       "[[X]]",
     ],
     absolute: [
-      "[sib](arch/A/tasks.md)",
-      "[sib2](arch/A/tasks.md)",
-      "[sib3](arch/A/tasks.md)",
+      "[sib](/arch/A/tasks.md)",
+      "[sib2](/arch/A/tasks.md)",
+      "[sib3](/arch/A/tasks.md)",
       "[[arch/A/tasks]]",
       "[out](/areas/X.md)",
       "[out2](../../areas/X.md)",
@@ -1204,16 +1223,20 @@ test("moving a folder rewrites links between its notes and to them, not a rooted
     ],
   };
   const outsideExpected: Expected = {
-    shortest: ["[a](overview.md)", "[b](tasks.md#H)", "[c](tasks.md)"],
+    shortest: [
+      "[a](/arch/A/overview.md)",
+      "[b](/arch/A/tasks.md#H)",
+      "[c](tasks.md)",
+    ],
     relative: [
-      "[a](../arch/A/overview.md)",
-      "[b](../arch/A/tasks.md#H)",
+      "[a](/arch/A/overview.md)",
+      "[b](/arch/A/tasks.md#H)",
       "[c](../arch/A/tasks.md)",
     ],
     absolute: [
-      "[a](arch/A/overview.md)",
-      "[b](arch/A/tasks.md#H)",
-      "[c](arch/A/tasks.md)",
+      "[a](/arch/A/overview.md)",
+      "[b](/arch/A/tasks.md#H)",
+      "[c](/arch/A/tasks.md)",
     ],
   };
   for (const format of FORMATS) {
@@ -1245,7 +1268,7 @@ test("a moved note's ../ link above the vault root keeps its text; a ./ link tha
   const expected: Expected = {
     shortest: ["[X](../X.md)", "[[../X]]", "[Y](notes/Y.md)"],
     relative: ["[X](../X.md)", "[[../X]]", "[Y](notes/Y.md)"],
-    absolute: ["[X](../X.md)", "[[../X]]", "[Y](notes/Y.md)"],
+    absolute: ["[X](../X.md)", "[[../X]]", "[Y](/notes/Y.md)"],
   };
   for (const format of FORMATS) {
     const ctx = context(notes, { "notes/A.md": "A.md" }, format);
@@ -1267,7 +1290,7 @@ test("a moved note's ../ link that no longer resolves is rewritten (Obsidian 1.1
   const expected: Expected = {
     shortest: ["[u](note.md)", "[[note]]"],
     relative: ["[u](../../folder/note.md)", "[[../../folder/note]]"],
-    absolute: ["[u](folder/note.md)", "[[folder/note]]"],
+    absolute: ["[u](/folder/note.md)", "[[folder/note]]"],
   };
   for (const format of FORMATS) {
     const ctx = context(notes, { "src.md": "deep/dir/src.md" }, format);
@@ -1302,9 +1325,9 @@ test("a moved note's folder-qualified link is rewritten when the new folder hold
       "[l](../old/assets/image.png)",
     ],
     absolute: [
-      "![i](old/assets/image.png)",
+      "![i](/old/assets/image.png)",
       "![[old/assets/image.png]]",
-      "[l](old/assets/image.png)",
+      "[l](/old/assets/image.png)",
     ],
   };
   for (const format of FORMATS) {
@@ -1338,7 +1361,7 @@ test("a moved note's link by name or by folder and name is rewritten when a near
       {
         shortest: ["[[old/B]]", "[b](old/B.md)"],
         relative: ["[[../old/B]]", "[b](../old/B.md)"],
-        absolute: ["[[old/B]]", "[b](old/B.md)"],
+        absolute: ["[[old/B]]", "[b](/old/B.md)"],
       },
     ],
     [
@@ -1347,7 +1370,7 @@ test("a moved note's link by name or by folder and name is rewritten when a near
       {
         shortest: ["[[old/sub/N]]", "[n](old/sub/N.md)"],
         relative: ["[[../old/sub/N]]", "[n](../old/sub/N.md)"],
-        absolute: ["[[old/sub/N]]", "[n](old/sub/N.md)"],
+        absolute: ["[[old/sub/N]]", "[n](/old/sub/N.md)"],
       },
     ],
   ];
@@ -1408,5 +1431,100 @@ test("relative wikilinks keep the note extension when an attachment shadows the 
   assert.equal(
     apply(text, rewriteLinks(text, "folder/A.md", ctx)),
     "[[folder/B.pdf.md]]",
+  );
+});
+
+test("renaming a linked image's destination keeps the image, also when both move", () => {
+  const text =
+    "[![Cover](pic.png)](Old.md) [![b](https://x.io/b.svg)](Old.md) [![c (1)](pic.png)](Old.md)";
+  const notes = { ...vault, "A.md": text };
+  const outer = context(notes, { "Old.md": "New.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", outer)),
+    "[![Cover](pic.png)](New.md) [![b](https://x.io/b.svg)](New.md) [![c (1)](pic.png)](New.md)",
+  );
+  const both = context(notes, { "Old.md": "New.md", "pic.png": "art.png" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", both)),
+    "[![Cover](art.png)](New.md) [![b](https://x.io/b.svg)](New.md) [![c (1)](art.png)](New.md)",
+  );
+});
+
+/** As `context`, in a vault where a folder link opens its `index.md`. */
+function folderNoteContext(
+  notes: Record<string, string>,
+  renames: Record<string, string>,
+): RewriteContext {
+  const index = new MemoryVaultIndex({
+    root: "file:///vault",
+    folderNote: "index.md",
+    linkFormat: "shortest",
+  });
+  index.replaceFiles(
+    Object.keys(notes).map((path) => ({
+      uri: `file:///vault/${path}`,
+      path,
+      mtime: 1,
+      size: 1,
+    })),
+  );
+  const map = new Map(Object.entries(renames));
+  const pathsAfter = Object.keys(notes).map((path) => map.get(path) ?? path);
+  const after = index.resolverFor(pathsAfter);
+  return {
+    renames: map,
+    resolve: (linkpath, source, syntax) =>
+      index.resolveLink(linkpath, source, syntax)?.path,
+    resolveAfter: (linkpath, source, syntax) =>
+      after(linkpath, source, syntax)?.path,
+    pathsAfter,
+    format: "shortest",
+  };
+}
+
+test("a link to a folder note keeps naming its folder when the folder is renamed", () => {
+  const text =
+    "[[Projects]] [[Projects|mine]] [p](Projects/) [q](Projects) [[Projects/index]] [[sub/Area]]";
+  const notes = {
+    "Projects/index.md": "",
+    "sub/Area/index.md": "",
+    "A.md": text,
+  };
+  const ctx = folderNoteContext(notes, {
+    "Projects/index.md": "Work/index.md",
+    "sub/Area/index.md": "sub/Zone/index.md",
+  });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "[[Work]] [[Work|mine]] [p](Work/) [q](Work) [[Work/index]] [[sub/Zone]]",
+  );
+});
+
+test("a link holding many images that fails to parse is given up at once", () => {
+  const original = `[${"![a](b)".repeat(24)} x`;
+  const started = performance.now();
+  assert.equal(linkSource(original), undefined);
+  assert.ok(performance.now() - started < 200);
+});
+
+test("a linked image with an escaped bracket in its alt text stays", () => {
+  const text = "[![a\\]](pic.png)](Old.md)";
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "New.md" });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "[![a\\]](pic.png)](New.md)",
+  );
+});
+
+test("text naming a folder follows its rename whether or not the link ends in a slash", () => {
+  const text =
+    "[Projects](Projects/) [Projects](Projects) [mine](Projects/) [Projects/](Projects/)";
+  const notes = { "Projects/index.md": "", "A.md": text };
+  const ctx = folderNoteContext(notes, {
+    "Projects/index.md": "Work/index.md",
+  });
+  assert.equal(
+    apply(text, rewriteLinks(text, "A.md", ctx)),
+    "[Work](Work/) [Work](Work) [mine](Work/) [Projects/](Work/)",
   );
 });

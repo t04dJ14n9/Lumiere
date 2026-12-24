@@ -179,6 +179,7 @@ export class TableToolbar {
       canFormat: this.clipboard.canFormat,
       format: (marker) => this.clipboard.formatCells(range, marker),
       clear: () => this.clipboard.clearCells(range),
+      remove: () => this.clipboard.remove(range, true),
       execute: (operation, focus) => this.selection.execute(operation, focus),
     };
   }

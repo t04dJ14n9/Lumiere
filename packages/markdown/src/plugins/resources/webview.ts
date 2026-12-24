@@ -1,7 +1,13 @@
 import type { Context, Plugin } from "@workshop/core";
 import { RecentlyUsed } from "../../shared/recently-used";
-import { splitLinktext, type LinkSyntax } from "../../shared/vault-path";
-import type { BaseEntries, Resource } from "./api";
+import {
+  folderOf,
+  splitLinktext,
+  type LinkSyntax,
+} from "../../shared/vault-path";
+import type { BaseEntries, BaseNoteEntry, Resource } from "./api";
+import type { FileScope } from "../../markdown/bases/file-scope";
+import { decodeFiles } from "./base-file-columns";
 import { protocol } from "./protocol";
 import { PageBaseSnapshot } from "./page-base-snapshot";
 
@@ -51,6 +57,16 @@ export const resourcesWebview: Plugin = {
       peek: (target, source, syntax) =>
         cache.get(makeResourceKey(target, source, syntax)),
       bases: (source) => loads.bases(source),
+      baseFiles: (scope) => loads.baseFiles(scope),
+      picture: async (target, note) => {
+        // A link is found from its note's folder: the rows of a folder that
+        // name one picture share what was found.
+        const key = `picture\0${folderOf(note)}\0${target}`;
+        const picture =
+          cache.get(key) ?? (await loads.picture(key, { target, note }));
+        cache.set(key, picture);
+        return picture;
+      },
       load: async (target, source, syntax) => {
         const key = makeResourceKey(target, source, syntax);
         const cached = cache.get(key);
@@ -78,7 +94,15 @@ function sharedLoads(ctx: Context) {
   // Every base embed of this panel shares one copy of the vault snapshot.
   const bases = new PageBaseSnapshot();
   const baseLoads = new Map<string, Promise<BaseEntries>>();
+  const files = new PageBaseSnapshot();
+  const fileLoads = new Map<string, Promise<BaseNoteEntry[]>>();
+  const pictures = new Map<string, Promise<Resource>>();
   return {
+    picture(key: string, params: { target: string; note: string }) {
+      return shareWhileRunning(pictures, key, () =>
+        ctx.rpc.call(protocol, "picture", params),
+      );
+    },
     load(target: string, source?: string, syntax?: LinkSyntax) {
       const key = makeResourceKey(splitLinktext(target).path, source, syntax);
       return shareWhileRunning(running, key, () => {
@@ -111,10 +135,24 @@ function sharedLoads(ctx: Context) {
           }));
       });
     },
+    /** The page's copy of the files that are not notes, brought up to date. */
+    baseFiles(scope: FileScope): Promise<BaseNoteEntry[]> {
+      return shareWhileRunning(fileLoads, JSON.stringify(scope), () => {
+        const snapshot = files.have;
+        return ctx.rpc
+          .call(protocol, "baseFiles", {
+            scope,
+            ...(snapshot === undefined ? {} : { snapshot }),
+          })
+          .then((reply) => files.entriesAfter(decodeFiles(reply)));
+      });
+    },
     /** A file changed: a load already running may answer its old version. */
     clear: () => {
       running.clear();
       baseLoads.clear();
+      fileLoads.clear();
+      pictures.clear();
     },
   };
 }

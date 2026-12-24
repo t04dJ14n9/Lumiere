@@ -1,15 +1,21 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, type TransactionSpec } from "@codemirror/state";
 import { Direction, type EditorView } from "@codemirror/view";
-import { copyCells } from "../../markdown/tables/clipboard-formats";
 import {
   parseTable,
+  rangeTexts,
   type CellPosition,
   type CellRange,
 } from "../../markdown/tables/model";
 import { TableKeyboard } from "./keyboard";
-import { cellArrow, entersTable, navigationKey } from "./navigation";
+import { noteMotionKeys } from "./note-motion-keys";
+import {
+  cellArrow,
+  entersTable,
+  navigationKey,
+  reachesIntoTable,
+} from "./navigation";
 import type { TableGrid } from "./grid";
 import type { CellProjection } from "./projection";
 import type { TableSelection } from "./selection";
@@ -128,9 +134,28 @@ test("ArrowDown leaves without adding a table row and ArrowUp entry retains the 
   assert.deepEqual(fixture.opened.at(-1)?.position, { row: 2, column: 1 });
 });
 
-test("Shift+Tab before the header leaves above it; ArrowDown at EOF makes prose space, not a row", () => {
+test("Shift+Tab in the first header cell adds an empty header row above", () => {
+  const fixture = keyboardFixture({ row: 0, column: 0 });
+  assert.equal(fixture.keyboard.move(0, -1), true);
+  assert.deepEqual(fixture.requested, [{ row: 0, column: 2 }]);
+  assert.equal(
+    fixture.replacements[0],
+    "|     |     |     |\n| --- | :-: | --: |\n| a   |  b  |   c |\n| 1   |  2  |   3 |\n| 4   |  5  |   6 |",
+  );
+});
+
+test("Shift+Tab in the first body cell goes to the last header cell", () => {
+  const fixture = keyboardFixture({ row: 1, column: 0 });
+  fixture.keyboard.move(0, -1);
+  assert.deepEqual(fixture.opened, [
+    { position: { row: 0, column: 2 }, selection: "all" },
+  ]);
+  assert.deepEqual(fixture.replacements, []);
+});
+
+test("ArrowUp leaves above the header; ArrowDown at EOF makes prose space, not a row", () => {
   const before = keyboardFixture({ row: 0, column: 0 });
-  before.keyboard.move(0, -1);
+  before.keyboard.arrow({ row: -1, column: 0 }, false);
   assert.equal(
     before.outer.state.doc.lineAt(before.outer.state.selection.main.head).text,
     "",
@@ -310,5 +335,173 @@ test("collapsing a grid selection keeps Shift arrows extending a cell rectangle"
     anchor: { row: 1, column: 0 },
     head: { row: 2, column: 1 },
   });
-  assert.equal(copyCells(model, selection.range!), "1\t2\n4\t5");
+  assert.deepEqual(rangeTexts(model, selection.range!), [
+    ["1", "2"],
+    ["4", "5"],
+  ]);
+});
+
+test("sideways keys at a table's edge reach into it rather than its hidden source", () => {
+  const prefix = "before\n\n";
+  const doc = EditorState.create({ doc: `${prefix}${source}\n\nafter` }).doc;
+  const bounds = { from: prefix.length, to: prefix.length + source.length };
+  const reaches = (head: number, direction: -1 | 1, deletes: boolean) =>
+    reachesIntoTable(doc, bounds, { head, direction, deletes });
+  const { from, to } = bounds;
+  for (const deletes of [false, true]) {
+    assert.equal(reaches(to + 1, -1, deletes), true, "line below");
+    assert.equal(reaches(from - 1, 1, deletes), true, "line above");
+    assert.equal(reaches(to + 2, -1, deletes), false);
+    assert.equal(reaches(from - 2, 1, deletes), false);
+    assert.equal(reaches(from - 1, -1, deletes), false);
+    assert.equal(reaches(to + 1, 1, deletes), false);
+  }
+  assert.equal(reaches(from, -1, false), false, "Left leaves upwards");
+  assert.equal(reaches(from, -1, true), true, "Backspace joins the header");
+  assert.equal(reaches(to, 1, false), false, "Right leaves downwards");
+  assert.equal(reaches(to, 1, true), true, "Delete joins the last row");
+});
+
+test("a note motion from a cell starts at the table's near edge", () => {
+  const table = "| a |\n| - |\n| 1 |";
+  let state = EditorState.create({ doc: `up\n\n${table}\n\ndown` });
+  const opened: unknown[] = [];
+  const outer = {
+    get state() {
+      return state;
+    },
+    dispatch(spec: TransactionSpec) {
+      state = state.update(spec).state;
+    },
+    focus() {},
+  } as unknown as EditorView;
+  const keyboard = new TableKeyboard(
+    {
+      outer,
+      start: () => 4,
+      block: { source: table },
+      model: parseTable(table)!,
+    } as unknown as TableGrid,
+    {
+      close() {},
+      open: (position: unknown) => opened.push(position) > 0,
+    } as unknown as CellProjection,
+    { highlight() {} } as TableSelection,
+    { request() {}, deactivate() {}, menu() {} },
+  );
+  const bindings = noteMotionKeys((direction, command) =>
+    keyboard.leaveFor(direction, command),
+  );
+  const press = (key: string) =>
+    bindings.find((binding) => binding.key === key)!.run!(outer);
+  press("Mod-Home");
+  assert.equal(state.selection.main.head, 0);
+  press("Mod-End");
+  assert.equal(state.selection.main.head, state.doc.length);
+  assert.deepEqual(opened, []);
+  // With nothing below the table, the note's end is its last cell's.
+  state = EditorState.create({ doc: `up\n\n${table}` });
+  press("Mod-End");
+  assert.deepEqual(opened, [{ row: 1, column: 0 }]);
+});
+
+/** A keyboard over `range` selected in `source`, pressing Tab. */
+function blockFixture(range: CellRange, t: TestContext) {
+  // The keys look for a control in a cell's content, which Node has no DOM for.
+  Object.assign(globalThis, { Element: class {} });
+  t.after(() => Reflect.deleteProperty(globalThis, "Element"));
+  const opened: CellPosition[] = [];
+  const selection = {
+    range: range as CellRange | undefined,
+    highlight() {},
+  } as TableSelection;
+  const cellsOf = (markdown: string) =>
+    parseTable(markdown)!.rows.map((row) =>
+      row.map(() => ({ scrollIntoView() {} })),
+    );
+  const grid = {
+    model: parseTable(source)!,
+    cells: cellsOf(source),
+    root: { focus() {} },
+    outer: { state: EditorState.create() },
+    replace(next: string) {
+      grid.model = parseTable(next)!;
+      grid.cells = cellsOf(next) as unknown as HTMLElement[][];
+      // A table of another shape is drawn again, without its selection.
+      delete selection.range;
+      return true;
+    },
+  } as unknown as TableGrid;
+  const keyboard = new TableKeyboard(
+    grid,
+    {
+      open: (position: CellPosition) => opened.push(position) > 0,
+    } as unknown as CellProjection,
+    selection,
+    { request() {}, deactivate() {}, menu() {} },
+  );
+  const tab = (shiftKey = false) => {
+    let prevented = false;
+    keyboard.keyDown({
+      key: "Tab",
+      shiftKey,
+      target: null,
+      preventDefault: () => (prevented = true),
+      stopPropagation() {},
+    } as unknown as KeyboardEvent);
+    assert.equal(prevented, true);
+  };
+  return { tab, grid, selection, opened };
+}
+
+test("Tab over selected cells keeps them selected and moves from where they started", (t) => {
+  const block = {
+    anchor: { row: 0, column: 0 },
+    head: { row: 2, column: 0 },
+  };
+  const fixture = blockFixture(block, t);
+  fixture.tab();
+  assert.deepEqual(fixture.selection.range, {
+    ...block,
+    caret: { row: 0, column: 1 },
+  });
+  fixture.tab();
+  assert.deepEqual(fixture.selection.range?.caret, { row: 0, column: 2 });
+  fixture.tab(true);
+  assert.deepEqual(fixture.selection.range?.caret, { row: 0, column: 1 });
+  assert.deepEqual(fixture.opened, []);
+});
+
+test("Shift+Tab over a column from the first header cell adds a row under the same block", (t) => {
+  const block = {
+    anchor: { row: 0, column: 0 },
+    head: { row: 2, column: 0 },
+  };
+  const fixture = blockFixture(block, t);
+  fixture.tab(true);
+  assert.equal(fixture.grid.model.rows.length, 4);
+  assert.deepEqual(fixture.selection.range, {
+    ...block,
+    caret: { row: 0, column: 2 },
+  });
+});
+
+test("after a paste over selected cells, Tab moves from the last cell written", (t) => {
+  const block = {
+    anchor: { row: 1, column: 0 },
+    head: { row: 2, column: 1 },
+  };
+  const fixture = blockFixture({ ...block, caret: { row: 2, column: 1 } }, t);
+  fixture.tab();
+  assert.deepEqual(fixture.selection.range, {
+    ...block,
+    caret: { row: 2, column: 2 },
+  });
+});
+
+test("Tab from one selected cell opens the next: no block of one cell", (t) => {
+  const position = { row: 1, column: 0 };
+  const fixture = blockFixture({ anchor: position, head: position }, t);
+  fixture.tab();
+  assert.deepEqual(fixture.opened, [{ row: 1, column: 1 }]);
 });

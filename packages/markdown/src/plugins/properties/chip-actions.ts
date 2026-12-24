@@ -1,4 +1,5 @@
 import type { PropertyScalar } from "../../markdown/properties";
+import type { ValueLookup } from "./value-suggestions";
 
 export interface ChipActions {
   editable: boolean;
@@ -9,4 +10,5 @@ export interface ChipActions {
   refresh(): void;
   copy(text: string): void;
   action(action: "save" | "undo" | "redo"): void;
+  lookup?(): ValueLookup;
 }

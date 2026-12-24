@@ -6,6 +6,7 @@ export interface FileEntry {
   uri: string;
   path: string;
   mtime: number;
+  ctime?: number;
   size: number;
   excluded?: boolean;
 }
@@ -18,6 +19,7 @@ export function vaultFile(entry: FileEntry): VaultFile {
   const basename = dot > 0 ? name.slice(0, dot) : name;
   return {
     ...entry,
+    ctime: entry.ctime || entry.mtime,
     basename,
     extension,
   };
@@ -75,17 +77,6 @@ export class FileTable {
 
   withKey(key: string): readonly VaultFile[] {
     return this.byKey.get(key) ?? EMPTY_FILES;
-  }
-
-  /** True when a folder at this path contains at least one file. */
-  hasFolder(folder: string): boolean {
-    const prefix = folder.toLowerCase() + "/";
-    for (const path of this.byLowerPath.keys()) {
-      if (path.startsWith(prefix)) {
-        return true;
-      }
-    }
-    return false;
   }
 
   set(file: VaultFile): void {

@@ -192,3 +192,9 @@ export function splitMarkdownDestination(destination: string): Linkpath {
 export function withoutNoteExtension(path: string): string {
   return path.replace(/\.(?:md|markdown)$/iu, "");
 }
+
+/** What a link shows without a display of its own: `Alien > Ch 1`. */
+export function linkLabel(target: string): string {
+  const { path, subpath } = splitLinktext(target);
+  return [path, ...subpath.split("#")].filter(Boolean).join(" > ");
+}

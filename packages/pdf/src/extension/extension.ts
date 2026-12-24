@@ -8,7 +8,7 @@
  */
 import type { RootContext } from "@workshop/core";
 import { plugins } from "./plugins/catalog";
-export type { PdfVaults } from "./plugins/services";
+export type { PdfNoteOpener, PdfVaults } from "./plugins/services";
 
 export type {
   NoteSelection,

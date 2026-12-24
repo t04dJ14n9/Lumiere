@@ -218,7 +218,9 @@ function validateDocument(
   if (from < 0 || to < from || to > document.getText().length) {
     return { ok: false, reason: "mismatch" };
   }
-  if (document.getText().slice(from, to) !== text) {
+  // Offsets are the source's; the text is the editor's, which has no CRs.
+  const source = document.getText().slice(from, to).replace(/\r\n?/g, "\n");
+  if (source !== text) {
     return { ok: false, reason: "changed" };
   }
   try {

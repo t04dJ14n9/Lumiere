@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { metadata } from "../../../src/markdown/metadata";
+import { sanitizeFrontmatter } from "../../../src/plugins/resources/base-note";
 import { BaseSnapshots } from "../../../src/plugins/resources/base-snapshot";
 import { PageBaseSnapshot } from "../../../src/plugins/resources/page-base-snapshot";
 import type { Resource } from "../../../src/plugins/resources/api";
@@ -102,22 +103,44 @@ test("a note added or removed sends the whole snapshot again", () => {
   );
 });
 
-test("a nested frontmatter object reads as its JSON text, so a view shows its keys", () => {
+test("a Markdown link that is a property's whole value resolves", () => {
+  const index = vault({
+    "A.md": '---\np: "[x](Other.md)"\nq: ["[y](<My Note.md>)"]\n---\n',
+    "Other.md": "",
+    "My Note.md": "",
+  });
+  const { entries } = new BaseSnapshots(index).reply(undefined, undefined);
+  const [a, spaced, other] = entries!;
+  assert.deepEqual(a!.links, ["Other.md", "My Note.md"]);
+  assert.deepEqual(a!.linkLabels, { "0": "x", "1": "y" });
+  assert.deepEqual(a!.resolved, ["Other.md", "My Note.md"]);
+  assert.deepEqual(spaced!.backlinks, ["A.md"]);
+  assert.deepEqual(other!.backlinks, ["A.md"]);
+});
+
+test("a note's properties are cut after 10,000 values", () => {
+  const copied = sanitizeFrontmatter({ long: Array(20_000).fill(1) });
+  const long = copied!.long as unknown[];
+  assert.equal(long.filter((value) => value === 1).length, 9999);
+  assert.equal(long.at(-1), null);
+});
+
+test("a nested frontmatter object crosses as an object", () => {
   const index = vault({ "Nested.md": "---\nmeta:\n  k: 1\n---\n" });
   const snapshots = new BaseSnapshots(index);
   const page = new PageBaseSnapshot();
   const snap = page.take(base(snapshots.reply("Nested.md", page.have)));
-  assert.deepEqual(snap.entries?.[0]?.frontmatter, { meta: '{"k":1}' });
+  assert.deepEqual(snap.entries?.[0]?.frontmatter, { meta: { k: 1 } });
 });
 
-test("an aliased nested object reads as JSON text in every key that uses it", () => {
+test("an aliased nested object crosses whole in every key that uses it", () => {
   const index = vault({ "Alias.md": "---\na: &x\n  k: 1\nb: *x\n---\n" });
   const snapshots = new BaseSnapshots(index);
   const page = new PageBaseSnapshot();
   const snap = page.take(base(snapshots.reply("Alias.md", page.have)));
   assert.deepEqual(snap.entries?.[0]?.frontmatter, {
-    a: '{"k":1}',
-    b: '{"k":1}',
+    a: { k: 1 },
+    b: { k: 1 },
   });
 });
 
@@ -135,4 +158,15 @@ test("a late reply for an older snapshot does not take the page's copy back", ()
   assert.deepEqual(late.entries?.[0]?.tags, ["#t"]);
   const current = page.take(base(snapshots.reply(undefined, page.have)));
   assert.deepEqual(current.entries?.[0]?.tags, ["#t"]);
+});
+
+test("only the property named `tags` gives a note frontmatter tags", () => {
+  const index = vault({ "A.md": "---\ntags: [plural]\ntag: single\n---\n" });
+  const snapshots = new BaseSnapshots(index);
+  const page = new PageBaseSnapshot();
+  const snap = page.take(base(snapshots.reply("A.md", page.have)));
+  assert.deepEqual(snap.entries?.[0]?.tags, ["#plural"]);
+  const single = vault({ "B.md": "---\ntag: single\n---\n" });
+  const only = new BaseSnapshots(single).reply("B.md", undefined);
+  assert.deepEqual(only.entries?.[0]?.tags, []);
 });

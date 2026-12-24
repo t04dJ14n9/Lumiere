@@ -22,7 +22,7 @@ function afterQuotes(text: string): { quotes: string; rest: string } | null {
 /**
  * Caret on a blockquote-wrapped setext title or underline (BH-068).
  * Tab via nestQuote would add another `>` on only one line and break the
- * heading; Backspace via unwrapQuote would drop `>` from the title alone.
+ * heading.
  */
 export function onQuotedSetextHeading(state: EditorState): boolean {
   if (!singleEmptyCaret(state)) {
@@ -57,12 +57,4 @@ export function onQuotedSetextHeading(state: EditorState): boolean {
     return false;
   }
   return setextUnderline.test(next.rest);
-}
-
-/** Text-start Backspace/Shift+Tab: do not unwrap one `>` on a quoted setext. */
-export function refuseQuotedSetextUnwrap(
-  state: EditorState,
-  quotes: string,
-): boolean {
-  return quotes.includes(">") && onQuotedSetextHeading(state);
 }

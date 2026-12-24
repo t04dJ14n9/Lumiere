@@ -3,31 +3,73 @@
  * neighbours take a ring around it, so a depth-1 drawing is already spread.
  * A later hop fills a disk around the note that links it: fanning those notes
  * away from the parent leaves a hub's neighbours on a semicircle.
- * Saved coordinates are copied as they are: a previous layout is not redrawn.
+ * Saved coordinates are copied as they are: a previous layout is not redrawn,
+ * and a new dot that links none of them starts just outside it.
  */
+import {
+  adjacency,
+  diskPoint,
+  GOLDEN_ANGLE,
+  MIN_GAP,
+  ONE_LINK,
+  pointOnRing,
+  reach,
+  type PlacementEdge,
+  type PlacementNode,
+  type Point,
+} from "./placement-links";
+import { placeMany } from "./placement-many";
 import { SeedGrid } from "./seed-grid";
 
-export interface PlacementNode {
-  id: string;
-  /** The note a local graph is drawn around. */
-  focus?: boolean;
-}
+export type { PlacementEdge, PlacementNode, Point };
 
-export interface PlacementEdge {
-  source: string;
-  target: string;
-}
+/**
+ * The layout worker's rest length for a link. Drawings are in its units;
+ * seeding below counts in links.
+ */
+export const LINK_DISTANCE = 30;
+/** Past this many new notes, rings and crowding checks cost seconds. */
+const SPIRAL_ABOVE = 2000;
 
-export interface Point {
-  x: number;
-  y: number;
+/**
+ * Positions for a drawing, in the layout's units: saved ones as they are, the
+ * rest near what they link, or outside the saved ones.
+ */
+export function placeForLayout(
+  nodes: readonly PlacementNode[],
+  edges: readonly PlacementEdge[],
+  saved: ReadonlyMap<string, Point>,
+  positions: Map<string, Point>,
+): void {
+  const kept = new Map<string, Point>();
+  const inLinks = new Map<string, Point>();
+  for (const node of nodes) {
+    const point = saved.get(node.id);
+    if (point) {
+      kept.set(node.id, { x: point.x, y: point.y });
+      inLinks.set(node.id, {
+        x: point.x / LINK_DISTANCE,
+        y: point.y / LINK_DISTANCE,
+      });
+    }
+  }
+  const seeded = new Map<string, Point>();
+  if (nodes.length - kept.size > SPIRAL_ABOVE) {
+    placeMany(nodes, edges, inLinks, seeded);
+  } else {
+    place(nodes, edges, inLinks, seeded);
+  }
+  positions.clear();
+  for (const [id, point] of seeded) {
+    positions.set(
+      id,
+      kept.get(id) ?? {
+        x: point.x * LINK_DISTANCE,
+        y: point.y * LINK_DISTANCE,
+      },
+    );
+  }
 }
-
-/** Rest length shared, in spirit, with the layout worker's link force. */
-const LINK_DISTANCE = 1;
-/** Closest two seeded nodes may start. The force pass keeps them apart. */
-const MIN_GAP = 0.65;
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 export function place(
   nodes: readonly PlacementNode[],
@@ -38,9 +80,12 @@ export function place(
   // Callers pass their live positions as `saved`, so seed into a fresh grid.
   const seeded = new SeedGrid(MIN_GAP);
   keepSaved(nodes, saved, seeded);
+  const links = adjacency(nodes, edges);
+  // Measured before anything is added to the kept dots.
+  const rim = reach(seeded, links);
   placeFocus(nodes, seeded);
-  placeNeighbourRings(nodes, edges, seeded);
-  placeUnconnected(nodes, seeded);
+  placeNeighbourRings(nodes, links, seeded);
+  placeUnconnected(nodes, links, seeded, rim);
   positions.clear();
   for (const [id, point] of seeded) {
     positions.set(id, point);
@@ -74,10 +119,9 @@ function placeFocus(
 
 function placeNeighbourRings(
   nodes: readonly PlacementNode[],
-  edges: readonly PlacementEdge[],
+  links: Map<string, string[]>,
   positions: SeedGrid,
 ): void {
-  const links = adjacency(nodes, edges);
   const parentOf = new Map<string, string>();
   // The open note claims its neighbours before any other anchor, even when a
   // saved node is listed first.
@@ -249,13 +293,6 @@ function seatDisk(
   }
 }
 
-function diskPoint(center: Point, angle: number, index: number): Point {
-  // sqrt keeps the area per note roughly constant, so the radius grows with
-  // the crowd instead of every note sitting on one stretched ring.
-  const radius = MIN_GAP * Math.sqrt(index + 1);
-  return pointOnRing(center, angle, radius);
-}
-
 function anglesFrom(start: number, count: number, step: number): number[] {
   const angles: number[] = [];
   for (let index = 0; index < count; index += 1) {
@@ -266,20 +303,13 @@ function anglesFrom(start: number, count: number, step: number): number[] {
 
 function ringRadius(count: number, step: number): number {
   if (count <= 1) {
-    return LINK_DISTANCE;
+    return ONE_LINK;
   }
   const chord = 2 * Math.sin(step / 2);
   if (chord <= 1e-6) {
-    return LINK_DISTANCE;
+    return ONE_LINK;
   }
-  return Math.max(LINK_DISTANCE, MIN_GAP / chord);
-}
-
-function pointOnRing(center: Point, angle: number, radius: number): Point {
-  return {
-    x: center.x + Math.cos(angle) * radius,
-    y: center.y + Math.sin(angle) * radius,
-  };
+  return Math.max(ONE_LINK, MIN_GAP / chord);
 }
 
 function claim(positions: SeedGrid, id: string, point: Point): void {
@@ -311,56 +341,48 @@ function nudge(point: Point, spin: number): Point {
 
 function placeUnconnected(
   nodes: readonly PlacementNode[],
+  links: Map<string, string[]>,
   positions: SeedGrid,
+  rim: number | undefined,
 ): void {
   for (const node of nodes) {
     if (positions.has(node.id)) {
       continue;
     }
-    claim(positions, node.id, hashPosition(node.id));
+    claim(positions, node.id, hashPosition(node.id, rim ?? 0));
+    // Outside a kept drawing, what only this dot links comes out with it.
+    if (rim !== undefined) {
+      growFrom(node.id, links, positions);
+    }
   }
 }
 
-function hashPosition(id: string): Point {
+/** Seat what a dot just placed leads to, ring after ring. */
+function growFrom(
+  root: string,
+  links: Map<string, string[]>,
+  positions: SeedGrid,
+): void {
+  const parentOf = new Map<string, string>();
+  const claimed = new Set<string>();
+  const queue = [root];
+  for (let at = 0; at < queue.length; at += 1) {
+    const near = links.get(queue[at]!) ?? [];
+    const pending = unplacedNeighbours(near, positions, claimed);
+    seatAround(queue[at]!, pending, positions, parentOf);
+    queue.push(...pending);
+  }
+}
+
+function hashPosition(id: string, rim: number): Point {
   let hash = 0;
   for (const char of id) {
     hash = Math.imul(hash, 31) + char.charCodeAt(0);
   }
   const mixed = Math.abs(hash);
   const angle = (mixed % 628) / 100;
-  // Outside the focus ring, so an unlinked note does not land on a neighbour.
-  const radius = 2 + (mixed % 80) / 100;
+  // Outside the focus ring and a kept drawing, so that an unlinked note does
+  // not land among dots it has nothing to do with.
+  const radius = Math.max(rim, ONE_LINK) + ONE_LINK + (mixed % 80) / 100;
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
-}
-
-function adjacency(
-  nodes: readonly PlacementNode[],
-  edges: readonly PlacementEdge[],
-): Map<string, string[]> {
-  const ids = new Set(nodes.map((node) => node.id));
-  const links = new Map<string, string[]>();
-  for (const node of nodes) {
-    links.set(node.id, []);
-  }
-  for (const edge of edges) {
-    addNeighbour(links, ids, edge.source, edge.target);
-    addNeighbour(links, ids, edge.target, edge.source);
-  }
-  return links;
-}
-
-function addNeighbour(
-  links: Map<string, string[]>,
-  ids: ReadonlySet<string>,
-  from: string,
-  to: string,
-): void {
-  if (from === to || !ids.has(from) || !ids.has(to)) {
-    return;
-  }
-  const list = links.get(from);
-  if (!list || list.includes(to)) {
-    return;
-  }
-  list.push(to);
 }

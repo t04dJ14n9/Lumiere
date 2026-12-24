@@ -1,8 +1,7 @@
 import { Facet } from "@codemirror/state";
-import { Direction, EditorView, ViewPlugin } from "@codemirror/view";
-import type { ViewUpdate } from "@codemirror/view";
+import { Direction, ViewPlugin } from "@codemirror/view";
+import type { EditorView, ViewUpdate } from "@codemirror/view";
 import type { Heading } from "../../markdown/metadata/heading-extract";
-import { chromeInsetTop } from "../../webview/ui/chrome-inset";
 import { pinnedChromeHeight } from "../editor/api";
 import { headingIndex, stickyHeadings } from "./model";
 import { t } from "@workshop/l10n";
@@ -10,6 +9,9 @@ import { t } from "@workshop/l10n";
 export const stickyMaxLines = Facet.define<number, number>({
   combine: (values) => values.at(-1) ?? 5,
 });
+
+/** More than the bar's 1px border, with room for a fraction of a pixel. */
+const SLIVER_PX = 2;
 
 /** Rows the bar may show: the setting, and at most a third of the pane. */
 function rowLimit(view: EditorView, rowHeight: number): number {
@@ -26,6 +28,20 @@ interface StickyLayout {
   width: number;
   inset: number;
   rowHeight: number;
+}
+
+type LineAt = (height: number) => { from: number; bottom: number } | undefined;
+
+/**
+ * The line at `height`, or the next one when no more than a sliver of it is
+ * left below: a jump leaves a pixel of a parent that sits one empty line above
+ * its target, under no bar, which must count as scrolled away.
+ */
+function firstLineShowing(lineAt: LineAt, height: number) {
+  const block = lineAt(height);
+  return block && block.bottom < height + SLIVER_PX
+    ? lineAt(block.bottom + SLIVER_PX)
+    : block;
 }
 
 /** An overlay leaves the document's height and scroll anchor unchanged. */
@@ -155,19 +171,14 @@ export class StickyScrollView {
 
   /** `lineAt` finds the line at a height; undefined when it cannot say. */
   private measure(
-    lineAt: (height: number) => { from: number } | undefined = (height) =>
-      this.view.lineBlockAtHeight(height),
+    lineAt: LineAt = (height) => this.view.lineBlockAtHeight(height),
   ): StickyLayout | undefined {
     const view = this.view;
     const editor = view.dom.getBoundingClientRect();
     const scroll = view.scrollDOM.getBoundingClientRect();
     const content = view.contentDOM.getBoundingClientRect();
     const rowHeight = view.defaultLineHeight;
-    // Below the embedder's controls, where they float over the page.
-    const top =
-      scroll.top +
-      view.scrollDOM.clientTop +
-      chromeInsetTop(view.dom.ownerDocument);
+    const top = scroll.top + view.scrollDOM.clientTop;
     const limit = rowLimit(view, rowHeight);
     const index = view.state.field(headingIndex);
     // Probe the first line still visible *below* the sticky chrome. The
@@ -177,7 +188,10 @@ export class StickyScrollView {
     let height = 0;
     let headings: readonly Heading[] = [];
     for (let step = 0; step < 6; step++) {
-      const block = lineAt(Math.max(0, top + height - view.documentTop));
+      const block = firstLineShowing(
+        lineAt,
+        Math.max(0, top + height - view.documentTop),
+      );
       if (!block) {
         return undefined;
       }
@@ -351,11 +365,8 @@ export function stickyScrollExtension(navigate: (position: number) => void) {
     pinnedChromeHeight.of(
       (view, position) => view.plugin(chrome)?.heightAt(position) ?? 0,
     ),
-    EditorView.scrollMargins.of((view) => ({
-      // Host chrome only. Sticky pin height is applied as scrollIntoView
-      // yMargin on pin click (see webview.ts) so resizing pins does not
-      // retarget scrollTop mid-read.
-      top: chromeInsetTop(view.dom.ownerDocument),
-    })),
+    // No scroll margin for the pins: their height is applied as
+    // scrollIntoView yMargin on a pin click (see webview.ts), so resizing
+    // pins does not retarget scrollTop mid-read.
   ];
 }

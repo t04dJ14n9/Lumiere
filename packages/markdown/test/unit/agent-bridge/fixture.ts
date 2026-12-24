@@ -5,9 +5,9 @@ import { SelectionSnapshots } from "../../../src/plugins/editor/selection";
 import type { EditorPanel, Editors } from "../../../src/plugins/editor/api";
 import { protocol } from "../../../src/plugins/editor/protocol";
 import { AgentHandoff } from "../../../src/plugins/agentBridge/agent";
-export function fixture() {
+export function fixture(text = "one\r\ntwo\r\nthree") {
   const state = {
-    text: "one\r\ntwo\r\nthree",
+    text,
     dirty: false,
     version: 1,
     from: 0,

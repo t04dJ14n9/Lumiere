@@ -27,11 +27,6 @@ const caretSource = Facet.define<CaretSource, CaretSource>({
   combine: (values) => values.at(-1) ?? nativeSource,
 });
 
-/** A modal source that gives no profile keeps the legacy VSCodeVim shapes. */
-function profileOf(source: CaretSource, view: EditorView): VimCaretProfile {
-  return source.profile?.(view) ?? "vscodevim";
-}
-
 class CaretView {
   private source: CaretSource;
   private readonly layer: HTMLElement;
@@ -99,7 +94,7 @@ class CaretView {
     return (
       update.startState.facet(editorSettings) !==
         update.state.facet(editorSettings) ||
-      profileOf(this.source, this.view) !== this.profile
+      this.source.profile(this.view) !== this.profile
     );
   }
 
@@ -134,7 +129,7 @@ class CaretView {
 
   private applyAppearance(): CaretAppearance {
     const mode = this.source.mode(this.view);
-    const profile = profileOf(this.source, this.view);
+    const profile = this.source.profile(this.view);
     const appearance = caretAppearance(
       this.source.settings(this.view),
       mode,
@@ -230,7 +225,7 @@ export function caretModeOf(view: EditorView): CaretMode {
  * depends on.
  */
 export function caretFillsLine(view: EditorView): boolean {
-  return profileOf(view.state.facet(caretSource), view) === "vscodevim";
+  return view.state.facet(caretSource).profile(view) === "vscodevim";
 }
 
 /** The same plugin instance draws typing carets and any injected modal source. */

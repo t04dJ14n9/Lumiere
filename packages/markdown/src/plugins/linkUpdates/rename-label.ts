@@ -1,3 +1,4 @@
+import { escapeLabel } from "../../shared/link-path";
 import { isMarkdownPath, nameOf, stemOf } from "../../shared/vault-path";
 import type { LinkSource } from "./link-source";
 
@@ -48,11 +49,20 @@ function renamedText(
   const text = unescapeLabel(
     opening[2]!.replace(/\u00A0|\u202F/gu, " ").trim(),
   );
+  // A folder link may end in `/`, which its name and path are shown without.
+  const oldShown = oldPath.replace(/\/+$/u, "");
+  const newShown = newPath.replace(/\/+$/u, "");
   let renamed: string | undefined;
-  if (text === shownName(oldPath)) {
-    renamed = shownName(newPath);
-  } else if (text.includes("/") && text === shownPath(oldPath)) {
-    renamed = shownPath(newPath);
+  if (text === shownName(oldShown)) {
+    renamed = shownName(newShown);
+  } else if (
+    text.includes("/") &&
+    unrooted(text) === unrooted(shownPath(oldShown))
+  ) {
+    // The `/` or `./` a destination starts with is in the text only if the
+    // writer's text had it.
+    const path = shownPath(newShown);
+    renamed = unrooted(text) === text ? unrooted(path) : path;
   }
   return renamed === undefined
     ? source
@@ -60,11 +70,6 @@ function renamedText(
         ...source,
         opening: `${opening[1]}${escapeLabel(renamed)}${opening[3]}`,
       };
-}
-
-/** A file name written as link text must not end it or escape its end. */
-export function escapeLabel(text: string): string {
-  return text.replace(/[\\[\]|]/gu, "\\$&");
 }
 
 /** The text a label shows: its escaped `\`, `[` and `]` taken literally. */
@@ -80,4 +85,8 @@ function shownName(path: string): string {
 /** A note's path without `.md`; any other file's path as it is. */
 function shownPath(path: string): string {
   return isMarkdownPath(path) ? path.replace(/\.[^./]*$/u, "") : path;
+}
+
+function unrooted(path: string): string {
+  return path.replace(/^\.?\//u, "");
 }

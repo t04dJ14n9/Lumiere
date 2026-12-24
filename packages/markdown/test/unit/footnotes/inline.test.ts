@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorSelection, EditorState } from "@codemirror/state";
-import { search } from "@codemirror/search";
 import { withFindBar } from "../support/find-bar";
 import { documentTree } from "../../../src/plugins/livePreview/document-tree";
 import { inlineDecorations } from "../../../src/plugins/livePreview/inline";
@@ -34,11 +33,9 @@ function decorate(selection: EditorSelection, find?: string) {
     extensions: [
       documentTree,
       inlineRenderers.of(footnoteInline({} as RenderService)),
-      search(),
     ],
   });
-  const state =
-    find === undefined ? created : withFindBar(created, { search: find });
+  const state = find === undefined ? created : withFindBar(created, find);
   const references: string[] = [];
   const numbers: string[] = [];
   const faint: string[] = [];
@@ -184,10 +181,10 @@ test("definitions lead with their number; the caret on the marker shows its fain
   const atNote = decorate(caret(source.indexOf("[^note]:") + 3));
   assert.deepEqual(atNote.markers, ["[^note]:"]);
   assert.deepEqual(atNote.numbers, ["1"]);
-  // The whole first line reveals its marker; continuation lines do not.
-  const atText = decorate(caret(source.indexOf("A named footnote")));
-  assert.deepEqual(atText.markers, ["[^note]:"]);
-  assert.deepEqual(atText.numbers, ["1"]);
+  // Only the marker reveals, `[` to `:`, as in Obsidian; not the text.
+  const atText = decorate(caret(source.indexOf("A named footnote") + 1));
+  assert.deepEqual(atText.markers, []);
+  assert.deepEqual(atText.numbers, ["1", "2"]);
   assert.deepEqual(decorate(caret(source.indexOf("continues"))).numbers, [
     "1",
     "2",

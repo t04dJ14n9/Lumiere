@@ -39,13 +39,17 @@ export interface WorkspacePdf {
  */
 export async function resolveWorkspacePdf(text: string): Promise<WorkspacePdf> {
   const found = new Map<string, WorkspacePdf>();
+  const fromRoot = new Map<string, WorkspacePdf>();
   for (const candidate of candidatesFor(text)) {
     const uri = await workspacePdf(candidate.uri);
     if (uri) {
-      found.set(uri.toString(), { uri, fragment: candidate.fragment });
+      const readings = candidate.fromRoot ? fromRoot : found;
+      readings.set(uri.toString(), { uri, fragment: candidate.fragment });
     }
   }
-  const [only, ...others] = [...found.values()];
+  // A leading `/` is a path on disk first: the folder reading is for one that
+  // names no PDF there.
+  const [only, ...others] = [...(found.size ? found : fromRoot).values()];
   if (!only) {
     throw new ToolError(
       `No PDF named "${clip(text, MAX_ECHO)}" inside this window's workspace folders. ` +
@@ -101,8 +105,14 @@ function isOtherMachine(name: string): boolean {
   return !own.includes(host);
 }
 
-/** The URIs `text` may mean; each keeps its fragment. */
-function candidatesFor(text: string): WorkspacePdf[] {
+/** A URI a path may mean; `fromRoot` when its leading `/` is a workspace folder. */
+type Candidate = WorkspacePdf & { fromRoot?: true };
+
+/**
+ * The URIs `text` may mean; each keeps its fragment. A leading `/` is also a
+ * path from the vault root, as Copy Link for Notes writes it.
+ */
+function candidatesFor(text: string): Candidate[] {
   const link = extractPdfLink(text);
   try {
     if (/^[a-z][a-z0-9+.-]*:\/\//iu.test(link)) {
@@ -120,18 +130,30 @@ function candidatesFor(text: string): WorkspacePdf[] {
     if (readings.some(isOtherMachine)) {
       return [];
     }
-    return readings
-      .flatMap((file) =>
-        path.isAbsolute(file)
-          ? [vscode.Uri.file(file)]
-          : (vscode.workspace.workspaceFolders ?? []).map((folder) =>
-              vscode.Uri.joinPath(folder.uri, file),
-            ),
-      )
-      .map((uri) => ({ uri, fragment }));
+    return readings.flatMap((file) => pathCandidates(file, fragment));
   } catch {
     return [];
   }
+}
+
+function pathCandidates(file: string, fragment: string): Candidate[] {
+  const inFolders = (relative: string) =>
+    (vscode.workspace.workspaceFolders ?? []).map((folder) => ({
+      uri: vscode.Uri.joinPath(folder.uri, relative),
+      fragment,
+    }));
+  if (!path.isAbsolute(file)) {
+    return inFolders(file);
+  }
+  const onDisk = { uri: vscode.Uri.file(file), fragment };
+  if (!/^\/(?!\/)/u.test(file)) {
+    return [onDisk];
+  }
+  const rooted = inFolders(file.slice(1)).map((candidate) => ({
+    ...candidate,
+    fromRoot: true as const,
+  }));
+  return [onDisk, ...rooted];
 }
 
 /**

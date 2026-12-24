@@ -3,7 +3,12 @@ import { test } from "node:test";
 import { extensionManifest, pdfContributes } from "./support/manifest";
 
 interface Contributes {
-  commands: { command: string; title: string; enablement?: string }[];
+  commands: {
+    command: string;
+    title: string;
+    category?: string;
+    enablement?: string;
+  }[];
   configuration: { properties: Record<string, unknown> };
   menus: Record<string, { command: string; when?: string }[]>;
   keybindings?: {
@@ -15,24 +20,6 @@ interface Contributes {
 }
 
 const contributes = pdfContributes<Contributes>();
-
-test("the selection envelope command is contributed and hidden from the palette", () => {
-  assert.ok(
-    contributes.commands.some(
-      (entry) => entry.command === "vscodeEmbedPdf.bridge.envelope",
-    ),
-  );
-  const palette = (
-    contributes.menus.commandPalette as { command: string; when?: string }[]
-  ).find((entry) => entry.command === "vscodeEmbedPdf.bridge.envelope");
-  assert.equal(palette?.when, "false");
-  assert.equal(
-    (contributes.keybindings ?? []).some(
-      (entry) => entry.command === "vscodeEmbedPdf.bridge.envelope",
-    ),
-    false,
-  );
-});
 
 test("Copy Link for Agents is the only agent command; Copy for Agent and Ask Agent are gone", () => {
   const commands = contributes.commands.map((entry) => entry.command);
@@ -514,4 +501,18 @@ test("PDF shares the Markdown Outline without a separate view or welcome text", 
   const pdf = pdfContributes();
   assert.equal(pdf.views, undefined);
   assert.equal(pdf.viewsWelcome, undefined);
+});
+
+// The Command Palette shows "Category: Title", so this is how searching for
+// VSCodian finds every command.
+test("every command is filed under VSCodian PDF", () => {
+  assert.deepEqual(
+    contributes.commands.filter((entry) => entry.category !== "VSCodian PDF"),
+    [],
+  );
+});
+
+// Setting texts name the commands as the Command Palette lists them.
+test("no setting text calls them PDF: commands", () => {
+  assert.doesNotMatch(JSON.stringify(contributes), /\*\*PDF:/u);
 });

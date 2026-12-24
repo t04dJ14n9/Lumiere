@@ -606,3 +606,130 @@ for (const changed of [false, true]) {
     );
   });
 }
+
+test("a link to another note that the renamed file would now catch is lengthened to keep its note", async () => {
+  const canvas = JSON.stringify({
+    nodes: [{ id: "1", type: "text", text: "[[Plan]]" }],
+  });
+  const { root, fake } = await start(
+    {},
+    {
+      "Plans/Plan.md": "",
+      "Draft.md": "",
+      "Notes/Ref.md": "[[Plan]] and [[Draft]]",
+      // Neither links to the renamed note, so no backlink names them.
+      "Notes/Other.md":
+        '---\nup: "[[Plan]]"\n---\r\n> - [[Plan#Part|计划]] ![[plan]] [p](../Plans/Plan.md) [[Plans/Plan]]',
+      "Board.canvas": canvas,
+    },
+  );
+  fake.answerWith("Update Links");
+  const edits = await fake.rename([
+    { oldUri: uriOf("Draft.md"), newUri: uriOf("Plan.md") },
+  ]);
+  assert.deepEqual(fake.prompts, ["Update links in 3 files?"]);
+  assert.deepEqual(
+    edits
+      .filter((file) => file.uri !== uriOf("Board.canvas"))
+      .map((file) => [file.uri, file.edits.map((edit) => edit.text)]),
+    [
+      [uriOf("Notes/Ref.md"), ["[[Plans/Plan]]", "[[Plan]]"]],
+      [
+        uriOf("Notes/Other.md"),
+        ["[[Plans/Plan#Part|计划]]", "![[Plans/Plan]]", "[[Plans/Plan]]"],
+      ],
+    ],
+  );
+  const board = edits.find((file) => file.uri === uriOf("Board.canvas"));
+  assert.match(board!.edits[0]!.text, /"\[\[Plans\/Plan\]\]"/);
+  await root.dispose();
+});
+
+test("a link to a folder note that the renamed file would now catch is lengthened", async () => {
+  const { root, fake, index } = await start(
+    { "linkUpdates.mode": "always" },
+    { "Projects/_index.md": "", "N.md": "[[Projects]]", "Draft.md": "" },
+  );
+  index.configure({ folderNote: "_index.md", linkFormat: "shortest" });
+  const edits = await fake.rename([
+    { oldUri: uriOf("Draft.md"), newUri: uriOf("x/Projects.md") },
+  ]);
+  assert.deepEqual(
+    edits.map((file) => [file.uri, file.edits.map((edit) => edit.text)]),
+    [[uriOf("N.md"), ["[[_index]]"]]],
+  );
+  await root.dispose();
+});
+
+test("a closed note whose links keep their text is not read", async (t) => {
+  const { root, fake, vaults } = await start(
+    { "linkUpdates.mode": "always" },
+    {
+      "README.md": "",
+      "Draft/Note.md": "",
+      // Re-checked for the new name, but the root README still wins.
+      "Mention.md": "[[README]]",
+      "Link.md": "[[Note]]",
+    },
+  );
+  t.after(() => root.dispose());
+  const reads: string[] = [];
+  const read = vaults.text;
+  vaults.text = async (uri) => {
+    reads.push(uri);
+    return read(uri);
+  };
+  const edits = await fake.rename([
+    { oldUri: uriOf("Draft/Note.md"), newUri: uriOf("Sub/README.md") },
+  ]);
+  assert.deepEqual(
+    edits.map((file) => file.uri),
+    [uriOf("Link.md")],
+  );
+  assert.deepEqual(reads, [uriOf("Link.md")]);
+});
+
+// YAML writes a quote inside a quoted value with an escape, so the index's
+// text of such a property link is not the text the rewrite works on.
+for (const up of [
+  String.raw`"[t](Old.md \"Title\")"`,
+  String.raw`"[t](Old.md \"it's\")"`,
+  `'[t](Old.md ''Title'')'`,
+  `'[t](Old.md "it''s")'`,
+]) {
+  test(`a closed note's property link with an escaped title is rewritten: ${up}`, async () => {
+    for (const mode of ["always", "prompt"]) {
+      const { root, fake } = await start(
+        { "linkUpdates.mode": mode },
+        { "D.md": `---\nup: ${up}\n---\n` },
+      );
+      fake.answerWith("Update Links");
+      const edits = await fake.rename(rename);
+      assert.deepEqual(
+        edits
+          .filter((file) => file.uri === uriOf("D.md"))
+          .flatMap((file) => file.edits.map((edit) => edit.text)),
+        [up.slice(1, -1).replace("Old.md", "New.md")],
+        mode,
+      );
+      assert.deepEqual(
+        fake.prompts,
+        mode === "prompt" ? ["Update links in 3 files?"] : [],
+      );
+      await root.dispose();
+    }
+  });
+}
+
+test("a property link with an escaped name that keeps its text is not counted", async () => {
+  const { root, fake } = await start(
+    {},
+    { "Draft/Bob's.md": "", "D.md": "---\nup: '[[Bob''s]]'\n---\n" },
+  );
+  const edits = await fake.rename([
+    { oldUri: uriOf("Draft/Bob's.md"), newUri: uriOf("Sub/Bob's.md") },
+  ]);
+  assert.deepEqual(edits, []);
+  assert.deepEqual(fake.prompts, []);
+  await root.dispose();
+});

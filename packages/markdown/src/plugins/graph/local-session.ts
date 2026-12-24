@@ -7,6 +7,7 @@ import { contributionId } from "../../shared/setting-schema";
 import { versionStamp } from "../../shared/version-stamp";
 import type { Vault, VaultIndex } from "../vault/api";
 import { graphPanelHtml } from "./html";
+import { openDot } from "./open-dot";
 import { defaultLocalOptions, readLocalOptions } from "./local-options";
 import type { LocalGraphOptions } from "./local-options";
 import { localProtocol } from "./local-protocol";
@@ -159,9 +160,10 @@ function listen(
       void refresh(state);
       return {};
     }),
-    endpoint.handle(localProtocol, "open", async (params) => ({
-      opened: await openNode(state, params),
-    })),
+    endpoint.handle(localProtocol, "open", async (params) => {
+      await openNode(state, params);
+      return {};
+    }),
     view.onDidChangeVisibility((visible) => {
       if (!visible) {
         invalidate(state);
@@ -333,29 +335,26 @@ function deliver(
   endpoint.notify(localProtocol, "snapshot", sent, { coalesce: true });
 }
 
-async function openNode(
-  state: PaneState,
-  params: OpenParams,
-): Promise<boolean> {
+async function openNode(state: PaneState, params: OpenParams): Promise<void> {
   const drawn = state.drawn;
   if (
     !drawn ||
     params.scopeId !== drawn.index.root.slice(0, 2048) ||
     params.generation !== state.generation
   ) {
-    return false;
+    return;
   }
   const kind = drawn.admitted.get(params.nodeId);
-  if (kind !== "note" && kind !== "attachment") {
-    return false;
-  }
-  const file = drawn.vault.index.file(params.nodeId);
-  if (!file) {
-    return false;
+  // A tag is not a file; Obsidian searches it, which the pane does not.
+  if (kind === undefined || kind === "tag") {
+    return;
   }
   // The pane follows the note that opens; it does not refocus by itself.
-  await state.ctx.vaults.open(file.uri);
-  return true;
+  await openDot(state.ctx, {
+    vault: drawn.vault,
+    nodeId: params.nodeId,
+    newTab: params.newTab,
+  });
 }
 
 function detach(state: PaneState, endpoint: Endpoint | undefined): void {

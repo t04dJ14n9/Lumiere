@@ -16,7 +16,7 @@ export function registerNativeLinks(navigation: NativeNavigation) {
     authorize: contained,
     root: vaultRoot,
     begin() {
-      const intent = navigation.begin!();
+      const intent = navigation.begin();
       const run = {
         current: () => !intent.token.cancelled,
         cancel: () => intent.token.cancel(),

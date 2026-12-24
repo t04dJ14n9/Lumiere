@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -33,6 +33,21 @@ test("every literal t() message is collected, under any import name; a computed 
   assert.deepEqual([...messages.keys()].sort(), ["Open", "Page", "Page {0}"]);
   assert.equal(errors.length, 1);
   assert.match(errors[0]!, /a\.ts:6: t\(\) needs its message as a literal/u);
+});
+
+test("a plugin manifest's title and description are messages", () => {
+  const root = mkdtempSync(join(tmpdir(), "vscodian-l10n-"));
+  const dir = join(root, "markdown", "src", "plugins", "x");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "manifest.ts");
+  writeFileSync(
+    file,
+    'export default defineManifest({ id: "x", title: "Ex", description: "Does x.", contributes: { commands: [{ id: "a", title: "A" }] } } as const);',
+  );
+  assert.deepEqual(
+    [...collectMessages([file]).messages.keys()],
+    ["Ex", "Does x."],
+  );
 });
 
 test("a file that does not import the translator is not read for messages", () => {

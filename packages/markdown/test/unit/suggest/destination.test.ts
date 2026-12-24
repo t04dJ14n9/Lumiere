@@ -133,8 +133,12 @@ test("typed inside a link's parentheses, only the destination is inserted, whate
   for (const wikilinks of [true, false]) {
     assert.deepEqual(
       inserts(suggest("[x](progress", { wikilinks }).slice(0, 2)),
-      // Equal scores keep the vault's order, as in `[[`.
-      ["../Another%20Project/progress.md", "progress.md"],
+      // Equal scores keep the vault's order, as in `[[`. The name is shared,
+      // so the shortest path is the whole one.
+      [
+        "wiki/projects/Another%20Project/progress.md",
+        "wiki/projects/Project%20Alpha%20Notes/progress.md",
+      ],
       String(wikilinks),
     );
     assert.deepEqual(
@@ -146,28 +150,29 @@ test("typed inside a link's parentheses, only the destination is inserted, whate
   // The label stays what the list shows; nothing is a whole link.
   const [item] = suggest("[x](Git%20Int");
   assert.equal(item?.label, "Git Internals");
-  assert.equal(item?.insert, "../../resources/notes/Git%20Internals.md");
+  assert.equal(item?.insert, "Git%20Internals.md");
   assert.equal(item?.replaceLink, undefined);
 });
 
-test("a path is written beside the note, up a folder, or from the vault root after a typed /", () => {
-  assert.deepEqual(inserts(suggest("[x](Git%20Int")), [
-    "../../resources/notes/Git%20Internals.md",
-  ]);
+test("a path is completed the way it was begun: ../, /, or the New link format", () => {
+  assert.deepEqual(inserts(suggest("[x](Git%20Int")), ["Git%20Internals.md"]);
   assert.deepEqual(inserts(suggest("[x](../../Git%20Int")), [
     "../../resources/notes/Git%20Internals.md",
   ]);
   assert.deepEqual(inserts(suggest("[x](/wiki/resources/Git")), [
     "/wiki/resources/notes/Git%20Internals.md",
   ]);
-  // A root note of the same name makes a sibling's bare name read from the root.
+  // A root note of the same name makes a sibling's bare name ambiguous.
   const rooted = vault({ "progress.md": "# Root\n" });
-  assert.equal(
-    suggest("[x](progress", { index: rooted }).find(
+  const sibling = (before: string) =>
+    suggest(before, { index: rooted }).find(
       (item) => item.detail === OWN_PROGRESS,
-    )?.insert,
-    "./progress.md",
+    )?.insert;
+  assert.equal(
+    sibling("[x](progress"),
+    "wiki/projects/Project%20Alpha%20Notes/progress.md",
   );
+  assert.equal(sibling("[x](./progress"), "./progress.md");
 });
 
 test("an alias and an unresolved link are offered as the note they name", () => {
@@ -175,7 +180,7 @@ test("an alias and an unresolved link are offered as the note they name", () => 
     "Git",
     "Git Internals",
   ]);
-  assert.equal(suggest("[x](Miss")[0]?.insert, "Missing.md");
+  assert.equal(suggest("[x](Miss")[0]?.insert, "Missing");
 });
 
 test("blocks of the file, and of this note, are offered after #^", () => {
@@ -216,15 +221,15 @@ test("typing .md after a note's name still offers the note", () => {
     assert.deepEqual(
       inserts(suggest(before, { index, wikilinks: true }).slice(0, 2)),
       [
-        "wiki/projects/Another Project/progress",
-        "wiki/projects/Project Alpha Notes/progress",
+        "wiki/projects/Another Project/progress|progress",
+        "wiki/projects/Project Alpha Notes/progress|progress",
       ],
       before,
     );
   }
   assert.deepEqual(inserts(suggest("[x](progress.md", { index }).slice(0, 2)), [
-    "../Another%20Project/progress.md",
-    "progress.md",
+    "wiki/projects/Another%20Project/progress.md",
+    "wiki/projects/Project%20Alpha%20Notes/progress.md",
   ]);
 });
 
@@ -268,8 +273,8 @@ test("accepting writes the destination and closes the link once", () => {
     "[progress](progress.md#Entries)".length,
   ]);
   assert.deepEqual(accept("see [x](Git%20Int) and more", 17), [
-    "see [x](../../resources/notes/Git%20Internals.md) and more",
-    "see [x](../../resources/notes/Git%20Internals.md)".length,
+    "see [x](Git%20Internals.md) and more",
+    "see [x](Git%20Internals.md)".length,
   ]);
   // A `]]` is not its closer.
   assert.equal(accept("[x](#Ov]]", 7)[0], "[x](#Overview)]]");

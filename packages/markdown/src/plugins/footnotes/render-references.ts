@@ -33,7 +33,9 @@ export class RenderedReferences {
     const prepared = prepareFootnotes(
       pass.source,
       document,
-      pass.sourceLine,
+      pass.sourceOffset === undefined
+        ? pass.sourceLine
+        : { offset: pass.sourceOffset },
       nonce,
     );
     this.references.set(pass, prepared.replacements);

@@ -5,12 +5,15 @@
 }
 .mw-find {
   position: absolute;
-  top: calc(6px + var(--vscodian-inset-top, 0px));
+  top: 6px;
   right: 16px;
   z-index: 20;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  /* Narrower than the pane, the fields give up the width. */
+  box-sizing: border-box;
+  max-width: calc(100% - 32px);
   padding: 6px;
   border: 1px solid
     var(
@@ -29,6 +32,7 @@
 }
 .mw-find-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }
@@ -36,7 +40,11 @@
   display: none;
 }
 .mw-find input {
+  /* The 60px basis is where the row wraps; a wide pane still gets 220px. */
+  flex: 1 1 60px;
+  max-width: 220px;
   width: 220px;
+  min-width: 0;
   padding: 3px 6px;
   border: 1px solid var(--vscode-input-border, transparent);
   border-radius: 3px;
@@ -59,6 +67,7 @@
   white-space: nowrap;
 }
 .mw-find button {
+  flex-shrink: 0;
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
@@ -82,13 +91,7 @@
 .mw-find-row:last-child button {
   white-space: nowrap;
 }
+/* The current match, or all after Find all, outlined as in Obsidian. */
 .mw-editor .cm-searchMatch {
-  background: var(
-    --vscode-editor-findMatchHighlightBackground,
-    rgba(255, 210, 0, 0.35)
-  );
-  outline: none;
-}
-.mw-editor .cm-searchMatch-selected {
-  background: var(--vscode-editor-findMatchBackground, rgba(255, 150, 0, 0.6));
+  outline: 2px solid var(--accent);
 }

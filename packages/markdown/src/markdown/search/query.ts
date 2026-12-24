@@ -1,5 +1,6 @@
+import { t } from "@workshop/l10n";
 export type SearchQuery =
-  | { kind: "text"; value: string }
+  | { kind: "text"; value: string; quoted?: boolean }
   | { kind: "regex"; value: string; flags: string }
   | { kind: "and" | "or"; terms: SearchQuery[] }
   | { kind: "not"; term: SearchQuery }
@@ -20,6 +21,48 @@ const searchScopes = new Set([
   "task-todo",
   "task-done",
 ]);
+/**
+ * Whether files the app cannot search the text of can be results: the query
+ * names `file:` or `path:`, only excludes, or is an empty phrase that every
+ * file holds.
+ */
+export function listsFiles(term: SearchQuery): boolean {
+  return searchesFiles(term) || onlyExcludes(term) || matchesEveryFile(term);
+}
+
+/**
+ * `""`, by itself or in `line:` or `content:`, which matches every file there
+ * is, images among them.
+ */
+export function matchesEveryFile(term: SearchQuery): boolean {
+  switch (term.kind) {
+    case "text":
+      return term.quoted === true && term.value === "";
+    case "scope":
+      return (
+        ["line", "content", "match-case", "ignore-case"].includes(term.scope) &&
+        matchesEveryFile(term.term)
+      );
+    case "and":
+      return term.terms.every(matchesEveryFile);
+    case "or":
+      return term.terms.some(matchesEveryFile);
+    default:
+      return false;
+  }
+}
+function onlyExcludes(term: SearchQuery): boolean {
+  switch (term.kind) {
+    case "not":
+      return true;
+    case "and":
+      return term.terms.every(onlyExcludes);
+    case "or":
+      return term.terms.some(onlyExcludes);
+    default:
+      return false;
+  }
+}
 export function searchesFiles(term: SearchQuery): boolean {
   switch (term.kind) {
     case "scope":
@@ -50,17 +93,17 @@ class SearchParser {
   parse(): SearchQuery {
     this.space();
     if (this.at === this.source.length) {
-      return this.fail("Search query is empty");
+      return this.fail(t("Search query is empty"));
     }
     const result = this.expression("", true);
     this.space();
     if (this.at !== this.source.length) {
-      return this.fail("Unexpected query character");
+      return this.fail(t("Unexpected query character"));
     }
     return result;
   }
   private fail(message: string): never {
-    throw new Error(`${message} at character ${this.at + 1}.`);
+    throw new Error(t("{0} at character {1}.", message, this.at + 1));
   }
   private space(): void {
     while (
@@ -85,16 +128,13 @@ class SearchParser {
       if (char === '"') {
         return text;
       }
-      if (
-        char === "\\" &&
-        (this.source[this.at] === '"' || this.source[this.at] === "\\")
-      ) {
+      if (char === "\\" && this.at < this.source.length) {
         text += this.source[this.at++]!;
       } else {
         text += char;
       }
     }
-    return this.fail("Unclosed quoted phrase");
+    return this.fail(t("Unclosed quoted phrase"));
   }
   private regex(): SearchQuery {
     this.at++;
@@ -118,13 +158,13 @@ class SearchParser {
         try {
           new RegExp(pattern, flags);
         } catch {
-          return this.fail("Invalid regular expression");
+          return this.fail(t("Invalid regular expression"));
         }
         return { kind: "regex", value: pattern, flags };
       }
       pattern += char;
     }
-    return this.fail("Unclosed regular expression");
+    return this.fail(t("Unclosed regular expression"));
   }
   private expression(
     stops: string,
@@ -144,7 +184,7 @@ class SearchParser {
         this.space();
       }
       if (!terms.length) {
-        return this.fail("Expected a search term");
+        return this.fail(t("Expected a search term"));
       }
       alternatives.push(
         terms.length === 1 ? terms[0]! : { kind: "and", terms },
@@ -178,34 +218,47 @@ class SearchParser {
     if (this.source[this.at] === "[" && scopes) {
       return this.property();
     }
-    if (scopes) {
-      const operator = /^([a-zA-Z_][a-zA-Z0-9_-]*):/.exec(
-        this.source.slice(this.at),
-      );
-      if (operator) {
-        this.at += operator[0].length;
-        const name = operator[1]!;
-        if (searchScopes.has(name)) {
-          return {
-            kind: "scope",
-            scope: name,
-            term: this.unary(stops, scopes, propertyValue),
-          };
-        }
+    const operator = scopes ? this.operator() : undefined;
+    if (operator !== undefined) {
+      if (searchScopes.has(operator)) {
         return {
-          kind: "property",
-          name: { kind: "text", value: name },
-          value: this.unary(stops, false, true),
+          kind: "scope",
+          scope: operator,
+          term: this.unary(stops, scopes, propertyValue),
         };
       }
+      return {
+        kind: "property",
+        name: { kind: "text", value: operator },
+        value: this.unary(stops, false, true),
+      };
     }
     if (this.source[this.at] === '"') {
-      return { kind: "text", value: this.quoted() };
+      return { kind: "text", value: this.quoted(), quoted: true };
     }
     if (this.source[this.at] === "/") {
       return this.regex();
     }
     return this.unquoted(stops);
+  }
+
+  /** Takes a leading `name:`: a search scope or the property shorthand. */
+  private operator(): string | undefined {
+    const match = /^([a-zA-Z_][a-zA-Z0-9_-]*):/.exec(
+      this.source.slice(this.at),
+    );
+    if (!match) {
+      return undefined;
+    }
+    const name = match[1]!;
+    // A URL, `std::vector` or `C:\dir` is text that happens to hold a colon.
+    const rest = this.source.slice(this.at + match[0].length);
+    const isDrive = name.length === 1 && rest.startsWith("\\");
+    if (!searchScopes.has(name) && (isDrive || /^(?:\/\/|:)/.test(rest))) {
+      return undefined;
+    }
+    this.at += match[0].length;
+    return name;
   }
 
   private unquoted(stops: string): SearchQuery {
@@ -218,7 +271,7 @@ class SearchParser {
       this.at++;
     }
     if (this.at === start) {
-      return this.fail("Expected a search term");
+      return this.fail(t("Expected a search term"));
     }
     return { kind: "text", value: this.source.slice(start, this.at) };
   }
@@ -226,7 +279,7 @@ class SearchParser {
     this.at++;
     const result = this.expression(")", scopes, propertyValue);
     if (this.source[this.at] !== ")") {
-      return this.fail("Unclosed group");
+      return this.fail(t("Unclosed group"));
     }
     this.at++;
     return result;
@@ -238,10 +291,14 @@ class SearchParser {
     let value: SearchQuery | undefined;
     if (this.source[this.at] === ":") {
       this.at++;
-      value = this.expression("]", false, true);
+      this.space();
+      // `[name:]` is `[name]`.
+      if (this.source[this.at] !== "]") {
+        value = this.expression("]", false, true);
+      }
     }
     if (this.source[this.at] !== "]") {
-      return this.fail("Unclosed property filter");
+      return this.fail(t("Unclosed property filter"));
     }
     this.at++;
     return value

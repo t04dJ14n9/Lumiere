@@ -26,11 +26,12 @@ export function mergeContributions(...products: Contributes[]): Contributes {
 }
 
 function mergeEntry(key: string, current: unknown, next: unknown): unknown {
-  if (current === undefined) {
-    return key === "configuration" ? [next] : next;
-  }
   if (key === "configuration") {
-    return [...(current as unknown[]), next];
+    // A product lists one settings section or several.
+    return [...((current ?? []) as unknown[]), ...[next].flat()];
+  }
+  if (current === undefined) {
+    return next;
   }
   if (Array.isArray(current)) {
     return [...current, ...(next as unknown[])];

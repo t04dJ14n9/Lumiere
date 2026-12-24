@@ -99,7 +99,7 @@ test("active PDF always wins; without active, return the newest pane even when i
   panels.setActive(undefined);
   panels.fire();
   // Do not skip bare and leak withSel's selection: the last-looked-at PDF is bare.
-  // AgentHandoff.envelope() returns undefined when bare has no selection.
+  // AgentHandoff.snapshot() returns undefined when bare has no selection.
   assert.equal(
     last.panel,
     bare,

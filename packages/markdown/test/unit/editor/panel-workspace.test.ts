@@ -8,7 +8,7 @@ import type {
   DocumentSession,
 } from "../../../src/plugins/document/api";
 import { Endpoint } from "../../../src/shared/rpc/endpoint";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 
 async function ready(uri: string, folders: string[]) {
   let hostReceive = (_value: unknown) => {};
@@ -32,6 +32,7 @@ async function ready(uri: string, folders: string[]) {
     id: "panel",
     column: undefined,
     document: fakeDocument({ uri, getText: () => "" }),
+    ...quietShell,
     cspSource: "test",
     trusted: true,
     transport: {

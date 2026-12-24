@@ -55,14 +55,21 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
   open and unresolved-link schemas.
 - `target.ts`: scheme detection, link path/fragment parsing and unresolved keys.
 - `navigation-host.ts`: per-panel readiness, session identity and cancellation.
-- `host.ts`: unresolved sets, source authorization and
-  default opening policy.
+- `host.ts`: unresolved sets, source authorization, default opening policy and
+  the clipboard for Copy Link, Copy URL and a callout link's Copy.
 - `caret-link.ts`: the link or reference link at a caret, and the focus guard of the caret keys.
 - `follow-caret.ts`: Follow Link, Open Link in New Tab and Open Link to Side,
   their keys in the editor's keymap, and the `links` service cells use.
 - `clicks.ts`: where a click on a rendered link opens.
+- `menu-link.ts`: the note's right-click menu on a link: which link it is,
+  what kind, and which items and editing items the menu keeps.
+- `link-actions.ts`: what Edit Link selects and Copy Link / Copy URL ask for.
+- `link-source-at.ts`: the link, embed or URL at a position as the note writes
+  it, and the part of it Edit Link selects.
+- `copied-link.ts`: the new link Copy Link writes.
 - `webview.ts`: decoration (including unresolved styling), click
-  handling, navigation and Insert Wikilink.
+  handling, navigation and Insert Wikilink (in the note menu's Insert submenu as
+  Internal Link).
 - `navigate.ts`: webview fragment navigation (top-of-viewport jump).
 - `scroll-to-top.ts`: fragment / outline / Search-match jumps use `y: "start"`
   and hold the target there (`EditorService.holdAtTop`) while the layout
@@ -86,6 +93,11 @@ renderer adds `is-unresolved` to rendered links whose path is in it.
 - `test/unit/links/unresolved.test.ts`: unresolved keys, styled decorations and
   the host's set updates.
 - `links.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.
+- `test/unit/links/menu-link.test.ts`: which element the menu takes a link from.
+- `test/unit/links/link-menu.test.ts`, `link-source-at.test.ts`,
+  `copied-link.test.ts`: the menu's context, Edit Link's selection and the
+  copied links.
+- `test/unit/links/create-from-menu.test.ts`: what Create This Note may make.
 - `test/unit/links/flash-css.test.ts`: the target flash paints a colour VSCodian defines.
 
 ## Services, events and settings
@@ -94,13 +106,13 @@ Listens to `suggest/trigger` for its own completion syntax: wikilinks and
 Markdown link destinations.
 
 Webview injects `editor`, `livePreview`, `commands` and `rpc`; host injects `rpc`,
-the host services `dialogs`, `settings`, `navigation` and `workspace`, `vault` and `resources`. Webview provides `links` for focused-editor
+the host services `dialogs`, `settings`, `navigation`, `clipboard` and `workspace`, `vault`, `resources` and, optionally, `vaults`. Webview provides `links` for focused-editor
 caret following; host provides no service. Queries `link/click`,
 `links/open` and `links/followToken` with bail semantics: when Follow Link,
 Open Link in New Tab or Open Link to Side finds no link at the caret,
 another plugin may follow its token there (Tags searches a tag). Settings: plugin enabled (true),
 `links.newLinkFormat` (shortest), `links.useWikilinks` (true), `links.folderNote`
-(`index.md`), `links.focusNewTab` (true), and native `files.newNoteFolder` for creation. The editor binds Alt+Enter, Mod+Enter and Mod+Alt+Enter, Obsidian's defaults, which are VS Code keybindings too.
+(`index.md`), `links.focusNewTab` (true), and native `files.newNoteFolder` and `files.newNoteTemplate` for creation. The editor binds Alt+Enter, Mod+Enter and Mod+Alt+Enter, Obsidian's defaults, which are VS Code keybindings too.
 
 ## Limits and differences from Obsidian
 
@@ -115,7 +127,29 @@ colon or a bare `%` is part of the name (`[[Meeting: notes]]`,
 `[[100% done]]`). Unresolved styling uses that same literal path, so a
 wikilink is not percent-decoded when deciding whether it is dimmed.
 Unresolved wikilinks can create notes. Basename Markdown destinations
-(`Note`, `Note.md`) create too; relative Markdown paths stay open-only.
+(`Note`, `Note.md`) create too; relative Markdown paths stay open-only on a
+click or Follow Link, and only Create This Note in the menu makes them.
+A note made this way, by the quick switcher or by a Forward links row starts
+with the new-note template (`files.newNoteTemplate`, Obsidian's Default
+template for new notes, read in Obsidian 1.16.2): the text of that file, from
+the vault root, with `.md` added when no file is at the path as written. An
+open template gives its unsaved text. Only `{{date}}`, `{{time}}` and their
+`:FORMAT` forms are filled in, with `YYYY-MM-DD` and `HH:mm` (not the
+Templates settings); names, ordinals, AM and PM, week numbers and long formats
+such as `LL` are those of the display language, as Moment.js's locales write
+them (`src/markdown/moment-locale-rules.ts` covers VS Code's display languages;
+another takes `Intl`'s names and long dates with English ordinals and weeks).
+`{{title}}`, the properties block and the links stay as written. A link to a
+missing `.base` or `.canvas` makes that file, empty, with no template. A template
+that is not found, under a name that starts with a dot, outside the vault or
+behind a symbolic link out of it leaves the note empty, and a warning names it,
+with a button that opens the setting; it says so when the value comes from the
+vault's app.json. Where Obsidian offers a file picker that marks a
+missing file, this setting is a text field.
+A click that would create a note the index does not know waits up to 5 seconds
+for the vault's files to be listed (not for its notes to be parsed), so it
+cannot duplicate a note not yet listed; if listing takes longer, nothing is
+created and a message says so.
 Markdown clicks try a bare name beside the note first, then at the vault
 root. A path like `assets/image.png` tries the vault root first, then the
 note's folder. If the direct paths miss, navigation checks the index's match
@@ -139,10 +173,13 @@ vault with more than 150,000 such names the optimistic dimming is off. Host
 claim handlers may override default opening.
 
 File-location fields are validated by this plugin's schema and exposed as
-`files.newNoteFolder` and `files.attachmentFolder`. The native note-creation
-pipeline consumes the former; the Attachments plugin saves dropped/pasted images using the latter.
+`files.newNoteFolder`, `files.newNoteTemplate` and `files.attachmentFolder`.
+The native note-creation pipeline (`src/host/new-note.ts`) consumes the first
+two; the Attachments plugin saves dropped/pasted images using the latter.
 `useWikilinks` controls suggestion acceptance; explicit Insert Wikilink retains
-wiki syntax. New-link format still controls vault link text.
+wiki syntax. The webview's trigger carries it, so that Shift+Enter writes the
+right link even before the list has answered. New-link format still controls the path of a new link, wikilink or
+Markdown.
 
 `links.focusNewTab` is Obsidian's Always focus new tabs. Off, a link opened in
 a new tab (Open Link in New Tab) or beside (Open Link to Side) is shown with
@@ -150,8 +187,7 @@ VS Code's `preserveFocus`, and a heading or block it names is scrolled to
 without moving the focus either. The tab is not opened in the background (a
 heading it names needs its page to exist), so it still becomes the visible one
 in its group, unlike Obsidian, where the old tab stays in front; a PDF always takes the focus
-(VSCodian PDF's Open Location command has no such option), and hosts with no tabs
-of their own ignore the setting.
+(VSCodian PDF's Open Location command has no such option).
 
 A reused side-open destination must be unambiguous among same-note panes;
 otherwise navigation fails clearly rather than choosing another pane. Ordinary
@@ -198,11 +234,42 @@ to a heading or block of the same note moves in place whatever the key,
 except to the side, because VS Code shows a note once in a group (Obsidian
 opens the note again in the new tab).
 
+A right-click on a link offers Follow Link, Open Link in New Tab and to Side
+(links to files), Edit Link, and Copy Link or Copy URL, as Obsidian 1.16.2
+does (read in code). A bare web or e-mail address is a web link in Source mode
+too. On a dimmed link that names a note (any wikilink, `[[gone.png]]`
+included, or a Markdown link to a note, with folders or not) the first item
+reads Create This Note, and the tab and side items are gone. A dimmed Markdown
+link to another kind of file creates nothing and offers only Edit Link and
+Copy Link. Edit Link shows the source with the target selected: all between a
+wikilink's brackets, a Markdown destination without its title or `<>`, a
+reference link's label, or a whole bare URL. It is absent in a read-only note
+and on a link drawn in a callout or embedded note. Copy Link writes a new link
+to the same target in the vault's style and New link format, without alias or
+`!`; a missing image, media file or PDF keeps its name, where Obsidian adds
+`.md`. Copy URL copies the address the note names, with backslash escapes and
+entities resolved (`\(` is `(`, `&amp;` is `&`) and nothing normalised, where
+Obsidian normalises it; from a link drawn in a callout or embedded note it
+copies the drawn address, which may be percent-encoded. On a link to a file
+with nothing selected, Live Preview leaves out Cut, Copy, Paste, Paste as
+Plain Text and Insert; Format and Highlight are left out on every link. The
+word macOS selects under a right-click does not count as selected, then or at
+the next right-click (`src/webview/ui/menu-selection.ts`). A link in a drawn
+callout also has Copy, for the text it shows. Edit Link and Copy Link are
+commands too, for the link at the caret.
+
+These items are in the note's menu only. A table in Live Preview opens its own
+cell menu, which has none of them; in Source mode a link in a table has them.
+A rendered image embed has no menu items of its own here.
+
 Clicks follow Obsidian 1.15.0's Live Preview (`Keymap.isModEvent`) except for
 a plain click: Mod-click opens a new tab, Mod+Alt-click the side and a middle
 click a new tab; Obsidian's Mod+Alt+Shift-click (a new window) opens the side
 here. A plain click on a rendered link reveals its source and places the
 caret (BH-020, owner decision), where Obsidian follows the link; a plain
 click on a link rendered as HTML (in a table cell, callout or embed) follows
-it here. Alt-click places one caret to edit the link, Shift-click extends
-the selection.
+it here. An `<a>` written in a line of the note shows its source on a plain
+click, like every link there, and Enter on it, once it has the focus, follows
+it. Alt-click places one caret to edit the link (for an `<a>`, at the start of
+its text),
+Shift-click extends the selection.

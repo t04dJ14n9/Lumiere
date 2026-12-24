@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
 import { lazyBridgeServer } from "../packages/pdf/scripts/lazy-bridge-server.mjs";
 import { lazyYaml } from "../packages/markdown/scripts/lazy-yaml.mjs";
+import { stripContributions } from "../packages/markdown/scripts/strip-contributions.mjs";
 import {
   hostExcludedImportChain,
   hostExcludedPackages,
@@ -56,6 +57,7 @@ const host = await esbuild.build({
   plugins: [
     lazyBridgeServer("./pdf/agent-bridge-server.js"),
     lazyYaml("./markdown/yaml-runtime.cjs"),
+    stripContributions,
   ],
 });
 // The PDF engine ships once, in the PDF viewer's folder: the Markdown editor's

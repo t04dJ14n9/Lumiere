@@ -9,6 +9,7 @@
 import type { HostMessage } from "./messages";
 import { parseReadingPosition } from "./reading-position";
 import { parseSidePanelState } from "./side-panel";
+import { standaloneBuffer } from "./standalone-buffer";
 
 export type LoadMessage = Extract<HostMessage, { type: "load" }>;
 
@@ -20,11 +21,13 @@ export function parseLoadMessage(value: unknown): LoadMessage | undefined {
     return undefined;
   }
   const message = value as Record<string, unknown>;
-  if (message.type !== "load" || !hasRequiredFields(message)) {
+  const data = loadBytes(message.data);
+  if (message.type !== "load" || !data || !hasRequiredFields(message)) {
     return undefined;
   }
   return {
     ...message,
+    data,
     annotations:
       typeof message.annotations === "string" ? message.annotations : undefined,
     position: parseReadingPosition(message.position),
@@ -39,17 +42,18 @@ function hasRequiredFields(message: Record<string, unknown>): boolean {
     typeof message.sha256 === "string" &&
     SHA256_HEX.test(message.sha256) &&
     typeof message.settings === "object" &&
-    message.settings !== null &&
-    hasDelivery(message)
+    message.settings !== null
   );
 }
 
-/** The bytes in the message, or the URL they are fetched from. */
-function hasDelivery(message: Record<string, unknown>): boolean {
-  if ("url" in message) {
-    return typeof message.url === "string" && message.url.length > 0;
+/** The PDF's bytes as an ArrayBuffer holding exactly them. */
+function loadBytes(value: unknown): ArrayBuffer | undefined {
+  if (value instanceof ArrayBuffer) {
+    return value;
   }
-  return (
-    message.data instanceof ArrayBuffer || ArrayBuffer.isView(message.data)
-  );
+  return ArrayBuffer.isView(value)
+    ? standaloneBuffer(
+        new Uint8Array(value.buffer, value.byteOffset, value.byteLength),
+      )
+    : undefined;
 }

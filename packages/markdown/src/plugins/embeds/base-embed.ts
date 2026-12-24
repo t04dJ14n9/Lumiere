@@ -4,26 +4,28 @@ import {
   selectBaseView,
   unsupportedBaseDateTokens,
   unsupportedDateTokensMessage,
-  type BaseColumn,
   type BaseDefinition,
-  type BaseEvaluatedGroup,
-  type BaseEvaluatedRow,
   type BaseEvaluatedView,
   type BaseSortRule,
   type BaseViewConfig,
 } from "../../markdown/bases";
+import type { FileScope } from "../../markdown/bases/file-scope";
+import { fileScope } from "../../markdown/bases/scope-analysis";
 import type { Resource } from "../resources/api";
+import { formatDateValue } from "../../markdown/properties/dates/value";
+import { datePreferences } from "../../webview/ui/date-preferences";
+import { buildCardsView, buildListView } from "./base-embed-views";
+import { wireInteractiveClick, type OpenBaseTarget } from "./base-links";
+import type { BaseDates } from "./base-mount";
+import type { BaseHost, BasePicture, RenderEnv } from "./base-values";
 import {
-  FILE_LINK_COLUMNS,
-  buildCardsView,
-  buildListView,
-  cellToLabel,
-  createNoteLink,
-  renderCellValue,
-  wireInteractiveClick,
-  type OpenBaseTarget,
-  type RenderEnv,
-} from "./base-embed-views";
+  PAGE_ROWS,
+  firstRows,
+  focusRow,
+  moreRows,
+  type DrawnView,
+} from "./base-embed-pages";
+import { buildTableView } from "./base-embed-table";
 import { t } from "@workshop/l10n";
 
 export type { OpenBaseTarget };
@@ -34,6 +36,12 @@ export interface BaseEmbedContext {
   wiki: boolean;
   resource: Resource;
   open: OpenBaseTarget;
+  /** How dates show; the system's way while Properties is off or not loaded. */
+  dates?: BaseDates["dates"];
+  /** Shows pictures of the vault; without it they stay empty. */
+  picture?: BasePicture;
+  /** Without it, web pictures and HTML are not drawn. */
+  host?: BaseHost;
 }
 
 function splitTargetSubpath(target: string): {
@@ -49,6 +57,18 @@ function splitTargetSubpath(target: string): {
   return subpath ? { fileTarget, subpath } : { fileTarget };
 }
 
+/**
+ * The files besides the notes that the base written in `text` needs. None
+ * for a base that does not parse: it shows its error.
+ */
+export function baseFileScope(text: string): FileScope {
+  try {
+    return fileScope(parseBaseYaml(text));
+  } catch {
+    return false;
+  }
+}
+
 export function renderBaseEmbed(
   embed: HTMLElement,
   ctx: BaseEmbedContext,
@@ -61,7 +81,11 @@ export function renderBaseEmbed(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : t("Failed to parse .base file");
-    renderBaseError(embed, t("Invalid base syntax: {0}", message), ctx);
+    renderBaseError(
+      embed,
+      t("Unable to parse your base file: {0}", message),
+      ctx,
+    );
     return;
   }
   const subpath =
@@ -70,7 +94,7 @@ export function renderBaseEmbed(
       : splitTargetSubpath(ctx.target).subpath;
   const initialView = selectBaseView(definition, subpath);
   if (!initialView) {
-    renderBaseError(embed, t('Unknown view "{0}"', subpath ?? ""), ctx);
+    renderBaseError(embed, t('View "{0}" not found', subpath ?? ""), ctx);
     return;
   }
   mountInteractiveBase(embed, definition, initialView, ctx);
@@ -80,18 +104,16 @@ export function renderBaseEmbed(
  * A line naming the date tokens the base's formulas use that VSCodian
  * cannot write, or none.
  */
-function dateTokenWarnings(
-  doc: Document,
-  definition: BaseDefinition,
-): HTMLElement[] {
+function dateTokenWarnings(definition: BaseDefinition): string[] {
   const tokens = unsupportedBaseDateTokens(definition);
-  if (tokens.length === 0) {
-    return [];
-  }
+  return tokens.length === 0 ? [] : [unsupportedDateTokensMessage(tokens)];
+}
+
+function warningLine(doc: Document, message: string): HTMLElement {
   const warning = doc.createElement("div");
   warning.className = "bases-warning";
-  warning.textContent = unsupportedDateTokensMessage(tokens);
-  return [warning];
+  warning.textContent = message;
+  return warning;
 }
 
 function renderBaseError(
@@ -113,36 +135,73 @@ function mountInteractiveBase(
   ctx: BaseEmbedContext,
 ): void {
   const doc = embed.ownerDocument;
-  const env: RenderEnv = { doc, open: ctx.open };
-  const warnings = dateTokenWarnings(doc, definition);
+  const env = renderEnv(doc, ctx);
+  const tokenWarnings = dateTokenWarnings(definition);
   let activeView: BaseViewConfig = {
     ...initialView,
     sort: [...initialView.sort],
   };
 
   const rerender = () => {
-    embed.replaceChildren();
     const evaluated = evaluateBaseView(
       definition,
       activeView,
       ctx.resource.entries ?? [],
       ctx.resource.thisEntry ? { thisEntry: ctx.resource.thisEntry } : {},
     );
-    const header = buildBaseHeader(doc, definition, evaluated, (nextView) => {
-      activeView = { ...nextView, sort: [...nextView.sort] };
-      rerender();
-    });
-    const viewEl = buildBaseViewBody(env, evaluated, (propId) => {
-      activeView = {
-        ...activeView,
-        sort: toggleSortRule(activeView.sort, propId),
-      };
-      rerender();
-    });
-    embed.append(...warnings, header, viewEl, ...openBaseButtons(doc, ctx));
+    let drawnRows = PAGE_ROWS;
+    const draw = () => {
+      const header = buildBaseHeader(doc, definition, evaluated, (nextView) => {
+        activeView = { ...nextView, sort: [...nextView.sort] };
+        rerender();
+      });
+      const drawn = firstRows(evaluated, drawnRows);
+      const viewEl = buildBaseViewBody(env, drawn, (propId) => {
+        activeView = {
+          ...activeView,
+          sort: toggleSortRule(activeView.sort, propId),
+        };
+        rerender();
+      });
+      const warnings = [...tokenWarnings, ...evaluated.problems].map(
+        (message) => warningLine(doc, message),
+      );
+      const rows = { drawn: drawnRows, total: evaluated.rows.length };
+      const more = moreRows(doc, rows, (button) => {
+        // Drawing again drops the button: a reader on it goes on to the rows
+        // it added.
+        const hadFocus = doc.activeElement === button;
+        drawnRows += PAGE_ROWS;
+        draw();
+        if (hadFocus) {
+          focusRow(embed, rows.drawn);
+        }
+      });
+      embed.replaceChildren(
+        ...warnings,
+        header,
+        viewEl,
+        ...more,
+        ...openBaseButtons(doc, ctx),
+      );
+    };
+    draw();
   };
 
   rerender();
+}
+
+/** What drawing values needs; each row sets the file its own are in. */
+function renderEnv(doc: Document, ctx: BaseEmbedContext): RenderEnv {
+  return {
+    doc,
+    open: ctx.open,
+    formatDate: (stored) =>
+      formatDateValue(stored, ctx.dates?.() ?? datePreferences()),
+    ...(ctx.picture && { picture: ctx.picture }),
+    ...(ctx.host && { host: ctx.host }),
+    note: "",
+  };
 }
 
 function toggleSortRule(
@@ -213,7 +272,7 @@ function buildBaseHeader(
 
 function buildBaseViewBody(
   env: RenderEnv,
-  evaluated: BaseEvaluatedView,
+  evaluated: DrawnView,
   onSortColumn: (propId: string) => void,
 ): HTMLElement {
   const viewEl = env.doc.createElement("div");
@@ -221,6 +280,13 @@ function buildBaseViewBody(
   viewEl.dataset.viewType = evaluated.view.type;
   viewEl.dataset.viewName = evaluated.view.name;
 
+  if (!["table", "cards", "list", "map"].includes(evaluated.view.type)) {
+    const unknown = env.doc.createElement("div");
+    unknown.className = "bases-error";
+    unknown.textContent = t("Unknown view type: {0}", evaluated.view.type);
+    viewEl.append(unknown);
+    return viewEl;
+  }
   if (evaluated.rows.length === 0) {
     const empty = env.doc.createElement("div");
     empty.className = "bases-empty";
@@ -238,161 +304,6 @@ function buildBaseViewBody(
   }
   viewEl.append(buildTableView(env, evaluated, onSortColumn));
   return viewEl;
-}
-
-function buildTableView(
-  env: RenderEnv,
-  evaluated: BaseEvaluatedView,
-  onSortColumn: (propId: string) => void,
-): HTMLElement {
-  const container = env.doc.createElement("div");
-  container.className = "bases-table-container";
-  const table = env.doc.createElement("table");
-  table.className = "bases-table";
-  table.append(
-    buildTableHead(
-      env.doc,
-      evaluated.columns,
-      evaluated.view.sort,
-      onSortColumn,
-    ),
-    buildTableBody(env, evaluated.groups, evaluated.columns),
-  );
-  if (Object.keys(evaluated.summaries).length > 0) {
-    table.append(buildTableFoot(env.doc, evaluated));
-  }
-  container.append(table);
-  return container;
-}
-
-function buildTableHead(
-  doc: Document,
-  columns: BaseColumn[],
-  sortRules: BaseSortRule[],
-  onSortColumn: (propId: string) => void,
-): HTMLElement {
-  const thead = doc.createElement("thead");
-  thead.className = "bases-thead";
-  const tr = doc.createElement("tr");
-  tr.className = "bases-tr bases-thead-row";
-  for (const col of columns) {
-    const th = doc.createElement("th");
-    th.className = "bases-th bases-table-header";
-    th.dataset.property = col.id;
-    const rule = sortRules.find((r) => r.property === col.id);
-    if (rule) {
-      th.dataset.sort = rule.direction;
-    }
-    const label = doc.createElement("span");
-    label.className = "bases-table-header-label";
-    label.textContent = col.displayName;
-    th.append(label);
-    if (rule) {
-      const dir = doc.createElement("span");
-      dir.className = "bases-table-sort-indicator";
-      dir.textContent = rule.direction === "DESC" ? " ↓" : " ↑";
-      th.append(dir);
-    }
-    wireInteractiveClick(th, () => onSortColumn(col.id));
-    tr.append(th);
-  }
-  thead.append(tr);
-  return thead;
-}
-
-function buildTableBody(
-  env: RenderEnv,
-  groups: BaseEvaluatedGroup[],
-  columns: BaseColumn[],
-): HTMLElement {
-  const tbody = env.doc.createElement("tbody");
-  tbody.className = "bases-tbody";
-  for (const group of groups) {
-    if (group.key !== undefined) {
-      tbody.append(buildGroupRow(env, group, columns.length));
-    }
-    for (const row of group.rows) {
-      tbody.append(buildTableRow(env, row, columns));
-    }
-  }
-  return tbody;
-}
-
-function buildGroupRow(
-  env: RenderEnv,
-  group: BaseEvaluatedGroup,
-  colSpan: number,
-): HTMLElement {
-  const tr = env.doc.createElement("tr");
-  tr.className = "bases-tr bases-group-row";
-  const td = env.doc.createElement("td");
-  td.className = "bases-td bases-group-cell";
-  td.colSpan = Math.max(1, colSpan);
-  const heading = env.doc.createElement("div");
-  heading.className = "bases-group-heading";
-  if (group.key) {
-    heading.append(renderCellValue(env, group.key));
-  }
-  const count = env.doc.createElement("span");
-  count.className = "bases-group-count";
-  count.textContent = `${group.rows.length}`;
-  heading.append(count);
-  td.append(heading);
-  tr.append(td);
-  return tr;
-}
-
-function buildTableRow(
-  env: RenderEnv,
-  row: BaseEvaluatedRow,
-  columns: BaseColumn[],
-): HTMLElement {
-  const tr = env.doc.createElement("tr");
-  tr.className = "bases-tr";
-  tr.dataset.path = row.entry.path;
-  for (const col of columns) {
-    const td = env.doc.createElement("td");
-    td.className = "bases-td";
-    td.dataset.property = col.id;
-    const cell = row.cells[col.id] ?? { kind: "null" };
-    if (FILE_LINK_COLUMNS.has(col.id)) {
-      const label = cellToLabel(cell, row.entry.basename);
-      td.append(createNoteLink(env, row.entry.path, label));
-    } else {
-      td.append(renderCellValue(env, cell));
-    }
-    tr.append(td);
-  }
-  return tr;
-}
-
-function buildTableFoot(
-  doc: Document,
-  evaluated: BaseEvaluatedView,
-): HTMLElement {
-  const tfoot = doc.createElement("tfoot");
-  tfoot.className = "bases-tfoot";
-  const tr = doc.createElement("tr");
-  tr.className = "bases-tr bases-summary-row";
-  for (const col of evaluated.columns) {
-    const td = doc.createElement("td");
-    td.className = "bases-td bases-summary-cell";
-    td.dataset.property = col.id;
-    const value = evaluated.summaries[col.id];
-    const kind = evaluated.view.summaries[col.id];
-    if (value !== undefined && kind !== undefined) {
-      const labelEl = doc.createElement("span");
-      labelEl.className = "bases-summary-label";
-      labelEl.textContent = `${kind}: `;
-      const valEl = doc.createElement("span");
-      valEl.className = "bases-summary-value";
-      valEl.textContent = value;
-      td.append(labelEl, valEl);
-    }
-    tr.append(td);
-  }
-  tfoot.append(tr);
-  return tfoot;
 }
 
 /** The button that opens the embedded `.base` file: a `base` block has none. */

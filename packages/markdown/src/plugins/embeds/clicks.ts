@@ -21,6 +21,11 @@ export function embedsNote(source: string): boolean {
     /^!\[[^\]]*\]\(\s*<?([^)>\s]*)/u.exec(source)?.[1] ??
     ""
   ).trim();
+  return namesNote(target, Boolean(wiki));
+}
+
+/** Whether a target without its `#` path names a note: no extension, or `.md`. */
+export function namesNote(target: string, wiki: boolean): boolean {
   // A wikilink is a vault path or alias: a colon is not a URI scheme.
   if (!wiki && /^[a-z][a-z\d+.-]*:/iu.test(target)) {
     return false;

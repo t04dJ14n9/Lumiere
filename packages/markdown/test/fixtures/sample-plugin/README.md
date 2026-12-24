@@ -7,7 +7,7 @@ publishing.
 - **Markers:** a `TODO` badge after every `TODO` in an open note. Clicking a
   badge shows which line it is on.
 - **Links:** `[Bug](ticket:42)` opens
-  `https://github.com/t04dJ14n9/vscode-markdown-workbench/issues/42` (change
+  `https://github.com/t04dJ14n9/VSCodian/issues/42` (change
   `mwsampleTickets.baseUrl`).
 - **Code blocks:** a fenced block with the language `tickets`, one number per
   line, renders as a list of ticket links.

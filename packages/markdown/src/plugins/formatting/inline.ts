@@ -1,14 +1,19 @@
 import {
   EditorSelection,
+  EditorState,
   type ChangeSpec,
-  type EditorState,
   type SelectionRange,
 } from "@codemirror/state";
 import type { Command } from "@codemirror/view";
-import { markdownParser } from "../../markdown/dialect";
+import {
+  markdownLanguageSupport,
+  markdownParser,
+} from "../../markdown/dialect";
 import { highlightColourAt } from "../../markdown/dialect/highlight";
 import { MARKER_KINDS, spanContent, spansIn, type Span } from "./spans";
 import { formattableParts } from "./line-parts";
+import { combineToggles } from "./combine";
+import { writtenPairs } from "./pending-pair";
 const formattingParser = markdownParser;
 export function clearInlineFormatting(source: string): string {
   const removed: { from: number; to: number }[] = [];
@@ -59,15 +64,37 @@ export function clearInlineFormatting(source: string): string {
   return result;
 }
 
-export function wrapSelection(marker: string): Command {
+/**
+ * `fromKey`: run by a hotkey, which steps out of the span from before its
+ * closing marks, as in Obsidian 1.16, where a menu item removes the format.
+ */
+export function wrapSelection(
+  marker: string,
+  { fromKey = false } = {},
+): Command {
   return (view) => {
     if (view.state.readOnly) {
       return false;
     }
-    const changes = view.state.changeByRange((range) =>
-      toggleRange(view.state, range, marker),
-    );
-    view.dispatch({ ...changes, userEvent: "input" });
+    const toggle = combineToggles(view.state, (range) => {
+      const past =
+        fromKey && range.empty
+          ? pastClosingMarks(view.state, range.from, marker)
+          : undefined;
+      const result =
+        past === undefined
+          ? toggleRange(view.state, range, marker)
+          : { changes: [], range: EditorSelection.cursor(past) };
+      return {
+        set: view.state.changes(result.changes ?? []),
+        range: result.range,
+      };
+    });
+    view.dispatch({
+      ...toggle,
+      effects: writtenPairs(view.state, toggle, { marker, keyed: fromKey }),
+      userEvent: toggle.changes.empty ? "select" : "input",
+    });
     return true;
   };
 }
@@ -136,22 +163,18 @@ function toggleLines(
     candidate.every((part) => isWrapped(state, part, marker)),
   );
   const target = unwrap ?? parts;
-  const changes = target.flatMap((part): ChangeSpec[] =>
-    unwrap
-      ? [
-          { from: part.from, to: part.from + size },
-          { from: part.to - size, to: part.to },
-        ]
-      : [
-          { from: part.from, insert: marker },
-          { from: part.to, insert: marker },
-        ],
+  const changes = state.changes(
+    target.flatMap((part): ChangeSpec[] =>
+      unwrap
+        ? [
+            { from: part.from, to: part.from + size },
+            { from: part.to - size, to: part.to },
+          ]
+        : mergedWrap(part, spansOnItsLine(state, part, marker), marker),
+    ),
   );
-  const first = target[0]!.from;
-  const end = target.at(-1)!.to;
-  const [start, stop] = unwrap
-    ? [first, end - 2 * size * target.length]
-    : [first + size, end + size * (2 * target.length - 1)];
+  const start = changes.mapPos(target[0]!.from, 1);
+  const stop = changes.mapPos(target.at(-1)!.to, -1);
   return {
     changes,
     range:
@@ -170,8 +193,53 @@ function isWrapped(
   return (
     text.length >= marker.length * 2 &&
     text.startsWith(marker) &&
-    text.endsWith(marker)
+    text.endsWith(marker) &&
+    ownsEnds(state, part, marker)
   );
+}
+
+/**
+ * Whether the marker characters at the two ends of the range are free to
+ * strip: one span of the marker encloses it (inside other markers only, as in
+ * `***x***`), or no span's marker reaches either end. `**x**` for `*`, or
+ * `**x** and **y**`, only look wrapped.
+ */
+function ownsEnds(
+  state: EditorState,
+  { from, to }: { from: number; to: number },
+  marker: string,
+): boolean {
+  const enclosing = markerSpans(state, marker, from, to).some(
+    (span) =>
+      span.from - from === to - span.to &&
+      /^[*_~=`$]*$/.test(state.sliceDoc(from, span.from)),
+  );
+  return (
+    enclosing ||
+    !Object.values(MARKER_KINDS)
+      .flatMap((kind) => spansIn(state, kind, from, to))
+      .some(
+        (span) =>
+          (span.from <= from && from < span.from + span.open) ||
+          (span.to - span.close < to && to <= span.to),
+      )
+  );
+}
+
+/** `source`, a table cell's text, with the marker toggled over all of it. */
+export function toggleInline(source: string, marker: string): string {
+  if (!source) {
+    return "";
+  }
+  const state = EditorState.create({
+    doc: source,
+    selection: { anchor: 0, head: source.length },
+    extensions: markdownLanguageSupport(),
+  });
+  const { changes } = state.changeByRange((range) =>
+    toggleRange(state, range, marker),
+  );
+  return changes.apply(state.doc).toString();
 }
 
 /** The spans of `marker` overlapping `from`–`to` that open with it (not `_`). */
@@ -183,6 +251,18 @@ function markerSpans(
 ): Span[] {
   return spansIn(state, MARKER_KINDS[marker]!, from, to).filter(
     (span) => state.sliceDoc(span.from, span.from + marker.length) === marker,
+  );
+}
+
+/** The spans `part` overlaps, leaving out any that runs over a line break. */
+function spansOnItsLine(
+  state: EditorState,
+  part: { from: number; to: number },
+  marker: string,
+): Span[] {
+  const line = state.doc.lineAt(part.from);
+  return markerSpans(state, marker, part.from, part.to).filter(
+    (span) => span.from >= line.from && span.to <= line.to,
   );
 }
 
@@ -209,6 +289,30 @@ function keepingRange(
       set.mapPos(range.head, forward ? -1 : 1),
     ),
   };
+}
+
+/**
+ * Where the closing marker right after a caret in a span ends (`__` and `_`
+ * spans included), if nothing but other markers is left of the span's text.
+ */
+function pastClosingMarks(
+  state: EditorState,
+  position: number,
+  marker: string,
+): number | undefined {
+  const closes = spansIn(state, MARKER_KINDS[marker]!, position, position).some(
+    (span) => {
+      const { from, to } = spanContent(span);
+      return (
+        position >= from &&
+        position <= to &&
+        /^[*_~=`$]*$/.test(state.sliceDoc(position, to)) &&
+        state.sliceDoc(position, position + span.close) ===
+          state.sliceDoc(to, span.to)
+      );
+    },
+  );
+  return closes ? position + marker.length : undefined;
 }
 
 function unwrapAtCaret(state: EditorState, position: number, marker: string) {
@@ -243,16 +347,26 @@ function toggleOverSpans(
   if (!spans.length) {
     return undefined;
   }
-  const from = Math.min(range.from, spans[0]!.from);
-  const to = Math.max(range.to, spans.at(-1)!.to);
-  return keepingRange(state, range, [
-    { from, insert: marker },
+  return keepingRange(state, range, mergedWrap(range, spans, marker));
+}
+
+/** The edit that wraps `range` and the `spans` it overlaps in one pair. */
+function mergedWrap(
+  range: { from: number; to: number },
+  spans: Span[],
+  marker: string,
+): ChangeSpec[] {
+  return [
+    {
+      from: Math.min(range.from, spans[0]?.from ?? range.from),
+      insert: marker,
+    },
     ...spans.flatMap((span) => [
       { from: span.from, to: span.from + span.open },
       { from: span.to - span.close, to: span.to },
     ]),
-    { from: to, insert: marker },
-  ]);
+    { from: Math.max(range.to, spans.at(-1)?.to ?? range.to), insert: marker },
+  ];
 }
 
 function toggleSelectedText(
@@ -261,11 +375,7 @@ function toggleSelectedText(
   marker: string,
 ) {
   const selected = state.sliceDoc(range.from, range.to);
-  if (
-    selected.startsWith(marker) &&
-    selected.endsWith(marker) &&
-    selected.length >= marker.length * 2
-  ) {
+  if (isWrapped(state, range, marker)) {
     // A coloured highlight's emoji goes with its markers.
     const open =
       marker === "==" && highlightColourAt(selected, 2) ? 4 : marker.length;
@@ -275,10 +385,14 @@ function toggleSelectedText(
       range: EditorSelection.range(range.from, range.from + insert.length),
     };
   }
+  const around = {
+    from: Math.max(0, range.from - marker.length),
+    to: Math.min(state.doc.length, range.to + marker.length),
+  };
   if (
-    state.sliceDoc(Math.max(0, range.from - marker.length), range.from) ===
-      marker &&
-    state.sliceDoc(range.to, range.to + marker.length) === marker
+    state.sliceDoc(around.from, range.from) === marker &&
+    state.sliceDoc(range.to, around.to) === marker &&
+    ownsEnds(state, around, marker)
   ) {
     return {
       changes: [

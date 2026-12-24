@@ -15,7 +15,7 @@
  * selects the same lines.
  */
 import { blockquote } from "@workshop/agents/handoff";
-import { encodeLinkPath } from "./workspace-path";
+import { encodeLinkPath } from "@workshop/agents/link-destination";
 
 export interface NoteLinkInput {
   /** The note's path in its workspace folder, with `/` separators and no leading `/`. */

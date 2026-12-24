@@ -193,3 +193,25 @@ test("Create is offered for a distinct path with an existing basename", () => {
     );
   }
 });
+
+test("an empty query puts the note in front below the one left before it, so Enter goes back", () => {
+  const index = vault();
+  const uri = (path: string) =>
+    index.files().find((file) => file.path === path)!.uri;
+  const daily = uri("Daily.md");
+  const planning = uri("notes/Planning.md");
+  const listed = (recent: string[]) =>
+    labels(switcherItems(index, "", { recent, active: daily }));
+  assert.deepEqual(listed([daily, planning]), [
+    "Planning",
+    "Daily",
+    "Project Plan",
+  ]);
+  // Nothing left before it: the newest other note.
+  assert.deepEqual(listed([daily]), ["Project Plan", "Daily", "Planning"]);
+  // A typed query ranks by match alone.
+  assert.equal(
+    switcherItems(index, "daily", { recent: [daily], active: daily })[0]?.label,
+    "Daily",
+  );
+});

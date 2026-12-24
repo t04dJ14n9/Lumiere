@@ -2,6 +2,7 @@ import { readdirSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import type { Manifest, ViewContainer } from "../src/shared/manifest";
+import { settingSections } from "./setting-sections";
 import {
   EDITOR_SUBMENUS,
   type EditorSubmenu,
@@ -28,10 +29,10 @@ export const VSCODIAN_CONTAINER_ICON = "media/vscodian-activity-bar.svg";
  */
 export async function contributions(extra: readonly Manifest[] = []) {
   const manifests: Manifest[] = [];
-  for (const directory of readdirSync(pluginsDirectory, {
-    withFileTypes: true,
-  }).filter((entry) => entry.isDirectory())) {
-    const file = path.resolve(pluginsDirectory, directory.name, "manifest.ts");
+  // Sorted here: Windows lists folders in another order, and package.json must
+  // come out the same.
+  for (const directory of readdirSync(pluginsDirectory).sort()) {
+    const file = path.resolve(pluginsDirectory, directory, "manifest.ts");
     if (!existsSync(file)) {
       continue;
     }
@@ -104,6 +105,7 @@ export async function contributions(extra: readonly Manifest[] = []) {
             command: contributionId(command.id),
             key: command.key,
             ...(command.mac ? { mac: command.mac } : {}),
+            ...("args" in command ? { args: command.args } : {}),
           },
           contributionKeyWhen(manifest, command),
         ),
@@ -129,6 +131,7 @@ export async function contributions(extra: readonly Manifest[] = []) {
       "webview/context": noteMenu,
       ...submenus.menus,
       "view/title": manifestMenus(manifests, "view/title"),
+      "view/item/context": manifestMenus(manifests, "view/item/context"),
       "editor/title": [
         ...manifestMenus(manifests, "editor/title"),
         {
@@ -138,82 +141,84 @@ export async function contributions(extra: readonly Manifest[] = []) {
         },
       ],
     },
-    configuration: {
-      title: "VSCodian",
-      properties: {
-        ...Object.fromEntries(
-          manifests
-            .filter((manifest) => manifest.kind === "feature")
-            .map((manifest) => [
-              contributionId(`plugins.${manifest.id}.enabled`),
-              {
-                type: "boolean",
-                default: manifest.defaultEnabled,
-                scope: "resource",
-                description: manifest.description,
-              },
+    configuration: settingSections(SETTING_PREFIX, {
+      ...Object.fromEntries(
+        manifests
+          .filter((manifest) => manifest.kind === "feature")
+          .map((manifest) => [
+            contributionId(`plugins.${manifest.id}.enabled`),
+            {
+              type: "boolean",
+              default: manifest.defaultEnabled,
+              scope: "resource",
+              description: manifest.description,
+            },
+          ]),
+      ),
+      ...Object.fromEntries(
+        manifests.flatMap((manifest) =>
+          Object.entries(
+            (manifest.config?.toJSONSchema().properties as Record<
+              string,
+              Record<string, unknown>
+            >) ?? {},
+          )
+            // Fields backed by a native VS Code setting contribute nothing.
+            .filter(([key]) => !manifest.nativeConfigKeys?.[key])
+            .map(([key, value]) => [
+              contributionId(
+                manifest.configKeys?.[key] ?? `${manifest.id}.${key}`,
+              ),
+              { ...value, scope: "resource" },
             ]),
         ),
-        ...Object.fromEntries(
-          manifests.flatMap((manifest) =>
-            Object.entries(
-              (manifest.config?.toJSONSchema().properties as Record<
-                string,
-                Record<string, unknown>
-              >) ?? {},
-            )
-              // Fields backed by a native VS Code setting contribute nothing.
-              .filter(([key]) => !manifest.nativeConfigKeys?.[key])
-              .map(([key, value]) => [
-                contributionId(
-                  manifest.configKeys?.[key] ?? `${manifest.id}.${key}`,
-                ),
-                { ...value, scope: "resource" },
-              ]),
-          ),
-        ),
-        [contributionId("copyLinkForAgent.target")]: {
-          type: "string",
-          enum: ["auto", "cursor", "chat", "claudeCode", "codex", "clipboard"],
-          enumDescriptions: [
-            "The editor's own chat (Cursor, or VS Code with a chat extension such as Copilot Chat) when it is the only agent installed; with Claude Code or Codex installed too, only copy, to paste into the agent you use.",
-            "Cursor's agent chat, with the passage on the clipboard to paste.",
-            "VS Code's chat, with the passage typed in.",
-            "Claude Code: a new conversation with the passage typed in.",
-            "Codex: the passage attached to the thread as a file.",
-            "Only copy the passage.",
-          ],
-          default: "auto",
-          scope: "window",
-          markdownDescription:
-            "Which chat **Copy Link for Agents** opens after copying the link and passage. Extensions cannot see which agent you are working in, so `auto` only opens a chat when the editor's own chat is the only agent; pick one here to send the passage to it.",
-        },
-        [contributionId("debug.logging")]: {
-          type: "boolean",
-          default: false,
-          scope: "window",
-          description:
-            "Log plugin load/stop timings and debug messages in the VSCodian output channel.",
-        },
-        [contributionId("plugins.external")]: {
-          type: "object",
-          default: {},
-          additionalProperties: { type: "boolean" },
-          scope: "resource",
-          description:
-            "External host plugin enablement by registered plugin ID.",
-        },
-        [contributionId("preset")]: {
-          type: "string",
-          enum: ["obsidian", "minimal"],
-          default: "obsidian",
-          scope: "resource",
-          description: "Editor plugin preset.",
-        },
+      ),
+      [contributionId("copyLinkForAgent.target")]: {
+        type: "string",
+        enum: ["auto", "cursor", "chat", "claudeCode", "codex", "clipboard"],
+        enumDescriptions: [
+          "The editor's own chat (Cursor, or VS Code with a chat extension such as Copilot Chat) when it is the only agent installed; with Claude Code or Codex installed too, only copy, to paste into the agent you use.",
+          "Cursor's agent chat, with the copied text on the clipboard to paste.",
+          "VS Code's chat, with the copied text typed in.",
+          "Claude Code: a new conversation with the copied text typed in.",
+          "Codex: the copied text attached to the thread as a file.",
+          "Only copy.",
+        ],
+        default: "auto",
+        scope: "window",
+        markdownDescription:
+          "Which chat **Copy Link for Agents** opens after copying the link and passage (the link alone for a passage over 1,000 characters). Extensions cannot see which agent you are working in, so `auto` only opens a chat when the editor's own chat is the only agent; pick one here to send the copied text to it.",
       },
-    },
+      [contributionId("debug.logging")]: {
+        type: "boolean",
+        default: false,
+        scope: "window",
+        description:
+          "Log plugin load/stop timings and debug messages in the VSCodian output channel.",
+      },
+      [contributionId("plugins.external")]: {
+        type: "object",
+        default: {},
+        additionalProperties: { type: "boolean" },
+        scope: "resource",
+        description:
+          "Turn plugins added by other extensions on or off, by the ID each one registers with VSCodian.",
+      },
+      [contributionId("preset")]: {
+        type: "string",
+        enum: ["obsidian", "minimal"],
+        default: "obsidian",
+        scope: "resource",
+        markdownDescription:
+          "Which plugins run. `obsidian` (the default) runs the ones switched on under Plugin switches, for Obsidian's editing experience; `minimal` runs none of them and opens notes as Markdown source, to check whether a plugin causes a problem.",
+      },
+    }),
   };
 }
+type MenuLocation = NonNullable<
+  NonNullable<Manifest["contributes"]>["menus"]
+>[number]["location"];
+
 interface ContributedView {
   readonly id: string;
   readonly name: string;
@@ -325,10 +330,10 @@ function contributionKeyWhen(
  */
 function menuEnablement(
   manifest: Manifest,
-  location: "editor/title" | "webview/context" | "view/title",
+  location: MenuLocation,
   command: string,
 ): string {
-  if (location === "view/title") {
+  if (location === "view/title" || location === "view/item/context") {
     return whenEnabled(manifest, "workbench");
   }
   if (location === "webview/context") {
@@ -355,7 +360,7 @@ function commandScope(
 
 function manifestMenus(
   manifests: readonly Manifest[],
-  location: "editor/title" | "webview/context" | "view/title",
+  location: MenuLocation,
   submenu?: EditorSubmenu,
 ) {
   return manifests.flatMap((manifest) =>
@@ -400,7 +405,10 @@ function editorSubmenus(manifests: readonly Manifest[]) {
     // items' clauses decide; this one keeps it to the note's menu.
     entries: filled.map((id) => ({
       submenu: submenuId(id),
-      when: whenWebview(MARKDOWN_EDITOR),
+      when: [
+        whenWebview(MARKDOWN_EDITOR),
+        ...EDITOR_SUBMENUS[id].hiddenBy.map((key) => `!${contributionId(key)}`),
+      ].join(" && "),
       group: EDITOR_SUBMENUS[id].group,
     })),
     menus: Object.fromEntries(

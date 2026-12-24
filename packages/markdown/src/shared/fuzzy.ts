@@ -30,7 +30,7 @@ const SPACE = /\s/u;
 const PUNCTUATION =
   /[\u2000-\u206F\u2E00-\u2E7F\\'!"#$%&()*+,\-./:;<=>?@[\]^_`{|}~]/u;
 /** Han, kana and Tibetan, where each character is a word. */
-const WIDE =
+export const WIDE =
   /[\u0F00-\u0FFF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF66-\uFF9F]/u;
 
 interface PreparedQuery {

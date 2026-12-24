@@ -2,7 +2,7 @@ import {
   formatMarkdownAgentReference,
   formatUriAgentReference,
 } from "../../shared/agent-reference";
-import { markdownHandoffText } from "../../shared/bridge/text";
+import { copiedNotePayload } from "@workshop/agents/handoff";
 
 /**
  * The LLM Wiki reference for lines of a note: `@notes/a.md#12-18`. The path
@@ -45,8 +45,9 @@ export function workspaceRelativePath(
 /**
  * What Copy Link for Agent hands over: the line reference, so the agent
  * can open the note at that range, then the selected passage quoted, so it
- * reads the exact words without opening anything.
+ * reads the exact words without opening anything. A long passage is not
+ * quoted: the reference alone.
  */
 export function agentPayload(reference: string, text: string): string {
-  return markdownHandoffText(reference, text);
+  return copiedNotePayload(reference, text);
 }

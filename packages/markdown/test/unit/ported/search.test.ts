@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseSearch, searchesFiles } from "../../../src/markdown/search/query";
-import { compileSearch } from "../../../src/markdown/search/evaluate";
+import { compileSearch } from "../../support/compile-search";
 
 test("search gives implicit AND precedence over OR and supports grouped negation", () => {
   assert.deepEqual(parseSearch("meeting work OR meetup personal"), {
@@ -38,11 +38,12 @@ test("search parses quoted paths, escaped phrases, regexes and nested scopes", (
   assert.deepEqual(parseSearch('path:"Daily notes/2022"'), {
     kind: "scope",
     scope: "path",
-    term: { kind: "text", value: "Daily notes/2022" },
+    term: { kind: "text", value: "Daily notes/2022", quoted: true },
   });
   assert.deepEqual(parseSearch(String.raw`"they said \"hello\""`), {
     kind: "text",
     value: 'they said "hello"',
+    quoted: true,
   });
   assert.deepEqual(parseSearch("path:/\\d{4}[-/]\\d{2}/"), {
     kind: "scope",
@@ -132,9 +133,10 @@ test("document search evaluates Boolean expressions, paths and scoped case sensi
     compileSearch("file:.jpg")({ path: "images/photo.jpg", text: "" }),
     true,
   );
+  // A query of exclusions alone lists every file, as in Obsidian.
   assert.equal(
     compileSearch("-meeting")({ path: "images/photo.jpg", text: "" }),
-    false,
+    true,
   );
   assert.equal(
     compileSearch("file:.canvas")({ path: "Broken.canvas", text: "{broken" }),
@@ -179,7 +181,7 @@ test("property filters distinguish null and empty values and compare numeric pro
     "duration:<5",
     "[duration:>=4]",
     "[empty:null]",
-    '[quoted:""]',
+    "[textNumber:<5]",
   ]) {
     assert.equal(compileSearch(query)(document), true, query);
   }
@@ -189,7 +191,7 @@ test("property filters distinguish null and empty values and compare numeric pro
     "[quoted:null]",
     "[list:null]",
     '[empty:""]',
-    "[textNumber:<5]",
+    '[quoted:""]',
   ]) {
     assert.equal(compileSearch(query)(document), false, query);
   }
@@ -244,4 +246,26 @@ test("parser retains exact error offsets after groups and property values", () =
   assert.throws(() => parseSearch("one OR"), {
     message: "Expected a search term at character 7.",
   });
+});
+
+test("a colon in a URL, `::` or a Windows path is text, not the property shorthand", () => {
+  for (const value of [
+    "https://example.com/page",
+    "std::vector",
+    "C:\\Users",
+  ]) {
+    assert.deepEqual(parseSearch(value), { kind: "text", value });
+  }
+  assert.equal(parseSearch("status:/do.*/").kind, "property");
+  // Only a drive is one letter long; a longer name keeps its escaped value.
+  assert.equal(parseSearch("status:\\d+").kind, "property");
+});
+
+test("a backslash in quotes takes the next character, and [name:] is [name]", () => {
+  assert.deepEqual(parseSearch(String.raw`"a\.b"`), {
+    kind: "text",
+    value: "a.b",
+    quoted: true,
+  });
+  assert.deepEqual(parseSearch("[status:]"), parseSearch("[status]"));
 });

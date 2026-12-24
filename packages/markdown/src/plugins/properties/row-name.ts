@@ -40,7 +40,7 @@ export function bindRowName(
       event.stopPropagation();
       input.value = key;
       input.setCustomValidity("");
-      editor?.focusBody?.();
+      row.focus({ preventScroll: true });
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();

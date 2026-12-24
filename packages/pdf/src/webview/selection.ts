@@ -1,4 +1,5 @@
 import type { PageRef } from "@embedpdf/engine";
+import type { Annotation } from "@embedpdf/engine-core/public";
 import { RenderToken } from "@embedpdf/plugin-render/contract";
 import {
   SelectionToken,
@@ -30,16 +31,23 @@ import { readPassages, type SelectedPageRef } from "./selection-passages";
 import { useTextAccess } from "./text-access";
 
 /** Report a mark as the selection, or `undefined` to drop it. */
-export type SetAnnotationRegion = (next: RegionSelection | undefined) => void;
+export type SetAnnotationRegion = (
+  next: RegionSelection | undefined,
+  mark?: Annotation,
+) => void;
 
 /** What the tracker needs from the open document. */
 export interface SelectionSource {
   /** The 1-based page a page identity is at; undefined for a page the document lacks. */
   pageNumberOf(page: PageRef): number | undefined;
-  /** The text inside a region of a 1-based page, and a snapshot of it. */
+  /**
+   * The text inside a region of a 1-based page (under the lines of the mark
+   * it is the box of), and a snapshot of it.
+   */
   readDetails(
     page: number,
     rect: PageRect,
+    mark?: Annotation,
   ): ReturnType<typeof readRegionDetails>;
   /** How a note's link names the selected text on each page (Copy Link for Notes). */
   readPassages(
@@ -75,13 +83,14 @@ export function useSelectionReporting(
         const index = documents.getPageIndex(page);
         return index < 0 ? undefined : index + 1;
       },
-      readDetails: (page, rect) => {
+      readDetails: (page, rect, mark) => {
         const info = documents.getPage(page - 1);
         return info
           ? readRegionDetails(
               { text, render, rotation: info.rotation },
               info.ref,
               rect,
+              mark,
             )
           : Promise.resolve({ text: "" });
       },
@@ -95,7 +104,7 @@ export function useSelectionReporting(
     [state, selection, source],
   );
   useCopiedText(state);
-  useSelectionMenuContext(state, selection, extra);
+  useSelectionMenuContext(selection, extra);
   /** Report the selection now: the extension asks before Copy Link for Agent. */
   const reportNow = useCallback((): void => {
     void state.reportSelection(selection);
@@ -110,9 +119,9 @@ export function useSelectionReporting(
     // Reported to the extension by the selection change handler.
     selection?.clear();
   }, [state, selection]);
-  const setAnnotationRegion = useCallback(
-    (next: RegionSelection | undefined): void => {
-      state.setAnnotationRegion(next);
+  const setAnnotationRegion = useCallback<SetAnnotationRegion>(
+    (next, mark) => {
+      state.setAnnotationRegion(next, mark);
     },
     [state],
   );
@@ -120,7 +129,6 @@ export function useSelectionReporting(
 }
 
 function useSelectionMenuContext(
-  state: SelectionTracker,
   selection: SelectionCapability | null,
   extra: MutableRefObject<((event: MouseEvent) => boolean) | undefined>,
 ): void {
@@ -131,11 +139,9 @@ function useSelectionMenuContext(
         // Selected text wins: the menu marks it, wherever it was opened.
         const hasAnnotationSelection =
           !hasTextSelection && Boolean(extra.current?.(event));
-        const hasSelection =
-          Boolean(state.region) || hasTextSelection || hasAnnotationSelection;
-        return { hasSelection, hasTextSelection, hasAnnotationSelection };
+        return { hasTextSelection, hasAnnotationSelection };
       }),
-    [state, selection, extra],
+    [selection, extra],
   );
 }
 
@@ -173,11 +179,16 @@ export class SelectionTracker {
    * dragged regions, so Copy Link for Agent hands it over and textCleared /
    * reportSelection / ensureSelection stay consistent.
    */
-  setAnnotationRegion(next: RegionSelection | undefined): void {
+  setAnnotationRegion(
+    next: RegionSelection | undefined,
+    mark?: Annotation,
+  ): void {
     this.annotationOwned = next !== undefined;
     this.changeRegion(next);
     this.regionDetails =
-      next && this.source ? this.readDetails(this.source, next) : undefined;
+      next && this.source
+        ? this.readDetails(this.source, next, mark)
+        : undefined;
   }
 
   /** Follow EmbedPDF's selection events and VSCodian's region gestures; returns how to stop. */
@@ -268,9 +279,10 @@ export class SelectionTracker {
   private readDetails(
     source: SelectionSource,
     region: RegionSelection,
+    mark?: Annotation,
   ): Promise<void> {
-    return source.readDetails(region.page, region.rect).then(
-      ({ text, image }) => {
+    return source.readDetails(region.page, region.rect, mark).then(
+      ({ text, image, passage }) => {
         if (this.region !== region) {
           return;
         }
@@ -281,7 +293,13 @@ export class SelectionTracker {
         this.region = detailed;
         this.setRegion(detailed);
         reportToHost({
-          selection: { selection: detailed, ...(image ? { image } : {}) },
+          selection: {
+            selection: detailed,
+            ...(image ? { image } : {}),
+            ...(passage
+              ? { passages: [{ page: region.page, fragment: passage }] }
+              : {}),
+          },
         });
       },
       () => undefined,
@@ -313,8 +331,6 @@ function useCopiedText(state: SelectionTracker): void {
     return () => document.removeEventListener("copy", onCopy);
   }, [state]);
 }
-
-export type SelectionReporting = ReturnType<typeof useSelectionReporting>;
 
 /**
  * Which selection this is: its first and last character. The selection's

@@ -29,6 +29,14 @@ function foldedOn(state: EditorState, line: Line): Section | undefined {
   return found;
 }
 
+const isFolded = (state: EditorState, section: Section): boolean => {
+  let folded = false;
+  foldedRanges(state).between(section.from, section.from, (from, to) => {
+    folded ||= from === section.from && to === section.to;
+  });
+  return folded;
+};
+
 /** The lines the selection touches, each once. */
 function selectedLines(state: EditorState): Line[] {
   const lines = new Map<number, Line>();
@@ -54,7 +62,9 @@ export function toggleLineFolds(state: EditorState): StateEffect<Section>[] {
     if (folded) {
       effects.push(unfoldEffect.of(folded));
     } else if (section) {
-      effects.push(foldEffect.of(section));
+      // A Setext heading's fold starts on its underline, not this line.
+      const effect = isFolded(state, section) ? unfoldEffect : foldEffect;
+      effects.push(effect.of(section));
     }
   }
   return effects;
@@ -95,14 +105,6 @@ function sectionsAround(state: EditorState): Section[] {
   }
   return sections;
 }
-
-const isFolded = (state: EditorState, section: Section): boolean => {
-  let folded = false;
-  foldedRanges(state).between(section.from, section.from, (from, to) => {
-    folded ||= from === section.from && to === section.to;
-  });
-  return folded;
-};
 
 /**
  * Fold more: fold the innermost section around the caret that is still

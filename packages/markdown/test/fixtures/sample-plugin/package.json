@@ -30,7 +30,7 @@
       "properties": {
         "mwsampleTickets.baseUrl": {
           "type": "string",
-          "default": "https://github.com/t04dJ14n9/vscode-markdown-workbench/issues/",
+          "default": "https://github.com/t04dJ14n9/VSCodian/issues/",
           "description": "Where `ticket:NUMBER` links open: this URL followed by the number."
         }
       }

@@ -111,6 +111,18 @@
   max-width: 100%;
 }
 /*
+ * `![[scan.png#invert]]`: inverted, then the hue turned back, on a dark theme
+ * only, as in Obsidian. The attribute is on the image or on its placeholder
+ * (markdown/html); the inspector draws its own copy, in the original colours.
+ * The high-contrast light theme carries the high-contrast class too.
+ */
+body.vscode-dark img[data-invert],
+body.vscode-dark [data-invert] img,
+body.vscode-high-contrast:not(.vscode-high-contrast-light) img[data-invert],
+body.vscode-high-contrast:not(.vscode-high-contrast-light) [data-invert] img {
+  filter: invert(1) hue-rotate(180deg);
+}
+/*
  * Zoom, Fit and Inspect look as they do on a Mermaid diagram (diagrams.css,
  * zoom-controls.css): separate bordered buttons in muted text, Inspect by
  * name, in the same order. They float over the image's top-right corner,
@@ -239,6 +251,11 @@
   margin: 4px 0;
   padding: 2px 32px 2px 16px;
   border-left: 2px solid var(--accent);
+}
+.note-embed-title {
+  color: var(--muted);
+  font-size: 0.875em;
+  font-weight: 600;
 }
 .open-embed {
   position: absolute;
@@ -449,7 +466,53 @@ img.md-image-selected {
 .bases-rendered-list {
   display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
+}
+.bases-td-number {
+  text-align: right;
+}
+.bases-image {
+  max-width: 100%;
+  max-height: 4em;
+  vertical-align: middle;
+}
+.bases-icon {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+}
+button.multi-select-pill {
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+.bases-value-error {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vscode-editorWarning-foreground, #bf8803);
+  cursor: pointer;
+}
+.bases-value-error svg {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+}
+.bases-value-error-message {
+  max-width: 20em;
+  margin-inline-start: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted, #888);
+}
+.bases-value-error.is-expanded .bases-value-error-message {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: start;
 }
 .multi-select-pill {
   display: inline-block;
@@ -472,6 +535,18 @@ img.md-image-selected {
   border: 1px solid var(--line, rgba(128, 128, 128, 0.2));
   border-radius: 6px;
   background: var(--vscode-editor-background, transparent);
+  cursor: pointer;
+}
+.bases-cards-cover {
+  overflow: hidden;
+  margin: -10px -10px 8px;
+  border-radius: 5px 5px 0 0;
+  background: var(--hover, rgba(128, 128, 128, 0.08));
+}
+.bases-cards-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .bases-cards-title {
   font-weight: 600;
@@ -493,6 +568,25 @@ img.md-image-selected {
 }
 .bases-list-item {
   margin: 3px 0;
+}
+.bases-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--line, rgba(128, 128, 128, 0.2));
+  color: var(--muted, #888);
+  font-size: 0.85em;
+}
+.bases-more-button {
+  font: inherit;
+  color: var(--vscode-editor-foreground, inherit);
+  background: var(--hover, rgba(128, 128, 128, 0.15));
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.25));
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
 }
 .bases-empty,
 .bases-error,
@@ -524,6 +618,8 @@ img.md-image-selected {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  /* Very narrow: Open PDF takes a row of its own before the name is lost. */
+  flex-wrap: wrap;
   padding: 6px 10px;
   border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25));
   background: var(--vscode-editorWidget-background, var(--code, #252526));
@@ -536,7 +632,15 @@ img.md-image-selected {
   align-items: center;
   gap: 6px;
 }
+.pdf-embed .pdf-toolbar-left {
+  flex: 1 1 16em;
+  min-width: 0;
+}
 .pdf-embed .pdf-embed-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-weight: 600;
   color: var(--vscode-editor-foreground, inherit);
   margin-right: 4px;
@@ -568,9 +672,13 @@ img.md-image-selected {
   font-variant-numeric: tabular-nums;
   min-width: 5.5em;
   text-align: center;
+  white-space: nowrap;
+  flex: none;
 }
 .pdf-embed .pdf-open-button {
   position: static;
+  white-space: nowrap;
+  flex: none;
   padding: 3px 8px;
   border: 1px solid var(--line, rgba(128, 128, 128, 0.3));
   border-radius: 4px;

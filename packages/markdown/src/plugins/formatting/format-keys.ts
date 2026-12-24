@@ -1,3 +1,5 @@
+import { isDrawnControl } from "../../webview/ui/drawn-control";
+
 /**
  * Ctrl/Cmd+B / Ctrl/Cmd+I → bold / italic (BH-024).
  * Ctrl/Cmd+D → select next occurrence (BH-028).
@@ -12,7 +14,8 @@
  * is enabled so the host cannot noop the chord before the webview. Ctrl+D and
  * Ctrl+Shift+L are not in the host consume list. Physical PageUp still reaches
  * vim-core via its keyToKey → `<C-b>` path (it is not Ctrl+B). Native text
- * fields keep the chords.
+ * fields keep the chords, and those bound to note edits stop there: VS Code
+ * would otherwise run the binding on the note's hidden selection.
  */
 
 export interface FormatKey {
@@ -61,6 +64,31 @@ export function formatActionFor(
   return undefined;
 }
 
+/**
+ * Whether the manifest binds the keydown to an edit of the note: bold, italic,
+ * link (or Cursor's edit), comment, checklist (or Cursor's chat) and headings.
+ */
+function isNoteEditChord(event: FormatKey, isMac: boolean): boolean {
+  const modifier = isMac
+    ? event.metaKey && !event.ctrlKey
+    : event.ctrlKey && !event.metaKey;
+  if (!modifier) {
+    return false;
+  }
+  const code = event.keyCode ?? 0;
+  if (event.altKey) {
+    return /^[0-6]$/u.test(event.key) || (code >= 48 && code <= 54);
+  }
+  if (event.key === "/" || code === 191) {
+    return true;
+  }
+  // B, I, K, L by key or, on non-Latin layouts, by key code.
+  return (
+    !event.shiftKey &&
+    (/^[bikl]$/iu.test(event.key) || [66, 73, 75, 76].includes(code))
+  );
+}
+
 /** INPUT/TEXTAREA and property contenteditables keep native Ctrl+B/I. */
 function leavesNativeFormat(target: EventTarget | null): boolean {
   if (!target || !("tagName" in target)) {
@@ -72,7 +100,11 @@ function leavesNativeFormat(target: EventTarget | null): boolean {
   if (tag === "INPUT" || tag === "TEXTAREA") {
     return true;
   }
-  return isPropertyNativeEditor(target);
+  return isPropertyNativeEditor(target) || isDrawnControl(target);
+}
+
+function isCheckbox(target: EventTarget | null): boolean {
+  return (target as { type?: string } | null)?.type === "checkbox";
 }
 
 function isPropertyNativeEditor(target: EventTarget | null): boolean {
@@ -120,6 +152,10 @@ export function keepFormatKeys(
   );
   const listener = (event: KeyboardEvent) => {
     if (leavesNative(event.target)) {
+      // A property's checkbox takes no text, so the note still gets its chords.
+      if (isNoteEditChord(event, isMac) && !isCheckbox(event.target)) {
+        event.stopPropagation();
+      }
       return;
     }
     const action = formatActionFor(event, isMac);

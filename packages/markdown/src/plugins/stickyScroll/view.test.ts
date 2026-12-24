@@ -511,3 +511,23 @@ test("heightAt counts the bar's border, which the page measures with it", () => 
     "no bar, no border",
   );
 });
+
+test("a parent with only a sliver left above the bar's place is pinned", () => {
+  const f = fixture();
+  const child = f.view.state.doc.toString().indexOf("## <script>");
+  // A jump to Child leaves a row and the bar's border above it: the blank line
+  // and the last pixel of the line before.
+  const blocks = [
+    { from: 0, bottom: 1.06 },
+    { from: child - 1, bottom: 25.06 },
+    { from: child, bottom: 70 },
+  ];
+  f.view.lineBlockAtHeight = (height = 0) =>
+    blocks.find((block) => height <= block.bottom)!;
+  f.chrome.schedule();
+  f.flush();
+  assert.deepEqual(
+    pinRows(f.dom).map((row) => row.label),
+    ["Root"],
+  );
+});

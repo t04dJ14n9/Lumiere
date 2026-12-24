@@ -51,7 +51,10 @@ beforeEach(() => {
     }
     return undefined;
   };
-  vscode.configuration.set("vscodian.pdf.copyLinkForAgent.target", "cursor");
+  vscode.configuration.set(
+    "vscodian.pdf.copyLinkForAgent.target",
+    "claudeCode",
+  );
   vscode.env.appName = "Cursor";
 });
 
@@ -136,5 +139,98 @@ test("copyLinkForAgent with no page warns and copies nothing", async () => {
       ),
     ),
     [],
+  );
+});
+
+const selected = {
+  selection: {
+    kind: "text" as const,
+    text: "Scaled dot-product attention",
+    pages: [
+      {
+        page: 3,
+        rects: [
+          [72, 83, 150, 95],
+          [72, 95, 206, 104],
+        ] as [number, number, number, number][],
+      },
+    ],
+  },
+  sha256: "ab".repeat(32),
+};
+
+test("copyLinkForAgent with a selection copies its locator and quote", async () => {
+  const panel = {
+    uri: vscode.Uri.file("/work/papers/attention.pdf"),
+    selectionSnapshot: () => selected,
+  } as unknown as PdfPanel;
+
+  const handoff = new AgentHandoff(() => undefined);
+  assert.equal(await handoff.copyLinkForAgent(panel), true);
+
+  assert.deepEqual(clipboard, [
+    "@papers/attention.pdf#page=3\n\n> Scaled dot-product attention\n",
+  ]);
+});
+
+// The snapshot awaits region storage. A selection change during that wait must
+// not pair the old text with the new selection's file hash.
+test("snapshot keeps one selection when the pane changes while it is made", async () => {
+  for (const clear of [false, true]) {
+    let current: typeof selected | undefined = selected;
+    const panel = {
+      uri: vscode.Uri.file("/work/papers/attention.pdf"),
+      selectionSnapshot: () => current,
+    } as unknown as PdfPanel;
+    const pending = new AgentHandoff(() => undefined).snapshot(panel);
+    current = clear
+      ? undefined
+      : {
+          selection: { ...selected.selection, text: "Another selection" },
+          sha256: "ef".repeat(32),
+        };
+    const snapshot = await pending;
+    assert.equal(snapshot?.selection, selected.selection);
+    assert.equal(snapshot?.sha256, selected.sha256);
+  }
+});
+
+const longText = `${"word ".repeat(200)}and the last words`;
+const long = {
+  selection: {
+    kind: "text" as const,
+    text: longText,
+    pages: [
+      { page: 3, rects: selected.selection.pages[0]!.rects },
+      { page: 4, rects: selected.selection.pages[0]!.rects },
+    ],
+  },
+  sha256: "ab".repeat(32),
+  // The viewer could not tell page 4's passage from another.
+  passages: [
+    {
+      page: 3,
+      fragment: { textStart: "First words", textEnd: "last words" },
+    },
+  ],
+};
+
+test("a long selection is copied as locators that name the passage; an agent that asks gets the words", async () => {
+  const panel = {
+    uri: vscode.Uri.file("/work/papers/attention.pdf"),
+    selectionSnapshot: () => long,
+  } as unknown as PdfPanel;
+
+  const handoff = new AgentHandoff(() => undefined);
+  assert.equal(await handoff.copyLinkForAgent(panel), true);
+
+  assert.deepEqual(clipboard, [
+    "@papers/attention.pdf#page=3:~:text=First%20words,last%20words\n" +
+      "@papers/attention.pdf#page=4\n",
+  ]);
+  const snapshot = await handoff.snapshot(panel);
+  assert.equal(
+    snapshot?.agentText,
+    `@papers/attention.pdf#page=3\n@papers/attention.pdf#page=4\n\n> ${longText}\n`,
   );
 });

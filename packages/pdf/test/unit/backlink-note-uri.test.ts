@@ -37,15 +37,15 @@ test("rejects non-workspace schemes even with inWorkspace true", () => {
   }
 });
 
-test("allows .markdown notes, which the backlink index scans too", () => {
-  assert.equal(
-    isTrustedBacklinkNoteUri({
+test("allows .markdown notes and any case of the extension, as the vault indexes them", () => {
+  for (const name of ["a.markdown", "A.MD", "a.Markdown"]) {
+    const allowed = isTrustedBacklinkNoteUri({
       ...ok,
-      path: "/work/notes/a.markdown",
-      noteUri: "file:///work/notes/a.markdown",
-    }),
-    true,
-  );
+      path: `/work/notes/${name}`,
+      noteUri: `file:///work/notes/${name}`,
+    });
+    assert.equal(allowed, true, name);
+  }
 });
 
 test("rejects URIs outside a workspace folder", () => {
@@ -69,6 +69,14 @@ test("rejects non-Markdown paths", () => {
     }),
     false,
   );
+  for (const name of ["a.mdx", "a.md.bak", "markdown"]) {
+    const allowed = isTrustedBacklinkNoteUri({
+      ...ok,
+      path: `/work/notes/${name}`,
+      noteUri: `file:///work/notes/${name}`,
+    });
+    assert.equal(allowed, false, name);
+  }
 });
 
 test("rejects encoded path separators in the raw noteUri", () => {

@@ -1,24 +1,45 @@
+/**
+ * The cards and list views of a base, and what each of their rows shows.
+ */
 import type {
-  BaseCellValue,
   BaseColumn,
   BaseEvaluatedRow,
   BaseEvaluatedView,
 } from "../../markdown/bases";
+import { cardCover } from "./base-embed-covers";
+import { createFileLink } from "./base-links";
+import { renderCellValue, renderGroupKey, type RenderEnv } from "./base-values";
 
-export type OpenBaseTarget = (target: string, wiki: boolean) => void;
-
-export interface RenderEnv {
-  doc: Document;
-  open: OpenBaseTarget;
-}
-
+/** The columns that are a link to the row's file; the other names are text. */
 export const FILE_LINK_COLUMNS: ReadonlySet<string> = new Set([
   "file.name",
   "file.file",
-  "file.basename",
-  "file.path",
-  "file.fullname",
 ]);
+
+/** A row's cell, or the link to its file. */
+export function drawCell(
+  env: RenderEnv,
+  row: BaseEvaluatedRow,
+  { id, card }: { id: string; card?: boolean },
+): HTMLElement {
+  if (FILE_LINK_COLUMNS.has(id)) {
+    return createFileLink(env, row.entry);
+  }
+  const cell = row.cells[id] ?? { kind: "null" };
+  return renderCellValue({ ...env, note: row.entry.path }, cell, {
+    pills: id.startsWith("note."),
+    ...(card && { card }),
+  });
+}
+
+/** A group's heading, its pictures named in the file of its first row. */
+export function drawGroupKey(
+  env: RenderEnv,
+  group: BaseEvaluatedView["groups"][number],
+): HTMLElement[] {
+  const note = group.rows[0]?.entry.path ?? "";
+  return group.key ? [renderGroupKey({ ...env, note }, group.key)] : [];
+}
 
 export function buildCardsView(
   env: RenderEnv,
@@ -32,11 +53,11 @@ export function buildCardsView(
     if (group.key !== undefined) {
       const heading = env.doc.createElement("div");
       heading.className = "bases-group-heading";
-      heading.append(renderCellValue(env, group.key));
+      heading.append(...drawGroupKey(env, group));
       groupEl.append(heading);
     }
     for (const row of group.rows) {
-      groupEl.append(buildCardItem(env, row, evaluated.columns));
+      groupEl.append(buildCardItem(env, row, evaluated));
     }
     container.append(groupEl);
   }
@@ -46,17 +67,19 @@ export function buildCardsView(
 function buildCardItem(
   env: RenderEnv,
   row: BaseEvaluatedRow,
-  columns: BaseColumn[],
+  { view, columns }: BaseEvaluatedView,
 ): HTMLElement {
   const card = env.doc.createElement("div");
   card.className = "bases-cards-item";
   card.dataset.path = row.entry.path;
   const titleWrap = env.doc.createElement("div");
   titleWrap.className = "bases-cards-title";
-  titleWrap.append(createNoteLink(env, row.entry.path, row.entry.basename));
-  card.append(titleWrap);
+  const link = createFileLink(env, row.entry);
+  titleWrap.append(link);
+  openOnClick(card, link);
+  card.append(...cardCover(env, row, view), titleWrap);
   for (const col of columns) {
-    if (col.id === "file.name" || col.id === "file.file") {
+    if (FILE_LINK_COLUMNS.has(col.id)) {
       continue;
     }
     const cell = row.cells[col.id];
@@ -69,10 +92,31 @@ function buildCardItem(
     const label = env.doc.createElement("span");
     label.className = "bases-cards-label";
     label.textContent = `${col.displayName}: `;
-    line.append(label, renderCellValue(env, cell));
+    line.append(label, drawCell(env, row, { id: col.id, card: true }));
     card.append(line);
   }
   return card;
+}
+
+/**
+ * A click anywhere on a card opens its file as one on its title link does,
+ * keys and all, unless a link or control took it or it ends a selection.
+ */
+function openOnClick(card: HTMLElement, link: HTMLElement): void {
+  const doc = card.ownerDocument;
+  card.addEventListener("mousedown", (event) => event.stopPropagation());
+  card.addEventListener("click", (event) => {
+    const selection = doc.getSelection();
+    const isSelecting =
+      !!selection &&
+      !selection.isCollapsed &&
+      card.contains(selection.anchorNode);
+    if (isSelecting || (event.target as Element).closest("a, button, input")) {
+      return;
+    }
+    event.stopPropagation();
+    link.dispatchEvent(new doc.defaultView!.MouseEvent("click", event));
+  });
 }
 
 export function buildListView(
@@ -87,7 +131,7 @@ export function buildListView(
     if (group.key !== undefined) {
       const heading = env.doc.createElement("div");
       heading.className = "bases-group-heading";
-      heading.append(renderCellValue(env, group.key));
+      heading.append(...drawGroupKey(env, group));
       groupEl.append(heading);
     }
     const ul = env.doc.createElement("ul");
@@ -121,124 +165,8 @@ function buildListItem(
       sep.textContent = " — ";
       li.append(sep);
     }
-    if (FILE_LINK_COLUMNS.has(col.id)) {
-      const label = cellToLabel(cell, row.entry.basename);
-      li.append(createNoteLink(env, row.entry.path, label));
-    } else {
-      li.append(renderCellValue(env, cell));
-    }
+    li.append(drawCell(env, row, { id: col.id }));
     appended += 1;
   }
   return li;
-}
-
-export function renderCellValue(
-  env: RenderEnv,
-  cell: BaseCellValue,
-): HTMLElement {
-  const wrapper = env.doc.createElement("span");
-  wrapper.className = "bases-rendered-value";
-  switch (cell.kind) {
-    case "null":
-      wrapper.classList.add("is-empty");
-      return wrapper;
-    case "boolean": {
-      const input = env.doc.createElement("input");
-      input.type = "checkbox";
-      input.className = "task-list-item-checkbox";
-      input.checked = cell.value;
-      input.disabled = true;
-      wrapper.append(input);
-      return wrapper;
-    }
-    case "link":
-      wrapper.append(createNoteLink(env, cell.target, cell.label));
-      return wrapper;
-    case "tag": {
-      const pill = env.doc.createElement("span");
-      pill.className = "multi-select-pill tag";
-      pill.textContent = cell.value;
-      wrapper.append(pill);
-      return wrapper;
-    }
-    case "list":
-      return renderListCellValue(env, wrapper, cell.items);
-    case "duration":
-      wrapper.textContent = `${Math.round((cell.ms / 86_400_000) * 100) / 100}d`;
-      return wrapper;
-    default:
-      wrapper.textContent = String(cell.value);
-      return wrapper;
-  }
-}
-
-function renderListCellValue(
-  env: RenderEnv,
-  wrapper: HTMLElement,
-  items: BaseCellValue[],
-): HTMLElement {
-  wrapper.classList.add("bases-rendered-list");
-  for (const item of items) {
-    if (item.kind === "link" || item.kind === "tag") {
-      wrapper.append(renderCellValue(env, item));
-    } else {
-      const pill = env.doc.createElement("span");
-      pill.className = "multi-select-pill";
-      pill.textContent = cellToLabel(item, "");
-      wrapper.append(pill);
-    }
-  }
-  return wrapper;
-}
-
-export function cellToLabel(cell: BaseCellValue, fallback: string): string {
-  if (cell.kind === "string") {
-    return cell.value;
-  }
-  if (cell.kind === "link") {
-    return cell.label || cell.target;
-  }
-  if (cell.kind === "number" || cell.kind === "boolean") {
-    return String(cell.value);
-  }
-  if (cell.kind === "date") {
-    return cell.value;
-  }
-  return fallback;
-}
-
-export function createNoteLink(
-  env: RenderEnv,
-  target: string,
-  label: string,
-): HTMLElement {
-  const a = env.doc.createElement("a");
-  a.className = "internal-link";
-  a.dataset.wiki = "true";
-  a.dataset.href = target;
-  a.href = target;
-  a.textContent = label;
-  wireInteractiveClick(a, () => env.open(target, true));
-  return a;
-}
-
-export function wireInteractiveClick(
-  el: HTMLElement,
-  action: () => void,
-): void {
-  el.addEventListener("mousedown", (event) => {
-    event.stopPropagation();
-  });
-  el.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    action();
-  });
-  el.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      event.stopPropagation();
-      action();
-    }
-  });
 }

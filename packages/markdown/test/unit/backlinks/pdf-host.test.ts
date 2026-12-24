@@ -66,7 +66,7 @@ test("the view and the status bar follow a PDF tab, and a note tab again", async
   fake.setActive(uriOf("Target.md"), MARKDOWN_EDITOR.viewType);
   await wait(400);
   assert.equal(status.text, "1 backlink");
-  assert.equal(status.tooltip, "Notes that link to this note");
+  assert.equal(status.tooltip, "Links to this note");
   assert.deepEqual(
     (await view.source.roots()).map((node) => node.label),
     ["Linked mentions", "Unlinked mentions"],

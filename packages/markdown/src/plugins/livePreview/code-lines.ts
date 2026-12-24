@@ -45,14 +45,13 @@ export function decorateCodeLines(
   if (closed) {
     context.line(close.from, "md-code-fence md-code-fence-close");
   }
-  if (context.revealed(open.from, close.to)) {
+  // As in Obsidian, a block with no closing fence hides nothing.
+  if (!closed || context.revealed(open.from, close.to)) {
     return;
   }
   // From the fence marks, not the line start: a fence opened on a list
   // item's first line (`- ```js`) keeps its bullet, and the quote and list
   // marks before them have decorations of their own.
   context.hide(node.from, open.to);
-  if (closed) {
-    context.hide(closer.from, close.to);
-  }
+  context.hide(closer.from, close.to);
 }

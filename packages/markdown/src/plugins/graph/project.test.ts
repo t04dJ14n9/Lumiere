@@ -62,7 +62,7 @@ function notes(): GraphNote[] {
 const graphOf = () =>
   buildNoteGraph({ notes: notes(), resolve: (linktext) => resolve(linktext) });
 
-test("every note is a node, and link targets are classified", () => {
+test("every note is a node, and its links to other notes, missing ones included, are edges", () => {
   const graph = graphOf();
   const paths = graph.nodes.map((node) => node.path);
   assert.ok(paths.includes("wiki/notes/plain.md"));
@@ -71,23 +71,16 @@ test("every note is a node, and link targets are classified", () => {
   const topic = graph.nodes.find(
     (node) => node.path === "wiki/metrics/topic.md",
   );
-  assert.equal(topic?.title, "Topic");
+  // Named by the file, as a link names it; the title property is not used.
+  assert.equal(topic?.title, "topic");
   assert.equal(topic?.type, "metric");
   assert.equal(topic?.indexing, false);
-  assert.equal(topic?.unresolved, 1);
-  assert.equal(topic?.assets, 1);
-  assert.equal(
-    graph.edges.some(
-      (edge) => edge.source === topic?.id && edge.target === topic?.id,
-    ),
-    false,
-  );
-  assert.ok(
-    graph.edges.some(
-      (edge) =>
-        edge.source === "wiki/metrics/topic.md" &&
-        edge.target === "wiki/index.md",
-    ),
+  // Not itself and not the picture.
+  assert.deepEqual(
+    graph.edges
+      .filter((edge) => edge.source === topic?.id)
+      .map((edge) => edge.target),
+    ["wiki/index.md", "/unresolved//wiki/missing"],
   );
   const toTopic = graph.edges.find(
     (edge) =>
@@ -95,13 +88,11 @@ test("every note is a node, and link targets are classified", () => {
       edge.target === "wiki/metrics/topic.md",
   );
   assert.equal(toTopic?.count, 2);
-  assert.equal(topic?.degree, 2);
 });
 
-test("orphans are decided before filters, and an excluded focus is not retargeted", () => {
+test("a type filter keeps the missing notes of what passes, and an excluded focus is not retargeted", () => {
   const graph = graphOf();
   const alone = graph.nodes.find((node) => node.id === "wiki/notes/alone.md");
-  assert.equal(alone?.orphan, true);
   assert.equal(alone?.indexing, true);
   const filtered = filterGraph(graph, {
     ...emptyFilters(),
@@ -109,7 +100,7 @@ test("orphans are decided before filters, and an excluded focus is not retargete
   });
   assert.deepEqual(
     filtered.nodes.map((node) => node.id),
-    ["wiki/metrics/topic.md"],
+    ["wiki/metrics/topic.md", "/unresolved//wiki/missing"],
   );
   const local = localGraph(filtered, "wiki/notes/plain.md", 2);
   assert.equal(local.focusExcluded, true);
@@ -144,6 +135,13 @@ test("admission refuses over-cap graphs and stale generations are ignored", () =
   const refused = admit(nodes, [], { maxNodes: 2, maxEdges: 20000 });
   assert.equal(refused.accepted, false);
   assert.equal(refused.nodeCount, 3);
+  assert.match(refused.reason ?? "", /has 3 notes, more than the 2 dots/);
+  const dots = [{ id: "a" }, { id: "b" }, { id: "c", missing: true }];
+  const mixed = admit(dots, [], {
+    maxNodes: 2,
+    maxEdges: 20000,
+  });
+  assert.match(mixed.reason ?? "", /has 2 notes and 1 missing notes, more/);
   assert.equal(isCurrentGeneration(4, 4), false);
   assert.equal(isCurrentGeneration(4, 5), true);
 });
@@ -171,7 +169,32 @@ test("frontmatter wikilinks count as note edges like Obsidian", () => {
   );
   assert.ok(edge);
   assert.equal(edge?.count, 1);
-  const from = graph.nodes.find((node) => node.id === "notes/from.md");
-  assert.equal(from?.degree, 1);
-  assert.equal(from?.orphan, false);
+});
+
+test("the text filter still finds a note by its title property", () => {
+  const graph = buildNoteGraph({
+    notes: [
+      { path: "a1.md", metadata: metadata("---\ntitle: Quarterly\n---\n") },
+      { path: "a2.md", metadata: metadata("") },
+    ],
+    resolve: () => ({ status: "missing" }),
+  });
+  assert.deepEqual(
+    graph.nodes.map((node) => node.title),
+    ["a1", "a2"],
+  );
+  assert.deepEqual(
+    filterGraph(graph, { ...emptyFilters(), text: "quarter" }).nodes.map(
+      (node) => node.id,
+    ),
+    ["a1.md"],
+  );
+});
+
+test("a note's tags are read from `Tags` too, `tags` or not", () => {
+  const graph = buildNoteGraph({
+    notes: [{ path: "a.md", metadata: metadata("---\nTags: [a, b]\n---\n") }],
+    resolve: (linktext) => resolve(linktext),
+  });
+  assert.deepEqual(graph.nodes[0]!.tags, ["a", "b"]);
 });

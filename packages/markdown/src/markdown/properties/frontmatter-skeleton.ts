@@ -209,19 +209,6 @@ const isReadable = (
   value: Scalar,
 ): value is Exclude<Scalar, typeof UNREADABLE> => value !== UNREADABLE;
 
-function isDate(text: string): boolean {
-  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
-  if (!day) {
-    return false;
-  }
-  const date = new Date(`${day[1]}-${day[2]}-${day[3]}T00:00:00Z`);
-  return (
-    Number.isFinite(date.valueOf()) &&
-    date.toISOString().startsWith(day[0]) &&
-    /^(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?$/.test(text.slice(10))
-  );
-}
-
 function listValue(
   kind: "list" | "tags" | "aliases",
   values: Scalar[],
@@ -251,7 +238,7 @@ function scalarValue(
   }
   const text = value ?? "";
   if (kind === "date" || kind === "datetime") {
-    return isDate(text) ? { type: kind, text } : undefined;
+    return { type: kind, text };
   }
   if (text.startsWith("[[")) {
     const link = WIKILINK.exec(text);
@@ -329,8 +316,12 @@ function chip(text: string, kind: "list" | "tags" | "aliases"): string {
   return `<span class="property-chip multi-select-pill"><span class="multi-select-pill-content">${content}</span><span class="multi-select-pill-remove-button">×</span></span>`;
 }
 
-const field = (type: string, extra: string) =>
-  `<input type="${type}" class="metadata-input-${type === "datetime-local" ? "datetime" : type}" data-property-input="" tabindex="-1" readonly ${extra}>`;
+/**
+ * A date's box, left blank: how it reads depends on the reader's locale and
+ * settings, and asking Intl for them is work the first paint need not do.
+ */
+const dateField = (kind: "date" | "datetime", value: string) =>
+  `<span class="metadata-input-${kind} date-field" data-value="${escape(value)}"></span>`;
 
 function valueMarkup(value: SkeletonValue): string {
   switch (value.type) {
@@ -339,21 +330,17 @@ function valueMarkup(value: SkeletonValue): string {
     case "link":
       return `<span class="metadata-link"><a class="internal-link">${escape(value.label)}</a></span>`;
     case "number":
-      return field(
-        "number",
-        `inputmode="decimal" step="any" value="${value.text}"`,
-      );
+      return `<input type="number" class="metadata-input-number" data-property-input="" tabindex="-1" readonly inputmode="decimal" step="any" value="${value.text}">`;
     case "date":
-      return field("date", `value="${escape(value.text)}"`);
     case "datetime":
-      return field("datetime-local", `value="${escape(value.text)}"`);
+      return dateField(value.type, value.text);
     case "checkbox":
       return `<input type="checkbox" class="metadata-input-checkbox" tabindex="-1" disabled${value.checked ? " checked" : ""}>`;
     case "list": {
       const empty = value.items.length
         ? ""
         : ` data-placeholder="${escape(t("Empty"))}"`;
-      return `<div class="property-list multi-select-container">${value.items.map((item) => chip(item, value.kind)).join("")}<div class="multi-select-input"${empty}></div></div>`;
+      return `<div class="property-list multi-select-container${value.kind === "tags" ? " is-tags" : ""}">${value.items.map((item) => chip(item, value.kind)).join("")}<div class="multi-select-input"${empty}></div></div>`;
     }
     case "opaque":
       return `<div class="mw-skeleton-opaque">${escape(value.text)}</div>`;

@@ -4,11 +4,11 @@ import type { EditorView, PluginValue, ViewUpdate } from "@codemirror/view";
 import { isBlockControl } from "./block-pointer";
 
 /**
- * The rendered blocks whose text a drag selects as text, as in Obsidian's
- * reading view: a callout's or an HTML block's prose. Code, math and
- * diagrams keep their own pointer handling.
+ * The rendered content whose text a drag selects as text, as in Obsidian: a
+ * callout's or an HTML block's prose, and an HTML element drawn in a line.
+ * Code, math and diagrams keep their own pointer handling.
  */
-const PROSE_BLOCKS = ".hybrid-callout, .hybrid-HTMLBlock";
+const PROSE_BLOCKS = ".hybrid-callout, .hybrid-HTMLBlock, .md-html-object";
 
 /** A text selection made in a rendered block, as the DOM held it. */
 interface KeptSelection {
@@ -83,7 +83,7 @@ export function selectsRenderedBlockText(
 function blockOf(editor: Element, node: Node | null): Element | null {
   const element = node ? elementOf(node) : null;
   return element?.closest(".cm-editor") === editor
-    ? element.closest(".hybrid-block")
+    ? element.closest(".hybrid-block, .md-html-object")
     : null;
 }
 
@@ -180,6 +180,9 @@ export const renderedTextSelection = ViewPlugin.fromClass(
     }
 
     private release(): void {
+      // A double click's selection is made on its press; the browser may
+      // report it only after this.
+      this.track();
       this.pressing = undefined;
     }
 

@@ -246,23 +246,6 @@ test("unknown messages are ignored", () => {
   // Copy for Agent was removed (Copy Link for Agent copies too; Cmd/Ctrl+C copies plain text).
   assert.equal(parseViewerMessage({ type: "copyForAgent" }), undefined);
   assert.equal(parseViewerMessage({ type: "askAgent" }), undefined);
-  assert.deepEqual(
-    parseViewerMessage({ type: "copyLinkForAgent", query: "ignored" }),
-    { type: "copyLinkForAgent" },
-  );
-  assert.deepEqual(
-    parseViewerMessage({ type: "toggleOutline", open: "ignored" }),
-    { type: "toggleOutline" },
-  );
-  assert.deepEqual(
-    parseViewerMessage({ type: "floatingDock", dock: "right" }),
-    { type: "floatingDock", dock: "right" },
-  );
-  assert.equal(
-    parseViewerMessage({ type: "floatingDock", dock: "center" }),
-    undefined,
-  );
-  assert.equal(parseViewerMessage({ type: "floatingDock" }), undefined);
   // A name Object.prototype has is not a message type.
   for (const type of [
     "constructor",
@@ -407,17 +390,8 @@ test("a ready message says whether the viewer runs on macOS, and nothing else pa
   }
 });
 
-test("zen messages: the viewer says whether Exit zen was pressed", () => {
-  assert.deepEqual(parseViewerMessage({ type: "zen", exit: true }), {
-    type: "zen",
-    exit: true,
-  });
-  assert.deepEqual(parseViewerMessage({ type: "zen", exit: false }), {
-    type: "zen",
-    exit: false,
-  });
-  assert.equal(parseViewerMessage({ type: "zen" }), undefined);
-  assert.equal(parseViewerMessage({ type: "zen", exit: "yes" }), undefined);
+test("the viewer's zen message only says full-screen zen ended", () => {
+  assert.deepEqual(parseViewerMessage({ type: "zen" }), { type: "zen" });
 });
 
 test("history jumps require valid origins, destinations, load generations and request ids", () => {
@@ -480,18 +454,6 @@ test("history replay acknowledgements and toolbar requests are bounded and typed
       assert.equal(parseViewerMessage({ ...message, ...bad }), undefined);
     }
   }
-  assert.deepEqual(
-    parseViewerMessage({ type: "historyTraverse", load: 1, direction: "back" }),
-    { type: "historyTraverse", load: 1, direction: "back" },
-  );
-  assert.equal(
-    parseViewerMessage({
-      type: "historyTraverse",
-      load: 1,
-      direction: "sideways",
-    }),
-    undefined,
-  );
 });
 
 test("an outline destination at exactly the top of its page keeps its coordinate", () => {

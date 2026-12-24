@@ -1,7 +1,17 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { BlockType, type BlockInfo } from "@codemirror/view";
-import { holdBelow, type MeasuredView } from "./keep-below-still";
+import { EditorState } from "@codemirror/state";
+import { BlockType, type BlockInfo, type ViewUpdate } from "@codemirror/view";
+import {
+  caretPlaced,
+  editorFocus,
+  setEditorFocus,
+} from "../../webview/ui/editor-focus";
+import {
+  holdBelow,
+  keepTextBelowStill,
+  type MeasuredView,
+} from "./keep-below-still";
 
 interface Block {
   from: number;
@@ -156,5 +166,124 @@ describe("holdBelow", () => {
       scroll: -280,
       now: { from: 10, to: 50, height: 620 },
     });
+  });
+});
+
+/**
+ * The plugin on a stand-in editor: a 200 px line, then a rendered block that
+ * straddles the top of the pane, whose height a test sets. Frames and
+ * CodeMirror's measures run when the test says.
+ */
+function mounted() {
+  let height = 400;
+  const frames = new Map<number, () => void>();
+  const measures = new Map<unknown, () => void>();
+  let lastFrame = 0;
+  const window = {
+    requestAnimationFrame: (run: () => void) => {
+      frames.set(++lastFrame, run);
+      return lastFrame;
+    },
+    cancelAnimationFrame: (id: number) => frames.delete(id),
+  };
+  const scrollDOM = {
+    scrollTop: 300,
+    clientHeight: 800,
+    getBoundingClientRect: () => ({ top: 0 }) as DOMRect,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const laid = () =>
+    note([text(0, 200, 9), diagram(10, height, 50), text(51, 900, 80)], 0);
+  const view = {
+    scrollDOM,
+    scaleY: 1,
+    get documentTop() {
+      return -scrollDOM.scrollTop;
+    },
+    lineBlockAt: (pos: number) => laid().lineBlockAt(pos),
+    lineBlockAtHeight: (at: number) => laid().lineBlockAtHeight(at),
+    dom: { ownerDocument: { defaultView: window } },
+    requestMeasure(request: {
+      key: unknown;
+      read: (view: unknown) => unknown;
+      write: (value: unknown, view: unknown) => void;
+    }) {
+      measures.set(request.key, () => request.write(request.read(view), view));
+    },
+  };
+  const run = (queue: Map<unknown, () => void>) => {
+    const queued = [...queue.values()];
+    queue.clear();
+    queued.forEach((callback) => callback());
+  };
+  /** One frame: its callbacks, then the editor's measure. */
+  const frame = () => {
+    run(frames);
+    run(measures);
+  };
+  const plugin = (
+    keepTextBelowStill(() => false) as unknown as {
+      create(view: unknown): { update(update: ViewUpdate): void };
+    }
+  ).create(view);
+  frame();
+  const created = EditorState.create({
+    doc: "x".repeat(80),
+    selection: { anchor: 20 },
+    extensions: [editorFocus, caretPlaced],
+  });
+  let state = created.update({
+    effects: setEditorFocus.of(true),
+    selection: { anchor: 20 },
+  }).state;
+  const update = (next: EditorState, heightChanged: boolean) => {
+    plugin.update({
+      startState: state,
+      state: next,
+      docChanged: false,
+      heightChanged,
+      geometryChanged: false,
+      viewportChanged: false,
+    } as unknown as ViewUpdate);
+    state = next;
+  };
+  return {
+    scrollDOM,
+    frame,
+    resize(to: number) {
+      height = to;
+      update(state, true);
+      frame();
+    },
+    blur(estimate: number) {
+      height = estimate;
+      update(state.update({ effects: setEditorFocus.of(false) }).state, true);
+      frame();
+    },
+  };
+}
+
+describe("keepTextBelowStill", () => {
+  it("holds the text below a block straddling the top edge as it grows", () => {
+    const editor = mounted();
+    editor.resize(500);
+    assert.equal(editor.scrollDOM.scrollTop, 400);
+  });
+
+  it("leaves a block a change of focus draws anew to CodeMirror while it settles", () => {
+    const editor = mounted();
+    editor.blur(150);
+    editor.resize(400);
+    assert.equal(editor.scrollDOM.scrollTop, 300);
+  });
+
+  it("holds it still again once it has settled", () => {
+    const editor = mounted();
+    editor.blur(400);
+    editor.frame();
+    editor.frame();
+    editor.resize(500);
+    assert.equal(editor.scrollDOM.scrollTop, 400);
   });
 });

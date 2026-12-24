@@ -89,9 +89,9 @@ test("turning pages in two-page page-by-page mode shows each page's picture soon
   await openFile(page, PDF);
   const viewer = await pdfViewer(page);
   await expect(viewer.locator(".page img").first()).toBeVisible();
-  await command(page, "PDF: Two Pages (1–2, 3–4)");
-  await command(page, "PDF: Page-by-page Scrolling");
-  await command(page, "PDF: Fit Page");
+  await command(page, "VSCodian PDF: Two Pages (1–2, 3–4)");
+  await command(page, "VSCodian PDF: Page-by-page Scrolling");
+  await command(page, "VSCodian PDF: Fit Page");
   try {
     await expect.poll(() => blankNow(viewer)).toBe(0);
     await page.waitForTimeout(1500);
@@ -120,7 +120,7 @@ test("turning pages in two-page page-by-page mode shows each page's picture soon
     // Page-by-page mounts only the pages read: the two of the spread.
     await expect.poll(() => viewer.locator(".page").count()).toBe(2);
   } finally {
-    await command(page, "PDF: Continuous Scrolling");
-    await command(page, "PDF: Single Page");
+    await command(page, "VSCodian PDF: Continuous Scrolling");
+    await command(page, "VSCodian PDF: Single Page");
   }
 });

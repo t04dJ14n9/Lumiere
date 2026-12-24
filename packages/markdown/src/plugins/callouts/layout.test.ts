@@ -10,10 +10,44 @@ const css = readFileSync(
   "utf8",
 ).replace(/\s+/g, " ");
 
-test("callout title matches Obsidian flex-start and 4px gap", () => {
+const declarations = (selector: string) =>
+  css
+    .split("}")
+    .map((part) => part.split("{"))
+    .find(
+      ([head]) => head!.replace(/\/\*.*?\*\//g, "").trim() === selector,
+    )?.[1] ?? "";
+
+test("callout box and body are spaced as in Obsidian 1.16", () => {
+  const box = declarations(".callout");
+  assert.match(box, /padding:\s*16px;/);
+  assert.match(box, /border-radius:\s*8px;/);
+  assert.match(
+    box,
+    /border:\s*1px solid rgba\(var\(--callout-color\), 0\.05\);/,
+  );
+  assert.match(
+    declarations(".callout-icon"),
+    /width:\s*16px;\s*height:\s*16px;/,
+  );
+  assert.match(
+    declarations(".callout-title + .callout-content"),
+    /padding-inline-start:\s*24px;/,
+  );
+  assert.match(
+    declarations(".callout-content > :first-child"),
+    /margin-top:\s*8px;/,
+  );
+  assert.match(
+    declarations(".callout-content > :last-child"),
+    /margin-bottom:\s*0;/,
+  );
+});
+
+test("callout title matches Obsidian flex-start and 8px gap", () => {
   const rule = /\.callout-title \{([^}]*)\}/.exec(css)?.[1] ?? "";
   assert.match(rule, /align-items:\s*flex-start;/);
-  assert.match(rule, /gap:\s*4px;/);
+  assert.match(rule, /gap:\s*8px;/);
   assert.match(rule, /line-height:\s*1\.3;/);
 });
 

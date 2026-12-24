@@ -1,15 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ZenWatch, zenToolbarMode } from "../../src/shared/zen";
-
-test("zen does not force a floating overlay; modes stay as chosen", () => {
-  assert.equal(zenToolbarMode("chrome", true), "chrome");
-  assert.equal(zenToolbarMode("slim", true), "slim");
-  assert.equal(zenToolbarMode("none", true), "none");
-  for (const mode of ["chrome", "slim", "none"] as const) {
-    assert.equal(zenToolbarMode(mode, false), mode);
-  }
-});
+import { ZenWatch } from "../../src/shared/zen";
 
 test("full-screen zen ends when the window stops filling the screen, once", () => {
   const screen = { width: 1920, height: 1200 };

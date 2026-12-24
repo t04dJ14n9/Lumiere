@@ -1,23 +1,14 @@
-// WebKit on the iPad centres the value of a date or date-time field, so a
-// property's date sat far to the right of its other values.
+// WebKit on the iPad centres the value of a browser's own date input, so a
+// property's date sat far to the right of its other values. A date is drawn
+// as text now, which starts where they do.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
-const css = readFileSync(
-  path.join(import.meta.dirname, "properties.css"),
-  "utf8",
-).replace(/\/\*[\s\S]*?\*\//g, "");
+import { renderProperties } from "./sheet-html";
 
 test("a date property's value starts at the left, as its other values do", () => {
-  const rule = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, head]) =>
-    head!.includes("::-webkit-date-and-time-value"),
+  const html = renderProperties(
+    "---\ndue: 2024-05-02\nat: 2024-05-02T09:07\n---\n",
   );
-  assert.ok(rule, "a rule for the date field's value");
-  assert.match(
-    rule[1]!,
-    /\.metadata-property-value\s+input\[data-property-input\]/,
-  );
-  assert.match(rule[2]!, /text-align:\s*start/);
+  assert.doesNotMatch(html, /<input[^>]*type="(date|datetime-local)"/);
+  assert.equal(html.match(/data-date-field/g)?.length, 2);
 });

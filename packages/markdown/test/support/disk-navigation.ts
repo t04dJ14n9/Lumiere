@@ -1,5 +1,11 @@
 import Module, { createRequire } from "node:module";
-import { mkdir, stat as fsStat, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  readdir,
+  stat as fsStat,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type * as HostNavigation from "../../src/host/navigation";
@@ -47,6 +53,12 @@ export function diskNavigation(
     onCommand?: (command: string, ...args: unknown[]) => void;
     /** Report folders as folders; without it every path that exists reads as a file. */
     folders?: boolean;
+    /** Unsaved text of the documents open in the editor, by URI. */
+    open?: Readonly<Record<string, string>>;
+    /** VS Code's display language. */
+    language?: string;
+    /** Told each warning and its buttons; answers with the button chosen. */
+    onWarning?: (message: string, ...buttons: string[]) => string | undefined;
   } = {},
 ) {
   const {
@@ -54,6 +66,9 @@ export function diskNavigation(
     onStat,
     onCommand,
     folders = false,
+    open = {},
+    language = "en",
+    onWarning,
   } = options;
   class FileSystemError extends Error {
     constructor(
@@ -81,10 +96,14 @@ export function diskNavigation(
     };
   }
   type Uri = ReturnType<typeof fileUri>;
+  interface CreateOptions {
+    ignoreIfExists?: boolean;
+    contents?: Uint8Array;
+  }
   class WorkspaceEdit {
-    creates: Uri[] = [];
-    createFile(uri: Uri) {
-      this.creates.push(uri);
+    creates: { uri: Uri; options?: CreateOptions }[] = [];
+    createFile(uri: Uri, options?: CreateOptions) {
+      this.creates.push({ uri, ...(options ? { options } : {}) });
     }
   }
   const { createNavigation } = loadNavigation({
@@ -96,11 +115,24 @@ export function diskNavigation(
     WorkspaceEdit,
     FileSystemError,
     FileType: { File: 1, Directory: 2, SymbolicLink: 64 },
-    env: { appName: "Cursor", uriScheme: "vscode" },
-    window: { tabGroups: { activeTabGroup: { viewColumn: 1 } } },
+    env: { appName: "Cursor", uriScheme: "vscode", language },
+    window: {
+      tabGroups: { activeTabGroup: { viewColumn: 1 } },
+      async showWarningMessage(message: string, ...buttons: string[]) {
+        return onWarning?.(message, ...buttons);
+      },
+    },
     workspace: {
       getConfiguration: () => ({ get: () => "on" }),
+      textDocuments: Object.entries(open).map(([uri, text]) => ({
+        uri: { toString: () => uri },
+        getText: () => text,
+      })),
       fs: {
+        readFile: (uri: Uri) => readFile(uri.fsPath),
+        // Only the names are read from a listing.
+        readDirectory: async (uri: Uri) =>
+          (await readdir(uri.fsPath)).map((name) => [name, 1]),
         async stat(uri: Uri) {
           onStat?.(uri.fsPath);
           try {
@@ -112,9 +144,16 @@ export function diskNavigation(
         },
       },
       async applyEdit(edit: WorkspaceEdit) {
-        for (const uri of edit.creates) {
+        for (const { uri, options } of edit.creates) {
           await mkdir(join(uri.fsPath, ".."), { recursive: true });
-          await writeFile(uri.fsPath, "");
+          // As VS Code: with `ignoreIfExists` a file that is there is left be.
+          await writeFile(uri.fsPath, options?.contents ?? "", {
+            flag: options?.ignoreIfExists ? "wx" : "w",
+          }).catch((error: NodeJS.ErrnoException) => {
+            if (error.code !== "EEXIST") {
+              throw error;
+            }
+          });
         }
         return true;
       },

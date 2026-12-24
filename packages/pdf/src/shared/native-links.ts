@@ -1,4 +1,4 @@
-import { nativeLinkContext } from "./native-link-context";
+import { nativeLinkContext } from "@workshop/agents/link-context";
 /** Conservative inline Markdown links. Unsupported syntax stays with the host. */
 export interface NativeLink {
   from: number;
@@ -75,7 +75,7 @@ export function readLinkDestination(
 }
 
 /** Whether the character at `at` is escaped by an odd run of backslashes. */
-export function escaped(text: string, at: number): boolean {
+function escaped(text: string, at: number): boolean {
   let count = 0;
   while (at > 0 && text[--at] === "\\") {
     count++;

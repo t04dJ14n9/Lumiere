@@ -13,20 +13,20 @@ writable sandbox; this review is also copied to `/tmp/properties-diff.md`.
 | Text/text, number/binary, checkbox/check-square, date/calendar, datetime/clock, list/list, tags/tags, aliases/forward icons | Hash, CircleCheck, Calendar for datetime, ListFilter, Tag; aliases use ListFilter | fix — use the named open-source Lucide icons |
 | Text is an always-visible contenteditable with Empty placeholder | Display span, Edit button and hidden input | fix — inline contenteditable, commit on Enter/blur/save; protect unchanged mismatched values |
 | Exact wikilink text is a clickable internal link with pencil to edit | Internal link followed by a textual Edit button | fix — link presentation and pencil; retain the normal injected link pipeline |
-| Always-visible number/decimal/any, checkbox, date, datetime-local widgets | Scalars require Edit; checkbox already direct | fix — show native widgets immediately; pin checkbox click/Space and YAML writes |
+| Always-visible number/decimal/any, checkbox and date fields | Scalars require Edit; checkbox already direct | fix — show the controls immediately; pin checkbox click/Space and YAML writes |
 | Date has Open daily note action | No daily note plugin or setting | removed: not planned — VSCodian has no daily notes (the plugin was removed 2026-11-16), so there is no target to open |
-| Date picker appearance follows Obsidian's runtime | Chromium/VS Code webview native controls | reject+why — retain native date widgets; OS locale and picker appearance cannot be identical across VS Code platforms |
+| Date and date-and-time fields are segments with their own calendar and time list (read in Obsidian 1.16.2) | The browser's native date widgets at first | fix — the same segmented field and popups, drawn by VSCodian; the earlier choice to keep native widgets is replaced (owner, 2026-12-24) |
 | List, tags and aliases use pills plus trailing contenteditable | Pills plus text input; aliases are an ordinary list | fix — trailing contenteditable and aliases identity; keep occurrence-aware concurrent edits |
 | Type registry is per property name across the vault, with inference for unregistered names | Already lowercased name map, scoped by injected vault root, shared across panels | fix — preserve existing scope and add explicit cross-note/reopen/isolation tests |
-| A type change only changes the registry, never YAML or undo | Preference notification offers conversion dialog and locally forces a widget; rename copies the old preference | fix — remove conversion/forced state and rename preference copying; render the chosen widget without changing the value |
-| Mismatched values show Type mismatch, expected Type warning | Clickable ! action, fallback widget, hidden warning while forced | fix — persistent non-mutating warning icon and expected-type tooltip |
+| A type change only changes the registry, never YAML or undo | Preference notification offers conversion dialog and locally forces a widget; rename copies the old preference | fixed — no conversion and no rename copying; a value that does not fit the chosen type keeps the control that fits it (read in Obsidian 1.16.2, which asks Update or Cancel before drawing the chosen one) |
+| Mismatched values keep the control that fits the value, with a Type mismatch, expected Type warning that switches to the type's control (read in Obsidian 1.16.2) | Clickable ! action, fallback widget, hidden warning while forced | fixed — persistent warning icon and expected-type tooltip; a click switches the control and writes nothing |
 | Property type submenu: Automatic (inferred), Checkbox, Date, Date & time, List, Number, Text; checked current type | Icon opens direct type choices, unsorted, no checks | fix — submenu, exact order, Automatic clears registry, accessible check state |
 | tags, aliases, cssclasses built in; type entries disabled | Only tags special-cased; aliases/cssclasses can be overridden | fix — reserved kinds take precedence; disable all type choices and reject host/store mutation |
 | Icon and row menu: Property type, Cut, Copy, Paste, Remove | Icon direct types then Copy property/Remove property; context submenu but no Cut/Paste | fix — same row actions from either opener, preserve structured keyboard clipboard; parse YAML for menu paste through injected clipboard |
 | Heading menu: Add file property, Sort > Name (A to Z)/Name (Z to A), Clear file properties | Flat Add/Sort/Remove all menu | fix — labels and submenu; retain guarded display sorting and transactional ordering on edits/drop |
 | Key -> value -> same row -> next row tab routing; focused rows skip inner fields | Native icon/Edit/chip/button tab stops; row Tab already goes to neighbouring row | fix — explicit routing; pin the already-correct row-to-row motion |
 | Enter in key commits and focuses value; text/number Enter commits and focuses row | Key Enter focuses row; scalar Enter already focuses row | fix — name-to-value focus including lists; pin scalar commit routing |
-| Row Up/Down moves, Delete removes, Backspace does not, Escape returns to document | Selection captures Delete; row router lacks Delete/Escape, Mod+Backspace removes | fix — explicit pure routing and selection integration; Backspace never removes a row |
+| Row Up/Down moves, Delete removes, Backspace does not, Escape returns to document | Selection captures Delete; row router lacks Delete/Escape, Mod+Backspace removes | fix — explicit pure routing and selection integration; Backspace never removes a row. Read in Obsidian 1.16.2: on macOS Cmd+Backspace removes too, and does here |
 | Mod+; appends empty row and focuses key, offers filtered vault property names | Separate hidden Add/Cancel form, no name suggestions; creates header for notes without YAML | fix — inline pending row, popup and known-type focus; commit key only once valid; avoid YAML changes before a name exists |
 | Empty pending row: Escape (and blur into the body) dismisses without writing; duplicate name remains in input, no write or notice | Escape used to leave the draft row; invalid add opens native validity/alert notice | fix — Escape/blur dismiss draft even with name suggestions open (Host GUI BH-008 fail on first tip); quietly reject invalid add |
 | Empty/duplicate rename rejected, typed input retained and YAML unchanged | Pure YAML rejection already exists, but rejection displays validity/alert notice | fix — quiet validation and current-name guard; pin existing YAML rejection and retained draft |
@@ -39,23 +39,17 @@ writable sandbox; this review is also copied to `/tmp/properties-diff.md`.
 | Text Enter writes quoted YAML when needed; checkbox click/Space writes boolean | YAML serializer and checkbox click already do this | fix — add regression tests that pin existing safe quoting/boolean behaviour |
 | Nested/anchored/recursive YAML beyond the measured scalar/list spec | Nested maps, lists of maps and block scalars use YAML drafts; independent raw slices can fail for external aliases | fix — keep raw drafts when possible, serialize settable values when needed, show a Source mode message for tagged/recursive/unsupported values; `sources` is a plain text property, including when the value is a list |
 
-Validation results and remaining manual checks are recorded in
-`IMPLEMENTATION_PLAN.md` and `docs/MANUAL_TEST_PLAN.md`.
+Manual checks are in `docs/MANUAL_TEST_PLAN.md`.
 
 ## Verification
 
 The five tests in `src/plugins/properties/parity.test.ts` were run before source
 changes and all failed: structure/widgets/icons, mismatch presentation, reserved
 kinds, Delete/Escape/Backspace routing, and blank YAML for a new property.
-`presentation.test.ts` also fails against the original HEAD implementation
-(`docs/checks/properties-before-renderer.txt`): unchanged display configuration
-recreated the renderer, losing pending rows. Existing matching behaviour has
+`presentation.test.ts` also fails against the original HEAD implementation:
+unchanged display configuration recreated the renderer, losing pending rows. Existing matching behaviour has
 additional pins for vault/name scope, inference, safe quoting, checkbox writes,
 pill actions, occurrence matching and guarded YAML edits.
-
-Final unit and browser results are in `IMPLEMENTATION_PLAN.md`. The single
-browser attempt failed at Chromium launch with sandbox EPERM, before assertions.
-No native editor or Obsidian was launched. Owner checks remain in the manual plan.
 
 ## Real-browser parity check (B8-1)
 

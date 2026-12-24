@@ -37,6 +37,8 @@ test("property RPC shares preferences, validates keys and disposes handlers on d
   root.provide("rpc", host);
   root.provide("vault", {
     root: "file:///vault",
+    onDidChange: () => () => {},
+    onDidResolve: () => () => {},
     files: () => [{ path: "One.md" }, { path: "Two.md" }],
     metadata: (path: string) => ({
       frontmatter: path === "One.md" ? { status: "done" } : { list: ["a"] },
@@ -71,6 +73,9 @@ test("property RPC shares preferences, validates keys and disposes handlers on d
     { due: "date" },
   );
   assert.equal(broadcasts, 1);
+  assert.deepEqual(await client.call(protocol, "values", { key: "status" }), [
+    "done",
+  ]);
   assert.deepEqual(await client.call(protocol, "names", {}), [
     "aliases",
     "cssclasses",
@@ -140,6 +145,8 @@ test("a refused Add property or Add alias is shown to the user", async () => {
   root.provide("rpc", host);
   root.provide("vault", {
     root: "file:///vault",
+    onDidChange: () => () => {},
+    onDidResolve: () => () => {},
     files: () => [],
     metadata: () => undefined,
   } as unknown as VaultIndex);
@@ -162,4 +169,48 @@ test("a refused Add property or Add alias is shown to the user", async () => {
   await root.dispose();
   host.dispose();
   client.dispose();
+});
+
+test("the vault's kinds reach the editor apart from the types, and again only when they change", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sent: unknown[] = [];
+  let changed = () => {};
+  let note: Record<string, unknown> = { due: "2026-01-02" };
+  const handlers = new Map<string, () => unknown>();
+  const root = createRoot();
+  root.provide("rpc", {
+    handle: (_protocol: unknown, method: string, run: () => unknown) => {
+      handlers.set(method, run);
+      return () => {};
+    },
+    on: () => () => {},
+    notify: (_protocol: unknown, method: string, params: unknown) => {
+      sent.push([method, params]);
+    },
+  } as unknown as Endpoint);
+  root.provide("vault", {
+    root: "file:///vault",
+    files: () => [{ path: "One.md" }],
+    metadata: () => ({ frontmatter: note }),
+    onDidChange: (listener: () => void) => {
+      changed = listener;
+      return () => {};
+    },
+    onDidResolve: () => () => {},
+  } as unknown as VaultIndex);
+  provideHostServices(root, fakeHost({}));
+  const fiber = root.plugin(propertiesHost, {
+    panel: { document: { uri: "file:///vault/One.md" } } as PanelShell,
+  });
+  await root.settled();
+  assert.deepEqual(handlers.get("inferred")!(), { due: "date" });
+  assert.deepEqual(await handlers.get("types")!(), {});
+  changed();
+  t.mock.timers.tick(500);
+  assert.deepEqual(sent, []);
+  note = { due: "2026-01-02", rank: 1 };
+  changed();
+  t.mock.timers.tick(500);
+  assert.deepEqual(sent, [["inferred", { due: "date", rank: "number" }]]);
+  await fiber.dispose();
 });

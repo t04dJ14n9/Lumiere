@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openView, pageIndexes } from "./view-controls-support";
+import { act, openView, pageIndexes } from "./view-controls-support";
 import { scrollMetrics } from "./stage-support";
 
 // Page-by-page mode: every way of going forward or back turns the page (the
@@ -74,9 +74,9 @@ const inputs: Input[] = [
     },
   },
   {
-    name: "next/previous buttons",
-    forward: (page) => page.getByRole("button", { name: "Next page" }).click(),
-    back: (page) => page.getByRole("button", { name: "Previous page" }).click(),
+    name: "next/previous page commands",
+    forward: (page) => act(page, { action: "nextPage" }),
+    back: (page) => act(page, { action: "previousPage" }),
   },
 ];
 

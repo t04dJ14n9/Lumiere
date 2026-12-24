@@ -35,7 +35,7 @@ export function registerSettingsStatus(ctx: Context, editing: Editing): void {
       openSettingsMenu(ctx, editing),
     ),
   );
-  if (!views?.statusBar || !editors) {
+  if (!views || !editors) {
     return;
   }
   const vim = views.status("vscodian.markdown.vimToggle", 97);

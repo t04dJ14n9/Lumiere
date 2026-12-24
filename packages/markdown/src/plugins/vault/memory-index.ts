@@ -18,8 +18,9 @@ import type {
 } from "./api";
 import { FileTable, vaultFile } from "./file-table";
 import type { FileEntry } from "./file-table";
+import { IndexBatch } from "./index-batch";
 import { LinkMaps, outgoingLinks } from "./link-maps";
-import { linkText } from "./link-text";
+import { linkText, markdownPath } from "./link-text";
 import type { LinkFormat } from "./link-text";
 import { resolveCandidates } from "./resolve";
 
@@ -63,6 +64,11 @@ export class MemoryVaultIndex implements VaultIndex {
   );
   private readonly changeListeners = new Set<(change: VaultChange) => void>();
   private readonly resolveListeners = new Set<() => void>();
+  private readonly batching = new IndexBatch({
+    resolve: (sources) => this.links.resolveSources(sources),
+    has: (source) => this.notes.has(source),
+    report: (change) => this.emit(change),
+  });
   private tagCounts?: Map<string, number>;
 
   /** Rise as the index changes (see `IndexVersions`); read them, do not set them. */
@@ -134,6 +140,11 @@ export class MemoryVaultIndex implements VaultIndex {
     return linkText(this.table, target, sourcePath, this.options.linkFormat);
   }
 
+  markdownPath(target: VaultFile, sourcePath: string): string {
+    const { linkFormat } = this.options;
+    return markdownPath(this.table, target, sourcePath, linkFormat);
+  }
+
   resolvedLinks(sourcePath: string): ReadonlyMap<string, number> {
     return this.links.resolvedLinks(sourcePath);
   }
@@ -144,6 +155,22 @@ export class MemoryVaultIndex implements VaultIndex {
 
   backlinks(targetPath: string): readonly Backlink[] {
     return this.links.backlinks(targetPath);
+  }
+
+  /**
+   * Notes whose links could resolve differently after a file appears or
+   * disappears at these paths: links by the file's name, and links to its
+   * folder when it may be that folder's note.
+   */
+  affectedBy(...paths: string[]): Set<string> {
+    const keys = new Set<string>();
+    for (const path of paths) {
+      keys.add(lookupKey(path));
+      if (this.options.folderNote && nameOf(path) === this.options.folderNote) {
+        keys.add(nameOf(folderOf(path)).toLowerCase());
+      }
+    }
+    return this.links.sourcesMentioning(keys);
   }
 
   /** Tag counts across the vault, keyed as written without `#` (`project/a`). */
@@ -216,6 +243,15 @@ export class MemoryVaultIndex implements VaultIndex {
     }
   }
 
+  /** Make many file changes, resolving each note they affect once. */
+  batch(apply: () => void): void {
+    this.batching.run(apply);
+  }
+
+  deleteFiles(paths: readonly string[]): void {
+    this.batch(() => paths.forEach((path) => this.deleteFile(path)));
+  }
+
   /** A file was created, or its size or time changed. */
   upsertFile(entry: FileEntry): void {
     const current = this.table.get(entry.path);
@@ -225,7 +261,7 @@ export class MemoryVaultIndex implements VaultIndex {
       this.storeFile(entry);
     }
     if (isNew) {
-      this.links.resolveSources(this.affectedBy(entry.path));
+      this.batching.resolve(this.affectedBy(entry.path));
     }
     this.emit({ type: isNew ? "create" : "modify", path: entry.path });
   }
@@ -235,7 +271,7 @@ export class MemoryVaultIndex implements VaultIndex {
       return;
     }
     this.forgetFile(path);
-    this.links.resolveSources(this.affectedBy(path));
+    this.batching.resolve(this.affectedBy(path));
     this.emit({ type: "delete", path });
   }
 
@@ -248,7 +284,7 @@ export class MemoryVaultIndex implements VaultIndex {
     }
     const affected = this.affectedBy(oldPath, entry.path);
     affected.add(entry.path);
-    this.links.resolveSources(affected);
+    this.batching.resolve(affected);
     this.emit({ type: "rename", path: entry.path, oldPath });
   }
 
@@ -388,23 +424,10 @@ export class MemoryVaultIndex implements VaultIndex {
     }
   }
 
-  /**
-   * Notes whose links could resolve differently after a file appears or
-   * disappears at these paths: links by the file's name, and links to its
-   * folder when it may be that folder's note.
-   */
-  private affectedBy(...paths: string[]): Set<string> {
-    const keys = new Set<string>();
-    for (const path of paths) {
-      keys.add(lookupKey(path));
-      if (this.options.folderNote && nameOf(path) === this.options.folderNote) {
-        keys.add(nameOf(folderOf(path)).toLowerCase());
-      }
-    }
-    return this.links.sourcesMentioning(keys);
-  }
-
   private emit(change: VaultChange): void {
+    if (this.batching.holds(change)) {
+      return;
+    }
     for (const listener of [...this.changeListeners]) {
       listener(change);
     }
@@ -415,6 +438,7 @@ function isSameEntry(file: VaultFile, entry: FileEntry): boolean {
   return (
     file.uri === entry.uri &&
     file.mtime === entry.mtime &&
+    file.ctime === (entry.ctime || entry.mtime) &&
     file.size === entry.size &&
     Boolean(file.excluded) === Boolean(entry.excluded)
   );

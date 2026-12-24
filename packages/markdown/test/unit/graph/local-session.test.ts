@@ -151,12 +151,13 @@ test("a link elsewhere redraws nothing, and the drawing on screen stays clickabl
       nodeId,
       generation,
     });
-  assert.deepEqual(await open("B.md"), { opened: true });
+  await open("B.md");
   assert.deepEqual(fixture.memory.opened.at(-1), { uri: uriOf("B.md") });
-  assert.deepEqual(await open("E.md"), { opened: false }, "not drawn");
-  assert.deepEqual(await open("B.md", drawn.generation - 1), {
-    opened: false,
-  });
+  const count = fixture.memory.opened.length;
+  await open("E.md");
+  assert.equal(fixture.memory.opened.length, count, "not drawn");
+  await open("B.md", drawn.generation - 1);
+  assert.equal(fixture.memory.opened.length, count, "an older drawing");
 });
 
 test("only the last note switch draws, keyed by vault as well as path", async (t) => {
@@ -300,5 +301,5 @@ test("a changed node cap redraws the visible pane", async (t) => {
   fixture.fake.settings["graph.maxNodes"] = 1;
   listeners.forEach((listener) => listener());
   await settle();
-  assert.match(pane.page.snapshots.at(-1)?.reason ?? "", /more than 1 notes/);
+  assert.match(pane.page.snapshots.at(-1)?.reason ?? "", /more than 1 dots/);
 });

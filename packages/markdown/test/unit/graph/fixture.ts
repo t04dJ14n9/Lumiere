@@ -1,7 +1,9 @@
+import assert from "node:assert/strict";
 import { createRoot } from "@workshop/core";
 import type { Disposer } from "@workshop/core";
 import { graphHost } from "../../../src/plugins/graph/host";
 import { protocol } from "../../../src/plugins/graph/protocol";
+import { unpackDrawing } from "../../../src/plugins/graph/columns";
 import type { GraphSnapshot } from "../../../src/plugins/graph/snapshot";
 import { provideHostServices } from "../../../src/shared/host";
 import type { HostServices, VSCodianPanel } from "../../../src/shared/host";
@@ -14,6 +16,18 @@ import { rpcMeter } from "../../../src/plugins/inspectLayout/meter";
 import { memoryVaults, uriOf } from "../views/fakes";
 
 export const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+/**
+ * Wait for a state the host reaches in its own time. It builds a drawing in
+ * slices, yielding through timers, so no number of turns is sure to be enough.
+ */
+export async function until(isReached: () => boolean): Promise<void> {
+  const deadline = Date.now() + 5000;
+  while (!isReached()) {
+    assert.ok(Date.now() < deadline, "the state was never reached");
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  }
+}
 
 const clock: Clock = {
   after(ms, callback) {
@@ -34,6 +48,9 @@ class ListenerSet<T> {
 }
 
 /** A webview panel whose page is a second RPC endpoint, as the graph's script is. */
+type Drawn = Omit<GraphSnapshot, "nodes" | "edges"> &
+  ReturnType<typeof unpackDrawing>;
+
 export function fakeGraphPanel() {
   const toWebview = new ListenerSet<(message: unknown) => void>();
   const toHost = new ListenerSet<(message: unknown) => void>();
@@ -77,9 +94,11 @@ export function fakeGraphPanel() {
     listen: (receive) => toWebview.add(receive),
   };
   const page = new Endpoint(transport, clock, undefined, { session: "page" });
-  const snapshots: GraphSnapshot[] = [];
+  // As the page reads them: the columns of each message as dots and lines.
+  const snapshots: Drawn[] = [];
   page.on(protocol, "snapshot", (snapshot) => {
-    snapshots.push(snapshot as GraphSnapshot);
+    const message = snapshot as GraphSnapshot;
+    snapshots.push({ ...message, ...unpackDrawing(message) });
   });
   return {
     panel,
@@ -93,12 +112,29 @@ export function fakeGraphPanel() {
 
 export type FakeGraphPanel = ReturnType<typeof fakeGraphPanel>;
 
+/** The drawing that answers `ask`, once it has reached the page. */
+export async function nextDrawing(
+  panel: FakeGraphPanel,
+  ask: () => Promise<unknown>,
+) {
+  const seen = panel.snapshots.length;
+  await ask();
+  await until(() => panel.snapshots.length > seen);
+  return panel.snapshots.at(-1)!;
+}
+
 export const VIEW = {
   mode: "global" as const,
   depth: 1,
   colorBy: "type" as const,
-  filters: { types: [], tags: [], folders: [], text: "", showOrphans: true },
-  relayout: false,
+  filters: {
+    types: [],
+    tags: [],
+    folders: [],
+    text: "",
+    existingOnly: false,
+    showOrphans: true,
+  },
   saved: false,
 };
 
@@ -143,8 +179,17 @@ export async function graphFixture(
     root,
     panels,
     memory,
+    /** Returns once the panel has its first drawing: none is then on its way. */
     async open(): Promise<FakeGraphPanel> {
       await commands.get(contributionId("graph.open"))!();
+      await tick();
+      const panel = panels.at(-1)!;
+      await until(() => panel.snapshots.length > 0);
+      return panel;
+    },
+    /** Choose Vault for Graph. The command returns while its picker is up. */
+    async choose(): Promise<FakeGraphPanel> {
+      commands.get(contributionId("graph.chooseVault"))!();
       await tick();
       return panels.at(-1)!;
     },

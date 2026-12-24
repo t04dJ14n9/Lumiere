@@ -19,6 +19,7 @@ export const graphHost: Plugin = {
       "dialogs",
       "activeEditor",
       "inspectLayout",
+      "navigation",
     ],
   },
   apply(ctx) {
@@ -39,7 +40,12 @@ export const graphHost: Plugin = {
       }),
     );
     registerLocalGraph(ctx);
-    ctx.on("vault/changed", () => session.schedule());
+    ctx.on("vault/changed", (root, change) => {
+      if (change.type === "rename") {
+        session.renameNote(root, change.oldPath, change.path);
+      }
+      session.schedule();
+    });
     ctx.on("vault/resolved", () => session.schedule());
     ctx.effect(() =>
       ctx.settings.onChange(() => session.schedule({ force: true })),

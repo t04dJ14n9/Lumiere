@@ -8,10 +8,10 @@
  *   pdfToolbar   where the controls are: status bar entries, the mode setting
  *   pdfOutline   the PDF Outline view in the VSCodian side bar
  *   pdfLookUp    macOS Look Up: a force click or the context menu opens the Dictionary
- *   pdfSettings  PDF: Open Settings and the commands that change the common settings
- *   pdfZen       zen mode: core Zen Mode, and a floating bar with Exit zen in the viewer
+ *   pdfSettings  VSCodian PDF: Open Settings and the commands that change the common settings
+ *   pdfZen       zen mode: VS Code's own Zen Mode, and the viewer's part of it
  *   pdfRegions   PNG snapshots of selected regions, for agents
- *   agentBridge  Copy Link for Agent, the selection envelope command, the AgentHandoff service, the opt-in MCP server
+ *   agentBridge  Copy Link for Agent, the AgentHandoff service, the opt-in MCP server
  *   ideContext   Copy/Send IDE Context (clipboard-first; never silent-guess)
  */
 import { agentBridgePlugin } from "./agentBridge/plugin";

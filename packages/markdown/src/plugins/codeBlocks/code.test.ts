@@ -1,7 +1,8 @@
 import { EditorState } from "@codemirror/state";
-import { syntaxTree } from "@codemirror/language";
+import { ensureSyntaxTree } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
-import { fenceInfo, fenceRevealed } from "./fence-flair";
+import { documentRanges } from "./block-colors";
+import { fenceCodeAt, fenceInfo, fenceRevealed } from "./fence-flair";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { codeOffset } from "./code-selection";
@@ -65,7 +66,9 @@ test("fence info reads the language word and the code, with or without a languag
   const info = (doc: string) => {
     const state = EditorState.create({ doc, extensions: [markdown()] });
     let found: ReturnType<typeof fenceInfo> | undefined;
-    syntaxTree(state).iterate({
+    // The first parse stops on a time budget, which a loaded machine can use
+    // up before the fence.
+    ensureSyntaxTree(state, state.doc.length, 10_000)!.iterate({
       enter: (node) => {
         if (node.name === "FencedCode") {
           found = fenceInfo(state, node);
@@ -83,4 +86,40 @@ test("fence info reads the language word and the code, with or without a languag
     code: "plain",
   });
   assert.deepEqual(info("```ts\n```"), { language: "ts", code: "" });
+  // In a list item or quote the parser gives one piece of code per line.
+  for (const doc of [
+    "- item\n\n  ```js\n  a();\n\n  b();\n  ```",
+    "> ```js\n> a();\n>\n> b();\n> ```",
+    "> - ```js\n>   a();\n>\n>   b();\n>   ```",
+  ]) {
+    assert.deepEqual(info(doc), { language: "js", code: "a();\n\nb();" }, doc);
+  }
+});
+
+test("Copy takes the code from the note at the opening line of its fence", () => {
+  const state = EditorState.create({
+    doc: "> - ```js\n>   a();\n>   b();\n>   ```\n\n```\nplain\n```",
+    extensions: [markdown()],
+  });
+  assert.equal(fenceCodeAt(state, state.doc.line(1).to), "a();\nb();");
+  assert.equal(fenceCodeAt(state, state.doc.line(6).to), "plain");
+});
+
+test("tokens of a quoted fence skip each line's markup", () => {
+  // "> a /*\n> b */": the code is "a /*\nb */" in two pieces.
+  const segments = [
+    { from: 2, to: 7 },
+    { from: 9, to: 13 },
+  ];
+  assert.deepEqual(
+    documentRanges(segments, [
+      { from: 0, to: 1, classes: "name" },
+      { from: 2, to: 9, classes: "comment" },
+    ]),
+    [
+      { from: 2, to: 3, classes: "name" },
+      { from: 4, to: 7, classes: "comment" },
+      { from: 9, to: 13, classes: "comment" },
+    ],
+  );
 });

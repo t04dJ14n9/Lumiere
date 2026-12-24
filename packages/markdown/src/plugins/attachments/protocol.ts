@@ -16,8 +16,6 @@ const MAX_BASE64 = Math.ceil(MAX_ATTACHMENT_BYTES / 3) * 4;
 const saveResult = Schema.object({
   ok: Schema.boolean(),
   embed: Schema.string().max(8192).optional(),
-  path: Schema.string().max(4096).optional(),
-  error: Schema.string().max(512).optional(),
 });
 
 /**

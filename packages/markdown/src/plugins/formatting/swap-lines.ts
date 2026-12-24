@@ -6,6 +6,7 @@ import {
   type TransactionSpec,
 } from "@codemirror/state";
 import type { Command } from "@codemirror/view";
+import { movesAcrossProperties } from "../../markdown/move-lines";
 import { smartListsOn } from "../../markdown/smart-lists";
 import {
   LIST_LINE,
@@ -24,6 +25,9 @@ type Step = 1 | -1;
 export function swapLine(step: Step): Command {
   const moveLines = step < 0 ? moveLineUp : moveLineDown;
   return (view) => {
+    if (movesAcrossProperties(view.state, step)) {
+      return !view.state.readOnly;
+    }
     const swap = listSwap(view.state, step);
     if (swap === "lines") {
       return moveLines(view);

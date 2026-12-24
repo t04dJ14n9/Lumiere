@@ -13,9 +13,9 @@ export interface SavedFold {
    * The text of the lines the fold starts and ends on (their first
    * `EDGE_LENGTH` characters). Saved offsets are only good for the text
    * they were taken from: a note changed while no panel showed it would
-   * fold other lines. Absent in view state saved before it was recorded.
+   * fold other lines.
    */
-  edges?: string[];
+  edges: string[];
 }
 
 export const savedFold = new Schema<SavedFold>(
@@ -23,14 +23,14 @@ export const savedFold = new Schema<SavedFold>(
     const range = Schema.object({
       from: Schema.number(),
       to: Schema.number(),
-      edges: Schema.array(Schema.string().max(EDGE_LENGTH)).optional(),
+      edges: Schema.array(Schema.string().max(EDGE_LENGTH)),
     }).parse(value);
     if (
       !Number.isSafeInteger(range.from) ||
       !Number.isSafeInteger(range.to) ||
       range.from < 0 ||
       range.from >= range.to ||
-      (range.edges && range.edges.length !== 2)
+      range.edges.length !== 2
     ) {
       throw new Error("Invalid fold range");
     }

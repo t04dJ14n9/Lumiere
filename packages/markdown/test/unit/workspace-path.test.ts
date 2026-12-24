@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { metadata } from "../../src/markdown/metadata";
+import { encodeLinkPath } from "@workshop/agents/link-destination";
 import {
-  encodeLinkPath,
   joinContained,
   relativeFilePath,
   walksSymbolicLink,

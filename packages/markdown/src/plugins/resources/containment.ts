@@ -1,11 +1,11 @@
 import type { HostWorkspace } from "../../shared/host";
 
-/** How a resource is checked beyond its path: what the host offers. */
+/** How a resource is checked beyond its path. */
 export interface ResourceChecks {
   /** Whether a path component is a symbolic link, where links are refused. */
-  readonly inspect?: (uri: string) => Promise<{ symbolicLink: boolean }>;
-  /** Symbolic links resolved on a local disk; absent where there is none. */
-  readonly realContains?: HostWorkspace["realContains"];
+  readonly inspect: (uri: string) => Promise<{ symbolicLink: boolean }>;
+  /** Symbolic links resolved on a local disk. */
+  readonly realContains: HostWorkspace["realContains"];
 }
 
 export function contains(root: string, uri: string): boolean {
@@ -25,19 +25,19 @@ export function contains(root: string, uri: string): boolean {
 
 /**
  * Check a resource against its vault: by path, then through symbolic links,
- * resolved on a local disk or, where files have no real path, refused
- * component by component.
+ * resolved for a file on disk or, where a URI has no real path (a virtual
+ * workspace), refused component by component.
  */
 export async function containedResource(
   root: string,
   uri: string,
   symbolicLink: boolean,
-  checks: ResourceChecks = {},
+  checks: ResourceChecks,
 ): Promise<void> {
   if (!contains(root, uri)) {
     throw new Error("Resource escapes the vault");
   }
-  if (new URL(uri).protocol === "file:" && checks.realContains) {
+  if (new URL(uri).protocol === "file:") {
     if (!(await checks.realContains(root, uri))) {
       throw new Error("Resource symlink escapes the vault");
     }
@@ -46,9 +46,7 @@ export async function containedResource(
   if (symbolicLink) {
     throw new Error("Virtual symbolic links are not supported");
   }
-  if (checks.inspect) {
-    await refuseLinkedAncestors(root, uri, checks.inspect);
-  }
+  await refuseLinkedAncestors(root, uri, checks.inspect);
 }
 
 async function refuseLinkedAncestors(

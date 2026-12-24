@@ -12,6 +12,7 @@ import { readSettings } from "../../../src/host/settings";
 import type { SettingsReader } from "../../../src/host/settings";
 import { createRenderer } from "../../../src/markdown/html";
 import { contributions } from "../../../scripts/contributions";
+import { sectionProperties } from "../../../scripts/setting-sections";
 
 /** The CSS custom properties the settings' editor theme declares. */
 function fontDeclarations(extensions: Extension): Record<string, string> {
@@ -148,7 +149,7 @@ test("caret settings come from native Markdown configuration and survive setting
   assert.equal(updated.facet(editorSettings).cursorWidth, 4);
   assert.equal(updated.facet(editorSettings).cursorBlinking, "expand");
   const generated = await contributions();
-  for (const key of Object.keys(generated.configuration.properties)) {
+  for (const key of Object.keys(sectionProperties(generated.configuration))) {
     assert.ok(!key.startsWith("vscodian.markdown.editor.cursor"), key);
   }
 });
@@ -171,7 +172,7 @@ test("autosave is our setting; files.autoSave is VS Code's, read for Markdown an
     "off",
   );
   const generated = await contributions();
-  const properties = Object.keys(generated.configuration.properties);
+  const properties = Object.keys(sectionProperties(generated.configuration));
   assert.ok(properties.includes("vscodian.markdown.editor.autosave"));
   assert.ok(!properties.some((key) => key.endsWith("filesAutoSave")));
 });
@@ -212,7 +213,7 @@ test("strict line breaks are per-render and do not leak to later requests", () =
 });
 test("required settings, title actions, native context menus and unbound verify commands are generated", async () => {
   const generated = await contributions();
-  const properties = generated.configuration.properties as Record<
+  const properties = sectionProperties(generated.configuration) as Record<
     string,
     { default: unknown; scope: string }
   >;
@@ -367,7 +368,7 @@ test("manual and parity inventories include every generated command, submenu and
   for (const id of [
     ...generated.commands.map((command) => command.command),
     ...generated.submenus.map((submenu) => submenu.id),
-    ...Object.keys(generated.configuration.properties),
+    ...Object.keys(sectionProperties(generated.configuration)),
   ]) {
     assert.ok(manual.includes(id), `manual: ${id}`);
     assert.ok(parity.includes(id), `parity: ${id}`);
@@ -395,7 +396,7 @@ test("line numbers follow the native editor.lineNumbers setting, which is not co
   }
   const generated = await contributions();
   assert.ok(
-    !Object.keys(generated.configuration.properties).some((key) =>
+    !Object.keys(sectionProperties(generated.configuration)).some((key) =>
       key.startsWith("vscodian.markdown.lineNumbers."),
     ),
   );
@@ -403,7 +404,7 @@ test("line numbers follow the native editor.lineNumbers setting, which is not co
 
 test("agent commands copy a reference or open a reference the user already copied", async () => {
   const generated = await contributions();
-  const settings = Object.keys(generated.configuration.properties);
+  const settings = Object.keys(sectionProperties(generated.configuration));
   assert.ok(settings.includes("vscodian.markdown.plugins.agentBridge.enabled"));
   assert.equal(
     settings.some((key) => key.includes("copyForAgent")),
@@ -500,8 +501,9 @@ test("note text follows the native editor font settings for Markdown files (not 
   const fallback = readSettings(wrongSize, native).editor!;
   assert.equal(fallback.fontSize, 16);
   assert.equal(fallback.fontLigatures, false);
-  const generated: Record<string, unknown> = (await contributions())
-    .configuration.properties;
+  const generated: Record<string, unknown> = sectionProperties(
+    (await contributions()).configuration,
+  );
   // Only the size and line height are contributed; the other font fields are native settings.
   assert.deepEqual(
     Object.keys(generated).filter((key) =>
@@ -516,6 +518,7 @@ test("note text follows the native editor font settings for Markdown files (not 
     {
       ...(generated["vscodian.markdown.editor.fontSize"] as object),
       description: undefined,
+      order: undefined,
     },
     {
       type: "number",
@@ -524,12 +527,14 @@ test("note text follows the native editor font settings for Markdown files (not 
       default: 16,
       scope: "resource",
       description: undefined,
+      order: undefined,
     },
   );
   assert.deepEqual(
     {
       ...(generated["vscodian.markdown.editor.lineHeight"] as object),
       description: undefined,
+      order: undefined,
     },
     {
       type: "number",
@@ -538,6 +543,7 @@ test("note text follows the native editor font settings for Markdown files (not 
       default: 1.5,
       scope: "resource",
       description: undefined,
+      order: undefined,
     },
   );
 });

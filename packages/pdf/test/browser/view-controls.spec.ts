@@ -6,17 +6,14 @@ import {
   pageIndexes,
   send,
   spreadGeometry,
-  viewMenu,
 } from "./view-controls-support";
 import { parseViewSettings } from "../../src/shared/view-settings";
 
-test("slim: View chooses fit modes, actual size and custom percentages", async ({
+test("fit modes, actual size and custom percentages apply", async ({
   page,
 }) => {
-  await openView(page, { defaultZoom: "fitPage" }, "slim");
-  await viewMenu(page);
-  const mode = page.getByRole("combobox", { name: "Zoom mode", exact: true });
-  await mode.selectOption("actualSize");
+  await openView(page, { defaultZoom: "fitPage" });
+  await act(page, { action: "actualSize" });
   await expect
     .poll(() => lastView(page))
     .toMatchObject({ zoomPercent: 100, fit: null });
@@ -28,28 +25,20 @@ test("slim: View chooses fit modes, actual size and custom percentages", async (
         .evaluate((element) => element.getBoundingClientRect().width),
     )
     .toBe(300);
-  await page
-    .getByRole("textbox", { name: "Custom zoom", exact: true })
-    .fill("140");
-  await page
-    .getByRole("textbox", { name: "Custom zoom", exact: true })
-    .press("Enter");
+  await act(page, { action: "setZoom", percent: 140 });
   await expect
     .poll(() => lastView(page))
     .toMatchObject({ zoomPercent: 140, fit: null });
-  await mode.selectOption("fitWidth");
+  await act(page, { action: "fitWidth" });
   await expect.poll(() => lastView(page)).toMatchObject({ fit: "width" });
-  await mode.selectOption("fitPage");
+  await act(page, { action: "fitPage" });
   await expect.poll(() => lastView(page)).toMatchObject({ fit: "page" });
 });
 
-test("chrome receives the same view actions without a webview toolbar", async ({
+test("actions change the zoom, the scroll mode and the direction", async ({
   page,
 }) => {
-  await openView(page, {}, "chrome");
-  await expect(page.getByRole("toolbar", { name: "PDF toolbar" })).toHaveCount(
-    0,
-  );
+  await openView(page);
   await act(page, { action: "actualSize" });
   await act(page, { action: "setScrollMode", scrollMode: "paged" });
   await act(page, {
@@ -71,18 +60,13 @@ for (const scrollDirection of ["vertical", "horizontal"] as const) {
     page,
   }) => {
     await openView(page, { defaultZoom: "fitPage", scrollDirection });
-    await viewMenu(page);
-    await page
-      .getByRole("combobox", { name: "Page layout", exact: true })
-      .selectOption("spread");
+    await act(page, { action: "setPageLayout", pageLayout: "spread" });
     const second = page.locator('.page[data-page-index="1"]');
     await expect(second).toBeVisible();
     await expect
       .poll(() => spreadGeometry(page, [0, 1]))
       .toMatchObject({ paired: true, fitsWidth: true, fitsHeight: true });
-    await page
-      .getByRole("combobox", { name: "Scroll mode", exact: true })
-      .selectOption("paged");
+    await act(page, { action: "setScrollMode", scrollMode: "paged" });
     await expect.poll(() => pageIndexes(page)).toEqual([0, 1]);
     await act(page, { action: "nextPage" });
     await expect.poll(() => pageIndexes(page)).toEqual([2, 3]);
@@ -104,9 +88,7 @@ for (const scrollDirection of ["vertical", "horizontal"] as const) {
       .toMatchObject({ paired: true, fitsWidth: true, fitsHeight: true });
     await act(page, { action: "previousPage" });
     await expect.poll(() => pageIndexes(page)).toEqual([0, 1]);
-    await page
-      .getByRole("combobox", { name: "Page layout", exact: true })
-      .selectOption("spreadCover");
+    await act(page, { action: "setPageLayout", pageLayout: "spreadCover" });
     await expect.poll(() => pageIndexes(page)).toEqual([0]);
     await act(page, { action: "nextPage" });
     await expect.poll(() => pageIndexes(page)).toEqual([1, 2]);
@@ -119,9 +101,9 @@ for (const scrollDirection of ["vertical", "horizontal"] as const) {
     await act(page, { action: "setPageLayout", pageLayout: "spread" });
     await act(page, { action: "goToPage", page: 11 });
     await expect.poll(() => pageIndexes(page)).toEqual([10, 11]);
-    await expect(
-      page.getByRole("button", { name: "Next page", exact: true }),
-    ).toBeDisabled();
+    await expect
+      .poll(() => lastView(page))
+      .toMatchObject({ canGoForward: false });
     await act(page, { action: "setPageLayout", pageLayout: "spreadCover" });
     await expect.poll(() => pageIndexes(page)).toEqual([9, 10]);
     await act(page, { action: "nextPage" });
@@ -165,10 +147,10 @@ test("horizontal strategy arranges native layout items across the viewport", asy
   page,
 }) => {
   await openView(page, { defaultZoom: "actual" });
-  await viewMenu(page);
-  await page
-    .getByRole("combobox", { name: "Scroll direction", exact: true })
-    .selectOption("horizontal");
+  await act(page, {
+    action: "setScrollDirection",
+    scrollDirection: "horizontal",
+  });
   await expect
     .poll(async () => {
       const a = await page.locator('.page[data-page-index="0"]').boundingBox();
@@ -194,7 +176,6 @@ test("saved view choices override defaults on reopen and survive a file rebuild"
       scrollMode: "paged",
       scrollDirection: "horizontal",
     },
-    "slim",
     "&persist=1",
   );
   await expect.poll(() => pageIndexes(page)).toEqual([0]);
@@ -206,7 +187,7 @@ test("saved view choices override defaults on reopen and survive a file rebuild"
     .toMatchObject({ page: 6, zoomPercent: 125 });
   // The harness stands in for extension storage across disposal/reopen.
   await page.goto(
-    "/?toolbar=slim&persist=1&view=" +
+    "/?persist=1&view=" +
       encodeURIComponent(JSON.stringify({ defaultZoom: "fitWidth" })),
   );
   await expect
@@ -274,7 +255,6 @@ for (const fixture of SPREADS) {
       await openView(
         page,
         { defaultZoom: "fitPage", pageLayout, scrollMode: "paged" },
-        "slim",
         `&pdf=${fixture.pdf}`,
       );
       const last = expected.at(-1)!.at(-1)! + 1;

@@ -252,6 +252,7 @@ function captureMirrorOpenRange(
     at,
     to: end > at ? end : undefined,
     topLine: nativeViewportTopLine(editor.visibleRanges),
+    isCarried: true,
   });
 }
 

@@ -1,6 +1,7 @@
 import { EditorSelection } from "@codemirror/state";
 import type { ChangeSpec, EditorState, Transaction } from "@codemirror/state";
 import { continuationPrefix } from "../../markdown/list-markup";
+import { inLiteralBlock } from "../../markdown/literal-blocks";
 import { exitAtxHeadingMidOpener } from "./atx-mid-enter";
 
 interface Target {
@@ -21,8 +22,8 @@ const prefixedAtx =
  * (BH-084 / setext BH-059 parity) instead of splitting the title into an empty
  * `# ` line plus a continued quote/list (`> # |Title` → `> # \n> |Title`).
  *
- * Empty ATX (`# |`, `> # |`, `- # |`) unwraps the marker (ATX Backspace
- * parity) so Enter does not leave a blank heading.
+ * Empty ATX (`# |`, `> # |`, `- # |`) unwraps the marker so Enter does not
+ * leave a blank heading.
  *
  * Shift+Enter lines up with list text via continuation indent; Enter keeps
  * quote + list/task markers on the new line (smart-list continue).
@@ -42,6 +43,9 @@ export function exitAtxHeading(target: Target, soft: boolean): boolean {
   const keep = (match[1] ?? "") + (match[2] ?? "");
   const atx = match[3] ?? "";
   const contentStart = line.from + keep.length + atx.length;
+  if (inLiteralBlock(state, line.from + keep.length + atx.indexOf("#"))) {
+    return false;
+  }
   if (caret < contentStart) {
     return exitAtxHeadingMidOpener(target, soft);
   }

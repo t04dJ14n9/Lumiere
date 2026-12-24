@@ -1,3 +1,4 @@
+import { renamedTag } from "../../markdown/tags/rename";
 import { tagTree, type TagNode } from "../../markdown/tags/tree";
 import type { TreeNode, TreeSource } from "../../shared/host";
 import { isMarkdownPath } from "../../shared/vault-path";
@@ -8,6 +9,8 @@ import { versionStamp } from "../../shared/version-stamp";
 export const VIEW_ID = contributionId("tags");
 export const SEARCH_COMMAND = contributionId("tags.search");
 export const FIND_COMMAND = contributionId("tags.find");
+export const RENAME_COMMAND = contributionId("tags.rename");
+export const MOVE_COMMAND = contributionId("tags.moveTo");
 export const SORT_SETTING = "tags.viewSort";
 export const NESTED_SETTING = "tags.viewNested";
 export const NESTED_CONTEXT = `${VIEW_ID}.nested`;
@@ -87,6 +90,9 @@ export class TagsTree implements TreeSource {
   private root?: string;
   private tree: TagNode[] = [];
   private readonly byId = new Map<string, TagNode>();
+  private nested = true;
+  /** The keys of the rows the reader closed. */
+  private readonly collapsed = new Set<string>();
   /** What the tree was built from: the same again builds the same tree. */
   private built:
     { index: VaultIndex; stamp: string; options: TagsViewOptions } | undefined;
@@ -118,6 +124,7 @@ export class TagsTree implements TreeSource {
     } else {
       delete this.root;
     }
+    this.nested = options.nested;
     this.tree = index
       ? tagTree(
           taggedNotesOf(index),
@@ -132,6 +139,77 @@ export class TagsTree implements TreeSource {
 
   get isEmpty(): boolean {
     return this.tree.length === 0;
+  }
+
+  setExpanded(node: TreeNode, isExpanded: boolean): void {
+    const key = this.byId.get(node.id)?.key;
+    if (key === undefined) {
+      return;
+    }
+    if (isExpanded) {
+      this.collapsed.delete(key);
+    } else {
+      this.collapsed.add(key);
+    }
+  }
+
+  /**
+   * Before `from` becomes `to`: rows closed under the old names are closed
+   * under the new ones too. A tag that is there already keeps its own state.
+   */
+  keepCollapsed(from: string, to: string): void {
+    for (const key of [...this.collapsed]) {
+      const next = renamedTag(key, from, to)?.toLowerCase();
+      if (next !== undefined && !this.find(next)) {
+        this.collapsed.add(next);
+      }
+    }
+  }
+
+  /** The row of a tag, in the vault with `root`. */
+  find(tag: string, root = this.root): TreeNode | undefined {
+    const key = tag.toLowerCase();
+    const search = (nodes: readonly TagNode[]): TagNode | undefined => {
+      for (const node of nodes) {
+        const found = node.key === key ? node : search(node.children);
+        if (found) {
+          return found;
+        }
+      }
+      return undefined;
+    };
+    const found = root === this.root ? search(this.tree) : undefined;
+    return found && this.node(found);
+  }
+
+  /** VS Code asks for it to reveal a row below the top. */
+  parent(node: TreeNode): TreeNode | undefined {
+    const key = this.byId.get(node.id)?.key;
+    return this.nested && key?.includes("/")
+      ? this.find(key.slice(0, key.lastIndexOf("/")))
+      : undefined;
+  }
+
+  /** A tag row was dragged under another tag, or to the top level (""). */
+  onDrop?: (root: string, from: string, parent: string) => Promise<void>;
+
+  async drop(dragged: TreeNode, target: TreeNode | undefined): Promise<void> {
+    const row = this.row(dragged);
+    const onto = target && this.row(target);
+    // A row that has gone since the drag began names nothing.
+    if (row && (!target || onto)) {
+      await this.onDrop?.(row.root, row.tag, onto?.tag ?? "");
+    }
+  }
+
+  /** The tag on a row, its vault, and whether rows are nested. */
+  row(
+    node: TreeNode,
+  ): { root: string; tag: string; nested: boolean } | undefined {
+    const tag = this.byId.get(node.id)?.tag;
+    return tag === undefined || this.root === undefined
+      ? undefined
+      : { root: this.root, tag, nested: this.nested };
   }
 
   roots(): TreeNode[] {
@@ -153,7 +231,9 @@ export class TagsTree implements TreeSource {
       description: String(tag.count),
       tooltip: `#${tag.tag}`,
       icon: "tag",
-      ...(tag.children.length > 0 && { expanded: false }),
+      ...(tag.children.length > 0 && {
+        expanded: !this.collapsed.has(tag.key),
+      }),
       command: { id: SEARCH_COMMAND, args: [this.root, tag.tag] },
     };
   }

@@ -9,16 +9,13 @@ interface Options {
   folders?: string[];
   vaultRoot?: string | undefined;
   /** Where each root's links lead: `realContains` answers by URI. */
-  realContains?: ((root: string, uri: string) => Promise<boolean>) | undefined;
-  /** URIs that are symbolic links, for a host without `realContains`. */
-  links?: string[];
+  realContains?: (root: string, uri: string) => Promise<boolean>;
 }
 
 function reader({
   folders = ["file:///work"],
   vaultRoot,
-  realContains,
-  links = [],
+  realContains = async () => true,
 }: Options = {}) {
   const read: string[] = [];
   const ctx = {
@@ -28,8 +25,7 @@ function reader({
         read.push(uri);
         return BYTES;
       },
-      ...(realContains ? { realContains } : {}),
-      files: { isSymbolicLink: async (uri: string) => links.includes(uri) },
+      realContains,
     },
     vaults: {
       locate: async () =>
@@ -84,7 +80,7 @@ test("the note's vault counts as inside, though it is no workspace folder", asyn
   assert.equal(await load("file:///Vaults/Other/a.png"), undefined);
 });
 
-test("a symbolic link that leads out is not followed, where the host resolves links", async () => {
+test("a symbolic link that leads out is not followed", async () => {
   const { load, read } = reader({
     realContains: async (_root, uri) => !uri.includes("/escape/"),
   });
@@ -101,11 +97,4 @@ test("a file that is not there is not read", async () => {
   });
   assert.equal(await load("file:///work/missing.png"), undefined);
   assert.deepEqual(read, []);
-});
-
-test("where links cannot be resolved, a link on the path refuses the file", async () => {
-  const { load, read } = reader({ links: ["file:///work/shared"] });
-  assert.equal(await load("file:///work/img/a.png"), BYTES);
-  assert.equal(await load("file:///work/shared/a.png"), undefined);
-  assert.deepEqual(read, ["file:///work/img/a.png"]);
 });

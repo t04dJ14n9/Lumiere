@@ -11,9 +11,9 @@ import { blockRenderers } from "./registry";
  * Raw Markdown that a feature still to load will replace with a widget (a
  * callout's `> [!note]`, a table's pipes, `$$`, a fence of Mermaid) is not
  * shown: the block's place is held with an empty shell of its estimated
- * height (the one below-fold blocks use), and the widget takes it when the
- * feature registers. Without this the note shows source for a moment and
- * every block below jumps when the widgets arrive.
+ * height, and the widget takes it when the feature registers. Without this
+ * the note shows source for a moment and every block below jumps when the
+ * widgets arrive.
  */
 
 /** The shells, in a compartment so that they can be taken away as one. */

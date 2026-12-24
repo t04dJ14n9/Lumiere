@@ -130,6 +130,23 @@ test("inline math CSS keeps the CM line from growing past Obsidian", () => {
   );
 });
 
+test("a display formula wider than the pane scrolls at the text's size", () => {
+  const formula = cssRule(
+    new URL("./math.css", import.meta.url),
+    ".math-display mjx-container svg",
+  );
+  assert.match(formula, /max-width:\s*none;/);
+});
+
+test("a wide display formula starts at its beginning in a right-to-left note", () => {
+  // A right-to-left scrollport opens at the end of its left-to-right formula.
+  const scrollport = cssRule(
+    new URL("./math.css", import.meta.url),
+    ".math-display",
+  );
+  assert.match(scrollport, /direction:\s*ltr;/);
+});
+
 import { liteAdaptor } from "@mathjax/src/cjs/adaptors/liteAdaptor.js";
 import { RegisterHTMLHandler } from "@mathjax/src/cjs/handlers/html.js";
 import {

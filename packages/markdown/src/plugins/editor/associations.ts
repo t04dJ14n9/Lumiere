@@ -8,7 +8,6 @@ import { contributionId } from "../../shared/setting-schema";
 import { t } from "@workshop/l10n";
 
 const { viewType, filenamePatterns: markdownPatterns } = MARKDOWN_EDITOR;
-const NATIVE_TEXT_EDITOR = "default";
 
 /**
  * Open Markdown in VSCodian directly, so VS Code hands a note to VSCodian without
@@ -46,36 +45,6 @@ function opensMarkdownHere(
   );
 }
 
-/** VSCodian's earlier route (#458): Markdown through the text editor, then reclaimed. */
-function opensThroughText(
-  existing: unknown,
-  storage: HostServices["storage"],
-): boolean {
-  if (
-    !storage.get(MARKDOWN_WORKSPACE_EDITOR_KEY, false) ||
-    !existing ||
-    typeof existing !== "object" ||
-    Array.isArray(existing)
-  ) {
-    return false;
-  }
-  const associations = existing as Record<string, unknown>;
-  // A workspace often records only `*.md`. Either pattern is that route.
-  return markdownPatterns.some(
-    (pattern) => associations[pattern] === NATIVE_TEXT_EDITOR,
-  );
-}
-
-async function migrateTextRoute(
-  host: Pick<HostServices, "settings" | "storage">,
-): Promise<void> {
-  const existing = host.settings.editorAssociations.read();
-  if (!opensThroughText(existing, host.storage)) {
-    return;
-  }
-  await host.settings.editorAssociations.write(withMarkdownVSCodian(existing));
-}
-
 /**
  * DESIGN §25.2: VSCodian is Markdown's default editor; this records it for one
  * workspace, so notes open in it there even when the user settings keep VS
@@ -110,7 +79,6 @@ export async function useForMarkdownInWorkspace(
 }
 
 export function registerMarkdownAssociation(ctx: Context): void {
-  ctx.track(migrateTextRoute(ctx));
   ctx.effect(() =>
     ctx.hostCommands.register(contributionId("useForMarkdownInWorkspace"), () =>
       useForMarkdownInWorkspace(ctx),

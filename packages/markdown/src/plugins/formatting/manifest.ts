@@ -2,7 +2,8 @@ import { defineManifest } from "../../shared/manifest";
 export default defineManifest({
   id: "formatting",
   title: "Formatting",
-  description: "Markdown editing commands.",
+  description:
+    "Format text with commands, keys and the right-click menu: bold, highlight, headings, lists, links and moving lines.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["webview"],
@@ -24,6 +25,19 @@ export default defineManifest({
         when: "webviewSection == 'markdownContent'",
         group: `formatting@${index + 1}`,
       })),
+      // Math is formatting@6 (the math plugin's).
+      ...(
+        [
+          ["toggleComment", "formatting@7"],
+          ["clearFormatting", "formattingClear@1"],
+        ] as const
+      ).map(([command, group]) => ({
+        command,
+        location: "webview/context" as const,
+        submenu: "format" as const,
+        when: "webviewSection == 'markdownContent'",
+        group,
+      })),
       ...(["Red", "Orange", "Yellow", "Green", "Blue", "Purple"] as const).map(
         (colour, index) => ({
           command: `toggleHighlight${colour}`,
@@ -34,8 +48,8 @@ export default defineManifest({
         }),
       ),
       // Obsidian 1.15's Insert submenu: Footnote, Table, Callout and
-      // Horizontal Rule, then Code Block and Math Block. Insert Link stays
-      // first. Each plugin adds its own item; the groups set the order.
+      // Horizontal Rule, then Code Block and Math Block, after the two link
+      // items. Each plugin adds its own item; the groups set the order.
       ...(
         [
           ["insertLink", "insert@1"],
@@ -106,6 +120,7 @@ export default defineManifest({
       {
         id: "toggleComment",
         title: "Toggle Comment",
+        shortTitle: "Comment",
         editorCommand: "editor:toggle-comments",
         // Obsidian 1.15.0's default; VS Code's Ctrl+/ comments only in its
         // own text editor.
@@ -115,7 +130,7 @@ export default defineManifest({
       {
         id: "insertLink",
         title: "Insert Link",
-        shortTitle: "Link",
+        shortTitle: "External Link",
         editorCommand: "editor:insert-link",
       },
       {
@@ -138,6 +153,7 @@ export default defineManifest({
       {
         id: "clearFormatting",
         title: "Clear Formatting",
+        shortTitle: "Clear Formatting",
         editorCommand: "editor:clear-formatting",
       },
       {

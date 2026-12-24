@@ -1,29 +1,19 @@
 import { Schema } from "@workshop/core";
 import { defineProtocol } from "../../shared/rpc/protocol";
+import { HARD_MAX_EDGES, HARD_MAX_NODES } from "./admission";
 
-const node = Schema.object({
-  id: Schema.string().max(1024),
-  title: Schema.string().max(500),
-  path: Schema.string().max(1024),
-  description: Schema.string().max(4000).optional(),
-  type: Schema.string().max(200).optional(),
-  folder: Schema.string().max(1024),
-  tags: Schema.array(Schema.string().max(200)).max(50),
-  indexing: Schema.boolean(),
-  degree: Schema.number(),
-  orphan: Schema.boolean(),
-  unresolved: Schema.number(),
-  color: Schema.string().max(16),
-  colorKey: Schema.string().max(200),
-  /** The note a local drawing is centred on. */
-  focus: Schema.boolean().optional(),
-});
+/** Two for each rename: the last thousand are remembered. */
+export const MAX_RENAMED = 2000;
 
-const edge = Schema.object({
-  id: Schema.string().max(2100),
-  source: Schema.string().max(1024),
-  target: Schema.string().max(1024),
-  count: Schema.number(),
+const count = Schema.number();
+
+/** `Columns` (columns.ts): an object per dot costs too much at 10,000. */
+const nodes = Schema.object({
+  ids: Schema.array(Schema.string().max(1040)).max(HARD_MAX_NODES),
+  colors: Schema.array(Schema.string().max(16)).max(HARD_MAX_NODES),
+  indexing: Schema.array(count).max(HARD_MAX_NODES),
+  selfLinked: Schema.array(count).max(HARD_MAX_NODES),
+  focus: count.optional(),
 });
 
 const filters = Schema.object({
@@ -31,6 +21,7 @@ const filters = Schema.object({
   tags: Schema.array(Schema.string().max(200)).max(50),
   folders: Schema.array(Schema.string().max(500)).max(50),
   text: Schema.string().max(200),
+  existingOnly: Schema.boolean(),
   showOrphans: Schema.boolean(),
 });
 
@@ -44,12 +35,9 @@ export const snapshot = Schema.object({
   depth: Schema.number(),
   colorBy: Schema.union(["type", "folder", "tag"]),
   focusExcluded: Schema.boolean(),
-  accepted: Schema.boolean(),
-  nodeCount: Schema.number(),
-  edgeCount: Schema.number(),
   reason: Schema.string().max(500).optional(),
-  nodes: Schema.array(node).max(2000),
-  edges: Schema.array(edge).max(20000),
+  nodes,
+  edges: Schema.array(count).max(3 * HARD_MAX_EDGES),
   legend: Schema.array(
     Schema.object({
       key: Schema.string().max(200),
@@ -57,6 +45,13 @@ export const snapshot = Schema.object({
       count: Schema.number(),
     }),
   ).max(40),
+  /** Notes renamed while this panel was open: old path, new path, in turn. */
+  renamed: Schema.array(Schema.string().max(1024)).max(MAX_RENAMED).optional(),
+  /**
+   * The number of the last of those renames, so a page applies each one once
+   * though every drawing repeats them.
+   */
+  renamedThrough: Schema.number().optional(),
   facets: Schema.object({
     types: Schema.array(Schema.string().max(200)).max(50),
     tags: Schema.array(Schema.string().max(200)).max(50),
@@ -69,8 +64,6 @@ const viewState = Schema.object({
   depth: Schema.number(),
   colorBy: Schema.union(["type", "folder", "tag"]),
   filters,
-  focusId: Schema.string().max(1024).optional(),
-  relayout: Schema.boolean(),
   /** True when the webview is restoring a view the user already chose. */
   saved: Schema.boolean(),
 });
@@ -82,8 +75,9 @@ export const protocol = defineProtocol("graph", {
         scopeId: Schema.string().max(2048),
         nodeId: Schema.string().max(1024),
         generation: Schema.number(),
+        newTab: Schema.boolean().optional(),
       }),
-      result: Schema.object({ opened: Schema.boolean() }),
+      result: Schema.object({}),
     },
     view: {
       params: viewState,

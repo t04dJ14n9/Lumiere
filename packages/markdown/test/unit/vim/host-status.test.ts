@@ -26,24 +26,19 @@ function panel(id: string, active: () => boolean) {
   };
 }
 
-async function start(statusBar: boolean) {
+async function start() {
   const shown: (string | undefined)[] = [];
-  let created = 0;
   let current = "one";
   const one = panel("one", () => current === "one");
   const two = panel("two", () => current === "two");
   const host = fakeHost({
     views: {
-      statusBar,
-      status: () => {
-        created += 1;
-        return {
-          show: (text: string) => shown.push(text),
-          hide: () => shown.push(undefined),
-          dispose: () => {},
-        };
-      },
-    } as never,
+      status: () => ({
+        show: (text: string) => shown.push(text),
+        hide: () => shown.push(undefined),
+        dispose: () => {},
+      }),
+    },
   });
   const root = createRoot();
   provideHostServices(root, host);
@@ -58,11 +53,11 @@ async function start(statusBar: boolean) {
     current = id;
     root.emit("editor/activeChanged", active());
   };
-  return { root, shown, one, two, activate, created: () => created };
+  return { root, shown, one, two, activate };
 }
 
 test("the window status bar shows the active editor's Vim mode", async (t) => {
-  const f = await start(true);
+  const f = await start();
   t.after(() => f.root.dispose());
   f.one.send("-- NORMAL --");
   f.two.send("-- INSERT --");
@@ -73,12 +68,4 @@ test("the window status bar shows the active editor's Vim mode", async (t) => {
     "-- NORMAL --  d",
     "-- INSERT --",
   ]);
-});
-
-test("a host without a status bar adds no entry", async (t) => {
-  const f = await start(false);
-  t.after(() => f.root.dispose());
-  f.one.send("-- NORMAL --");
-  assert.equal(f.created(), 0);
-  assert.deepEqual(f.shown, []);
 });

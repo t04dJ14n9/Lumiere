@@ -6,7 +6,6 @@ import {
   type Extension,
 } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
-import { search } from "@codemirror/search";
 import { withFindBar } from "../support/find-bar";
 import { documentTree } from "../../../src/plugins/livePreview/document-tree";
 import { inlineDecorations } from "../../../src/plugins/livePreview/inline";
@@ -14,7 +13,7 @@ import { blockIndex } from "../../../src/plugins/livePreview/blocks";
 import {
   editorFocus,
   setEditorFocus,
-} from "../../../src/plugins/livePreview/editor-focus";
+} from "../../../src/webview/ui/editor-focus";
 import { blockDecorations } from "../../../src/plugins/livePreview/viewport-decorations";
 import {
   blockRenderers,
@@ -73,8 +72,10 @@ for (const at of [0, 1, 2, 3, 4, 5, 6, 9]) {
 }
 
 for (const [name, at, raw] of [
-  ["first line body", 14, true],
-  ["first line end", 19, true],
+  ["marker start", 0, true],
+  ["just after the colon", 5, true],
+  ["first line body", 14, false],
+  ["first line end", 19, false],
   ["continuation", 25, false],
   ["outside", 40, false],
 ] as const) {
@@ -137,7 +138,7 @@ test("Obsidian math and embeds use the shared inline reveal rules", async () => 
   }
 });
 
-test("an image's source shows for a selection, with or without focus, and for the find bar's match", async () => {
+test("an image's source shows only while the note has the focus, under a find match too", async () => {
   const f = fixture();
   try {
     f.root.plugin(embedsWebview);
@@ -158,17 +159,16 @@ test("an image's source shows for a selection, with or without focus, and for th
       const state = stateFor(doc, match, [
         renderers,
         editorFocus,
-        search(),
         blockIndex,
         blocks,
       ]);
       assert.equal(shown(focused(state, true)), true, doc);
-      // As a link's: its inspector takes the focus without hiding it.
-      assert.equal(shown(focused(state, false)), true, doc);
-      // The find field has the focus while the find bar's match shows it.
+      assert.equal(shown(focused(state, false)), false, doc);
+      // Images stay drawn under the find bar's match while its field has the
+      // focus, as in Obsidian.
       assert.equal(
-        shown(withFindBar(focused(state, false), { search: "image" })),
-        true,
+        shown(withFindBar(focused(state, false), "image")),
+        false,
         doc,
       );
     }
@@ -239,7 +239,6 @@ test("display math, as in Obsidian 1.15.0: focused, the whole source with the fo
     const closing = doc.lastIndexOf("$$") + 2;
     let state = stateFor(doc, EditorSelection.single(0), [
       editorFocus,
-      search(),
       blockIndex,
       blocks,
       f.view.state.facet(blockRenderers).map((r) => blockRenderers.of(r)),
@@ -273,7 +272,7 @@ test("display math, as in Obsidian 1.15.0: focused, the whole source with the fo
     // The find bar's match in it reveals it while the find field has focus.
     state = withFindBar(
       state.update({ selection: EditorSelection.single(11, 12) }).state,
-      { search: "x" },
+      "x",
     );
     assert.equal(visibleSource(state, state.field(blocks)), doc);
   } finally {

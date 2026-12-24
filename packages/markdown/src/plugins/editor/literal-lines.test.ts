@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { indentUnit } from "@codemirror/language";
 import { markdownLanguageSupport } from "../../markdown/dialect";
-import { indentTab, outdentBackspace, outdentTab } from "./indentation";
+import { indentTab, outdentTab } from "./indentation";
 
 type Command = typeof indentTab;
 
@@ -52,17 +52,6 @@ test("Tab and Shift+Tab treat a `- ` code line as code, not a list item", () => 
   assert.equal(apply(fence("- item|"), indentTab), fence("    - item|"));
 });
 
-test("Backspace at the text start of a code line is an ordinary Backspace", () => {
-  assert.equal(
-    apply(fence("> |quoted"), outdentBackspace),
-    `unhandled: ${fence("> |quoted")}`,
-  );
-  assert.equal(
-    apply(fence("- |item"), outdentBackspace),
-    `unhandled: ${fence("- |item")}`,
-  );
-});
-
 test("a fence's own lines keep their no-op, so the fence is not broken", () => {
   assert.equal(apply("```python|\nx\n```", indentTab), "```python|\nx\n```");
   assert.equal(apply("```\nx\n```|", indentTab), "```\nx\n```|");
@@ -88,4 +77,9 @@ test("indented code and frontmatter lines are literal; Markdown outside them is 
   // Outside code the Markdown rules still hold.
   assert.equal(apply("# heading|", indentTab), "# heading|");
   assert.equal(apply("text\n\n---|", indentTab), "text\n\n---|");
+});
+
+test("Shift+Tab on code in a nested quote outdents it, and keeps the quotes", () => {
+  const quoted = (body: string) => `> > \`\`\`\n> > ${body}\n> > \`\`\``;
+  assert.equal(apply(quoted("\tx|"), outdentTab), quoted("x|"));
 });

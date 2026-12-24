@@ -1,6 +1,7 @@
 import { observeReader } from "./navigation";
 import { prepareRenderedActions } from "../../webview/ui/rendered-interaction";
 import { afterLayout } from "./layout";
+import { findPlace } from "../../shared/note-find";
 import { getSyncedVersion } from "@codemirror/collab";
 import { EditorView } from "@codemirror/view";
 import type { Context, Infer } from "@workshop/core";
@@ -164,6 +165,7 @@ class JumpRecorder {
     this.presentation.restoreViewState(
       view,
       savedAnchor(this.editor, target.anchor),
+      { isJump: true },
     );
     const appliedGeneration = this.generation;
     const applied =
@@ -192,8 +194,6 @@ function savedAnchor(editor: EditorService, anchor: JumpAnchor) {
     scrollLeft: anchor.scroll.left,
     scrollTop: anchor.scroll.top,
     contributions: {},
-    folded: [],
-    folds: {},
   };
 }
 
@@ -202,7 +202,8 @@ function captureAnchor(
   presentation: Presentation,
 ): JumpAnchor {
   const view = editor.view;
-  const selection = view.state.selection.main;
+  // A step of the find bar is a jump though it leaves the selection alone.
+  const selection = findPlace(view.state) ?? view.state.selection.main;
   const state = presentation.captureViewState(view, {
     source: editor.source,
     mode: editor.mode,
@@ -211,8 +212,6 @@ function captureAnchor(
     scrollLeft: view.scrollDOM.scrollLeft,
     scrollTop: view.scrollDOM.scrollTop,
     contributions: {},
-    folded: [],
-    folds: {},
   });
   return {
     selection: { anchor: selection.anchor, head: selection.head },

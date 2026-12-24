@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRoot } from "@workshop/core";
-import { bridgeHost } from "../../../src/plugins/bridge/host";
 import { ideContextHost } from "../../../src/plugins/ideContext/host";
 import type { EditorPanel, Selections } from "../../../src/plugins/editor/api";
 import { provideHostServices } from "../../../src/shared/host";
@@ -36,7 +35,6 @@ async function fixture(capture: Selections["capture"]) {
     clipboard: { write: async (text) => void written.push(text) },
   });
   provideHostServices(root, host);
-  root.plugin(bridgeHost);
   root.plugin(ideContextHost);
   await root.settled();
   return {
@@ -59,18 +57,6 @@ const selected = {
   endLine: 1,
   text: "note",
 };
-
-test("registered envelope command resolves to the captured selection", async (t) => {
-  const f = await fixture(async () => selected);
-  t.after(() => f.root.dispose());
-  assert.equal(
-    (
-      (await f.run("bridge.envelope")) as
-        { selection?: { text: string } } | undefined
-    )?.selection?.text,
-    "note",
-  );
-});
 
 test("copy captures again once when typing changes the selection", async (t) => {
   let calls = 0;
@@ -112,22 +98,6 @@ test("copy surfaces the second stale capture and preserves the clipboard", async
     code: "StaleSelection",
   });
   assert.equal(calls, 2);
-  assert.deepEqual(f.written, []);
-});
-
-test("bridge copy stops when its pending capture outlives the plugin", async () => {
-  let finish!: () => void;
-  const wait = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
-  const f = await fixture(async () => {
-    await wait;
-    return selected;
-  });
-  const pending = f.run("bridge.copyEnvelope");
-  await f.root.dispose();
-  finish();
-  await pending;
   assert.deepEqual(f.written, []);
 });
 

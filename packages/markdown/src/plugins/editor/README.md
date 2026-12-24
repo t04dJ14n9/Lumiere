@@ -18,7 +18,11 @@ compartment. Persistence captures source identity and feature-owned contribution
 transfers flush first and reject a moving document version. A checkpoint
 150 ms after the last caret move, edit, fold or scroll (and at once on
 pagehide) saves the view with its geometric anchors, so no keypress captures
-or measures it. Settings update a
+or measures it. A position restored from it, or carried over with the view, is
+not a placed caret, so nothing is revealed there until the reader places one
+(`restoredSelection`, `webview/ui/editor-focus.ts`); Back and Forward do place
+it, and so does a caret taken over from a text editor (Cursor's Edit mirror marks
+the one it hands back `isCarried`). Settings update a
 separate compartment so user state survives reconfiguration.
 Text-selection edge scrolling uses `vscodian.markdown.editor.dragScrollSpeed`,
 a multiplier from 1 to 10 (default 4; 1 restores CodeMirror's original speed).
@@ -27,25 +31,74 @@ the additional velocity; CodeMirror's own timer continues extending the
 selection, preserving word/line drags, Shift/Mod selections and atomic ranges.
 The helper reads the current setting on every frame, in either editing mode,
 and releases its listeners and frames when the gesture or view ends.
-Tab and Shift+Tab never leave the note, as in Obsidian: on a list item they
-indent or outdent the item with its nested lines (renumbering the ordered
-lists it leaves and joins; an item that starts a new level counts from 1),
-and otherwise they indent or outdent the lines the selection touches, even
-with the caret mid-line. Inside code (between a fence's lines, or indented)
-and frontmatter a line is text, so `# comment` or `---` there indents like
-any other line, and Backspace does not unwrap a `- ` or `> `. Home (Cmd+Left on macOS), with Shift to select, goes
-first to the start of a list item's, task's or quote's text, then to the line
-start (`line-start.ts`).
-Ctrl/Cmd+F opens an in-note find bar at the top right, like Obsidian's (capture-phase ownership so Vim cannot treat it as page-forward, BH-023; Ctrl/Cmd+H opens Replace the same way, BH-025): it
-shows "N / M" for the selected match (counting stops at 1000; a caret move
-looks the match up among those found, and an edit to the note is searched
-again 150 ms after typing pauses), typing extends
-the query at the caret even when the current query already has matches
-(CodeMirror's findNext would otherwise select-all the field), Enter and
-Shift+Enter (or F3, Ctrl/Cmd+G) move between matches, Aa toggles case,
+Alt-click adds a caret, and a Shift+Alt drag or a middle-button drag selects a
+column, as in Obsidian (`multiple-carets.ts`). On Linux the middle button pastes
+the selection clipboard instead, and only Shift+Alt selects a column.
+Tab and Shift+Tab never leave the note. They follow Obsidian 1.16.2 (read
+there), and the cursor's line decides what they do. On plain quote text, a
+callout's title included, Tab
+puts every selected quote line one level deeper (` >` after its last marker),
+and Shift+Tab, two levels deep or more, takes the last marker off every
+selected line that has two; on a one-level quote line Shift+Tab changes nothing
+but extra white space around the marker. Otherwise, while Smart lists is on,
+every caret's or selected list item moves one step with everything nested in
+it, each line once, and the ordered lists it leaves and joins are numbered
+again (an item that starts a new level counts from 1). An item's level is one
+per tab or four spaces after the quote marks, so one indented by less is beside
+the item above it, not in it. Tab leaves an item with no sibling above it in
+its list, and a selection whose first item has none; sub-items below a
+selection stay unless folded. Shift+Tab takes a step from each line by itself
+and leaves a top-level item. Other lines move alone, Tab's step going after
+the quote marks. With Smart lists off each selected line moves
+alone and no list is renumbered. Inside code (between a fence's lines, or
+indented) and frontmatter a
+line is text, so `# comment` or `---` there indents like any other line.
+Backspace removes one character (or an empty auto-pair, or one indent step in
+leading white space) with no list, quote or heading rule, as in Obsidian
+1.16.2. Home (Cmd+Left on macOS), with Shift to select, goes first to the start
+of a list item's, task's or quote's text, then to the line start
+(`line-start.ts`).
+Ctrl/Cmd+F opens an in-note find bar at the top right, like Obsidian's
+(capture-phase ownership so Vim cannot treat it as page-forward, BH-023;
+Ctrl/Cmd+H opens Replace the same way, BH-025). It searches the Markdown
+source for the typed text as it stands (no patterns), ignoring case and, as
+Obsidian 1.16.2 does (read in 1.16.2), accents:
+- an accented Latin or Greek letter, or `ё`, is its plain letter, and so is
+  `ø`, `ł`, `đ`, `ð`, `ħ` or `ı`; final sigma and Greek symbol forms are their
+  letters;
+- `ß`, `æ`, `œ` and `þ` are `ss`, `ae`, `oe` and `th`, and match only as a
+  whole (`ss` finds `ß`, `s` does not);
+- combining accents after a letter belong to the match, so Replace takes them;
+- other scripts compare as written (`か` does not find `が`), except that kana
+  and Hangul stored decomposed match their precomposed forms.
+
+**Aa** makes case count and leaves accents ignored (Obsidian's bar has no such
+button). Typing finds the first match from the caret, not from the previous
+match; Enter and Shift+Enter (or F3, Ctrl/Cmd+G) move between matches,
+wrapping, and the field keeps its caret. Alt+Enter or the ≡ button (Find all)
+highlights every match until the next step, scrolls to the first and leaves the
+current one as it is. As in Obsidian 1.16, otherwise only the current match is
+highlighted, with an accent outline, and the selection stays where it was while
+the bar is open: a highlighted match shows its source in Live Preview, and the
+one scrolled to opens a fold that hides it. A click in the note takes the
+highlights off, and an edit inside the current match does too, one just before
+or after it does not; after a click the next step still goes on from that
+match. The counter reads `current / total` over matches that do not overlap,
+stopping at 9999 (a step looks the match up among those found, and an edit to
+the note is searched again 150 ms after typing pauses); Shift+Enter walks those
+same matches. The field is empty when the bar opens. A selection goes into it
+then, or on Ctrl/Cmd+F again after a new one, without its line breaks, and the
+match after it becomes current.
 Ctrl/Cmd+H (on macOS, where Cmd+H hides the application, Cmd+Option+F,
-Obsidian's and VS Code's key there) or the ⇄ button shows the replace row (Enter replaces one,
-Ctrl/Cmd+Enter or Replace all replaces all), and Escape closes it.
+Obsidian's and VS Code's key there) or the ⇄ button shows the replace row:
+Enter replaces the current match and moves to the next (with an empty field it
+only moves; the button deletes), Ctrl/Cmd+Enter or Replace all replaces all in
+one undo step, the Properties' matches included, and then steps on; Shift+Enter
+and Alt+Enter do there what they do in the find field. Escape in the bar closes
+it, selecting the current match; with the bar closed, F3 and Ctrl/Cmd+G repeat
+the last search from the caret and select each match they go to.
+A rendered table or Properties is not redrawn for a match inside it, so such a
+match is counted, scrolled to and replaced but shows no outline.
 The note has its own size, `vscodian.markdown.editor.fontSize` (8 to 48, default
 16: Obsidian 1.14.4's body size, measured in
 `docs/obsidian-measurements/font-size.mjs`), and its own line height,
@@ -135,6 +188,7 @@ arrive before the editor's own listener are kept and replayed by
 
 ## Files
 
+- `multiple-carets.ts` / `multiple-carets.test.ts`: the presses that add a caret or select a column.
 - `selection.ts`: host-held frozen selection snapshots, source coordinates and stale validation.
 - `note-link.ts`: the host-only Copy Link for Notes command (clipboard only; it asks to save as Copy Link for Agents does); its text comes from `shared/note-link.ts`.
 
@@ -181,9 +235,17 @@ arrive before the editor's own listener are kept and replayed by
   `snapshot-layout.ts` also says which gutter columns the settings give
   (`settledGutters`), for the opening's reserve.
 - `indentation.ts`: Tab and Shift+Tab commands (capture-phase for Vim NORMAL, BH-040).
+- `indent-lines.ts`: moving list items and other lines, for every caret.
+- `quote-indent.ts`: quote levels, and what Shift+Tab takes from other lines.
+- `item-lines.ts`: the lines a list item takes with it when it moves.
 - `literal-lines.ts`: whether the caret's line is code or frontmatter text, where
   the Markdown indentation rules do not apply; `literal-lines.test.ts` covers it.
-- `find.ts`, `find-panel.ts`, `find-caret.ts`, `find-count.ts`, `find.css`: in-note find and replace.
+- `find.ts`, `find-panel.ts`, `find.css`: the in-note find and replace bar, its
+  keys and highlights. Its state and matching are `shared/note-find.ts` and
+  `shared/find-text.ts`, which Live Preview reads too.
+- `find-commands.ts`: stepping, Find all, replacing and closing.
+- `find-count.ts`: the `current / total` counter.
+- `find-accents.test.ts`: what Find takes as equal.
 - `find-keys.ts`: capture-phase Ctrl/Cmd+F Find and Ctrl/Cmd+H (macOS also Cmd+Option+F) Replace (BH-023 / BH-025).
 - `find-keys.test.ts`: Mod+F/H mapping, native-field skip, and Vim INSERT's Ctrl+H-only backspace exception.
 - `select-all.ts`: stops VS Code's own Select All from undoing the
@@ -202,6 +264,7 @@ arrive before the editor's own listener are kept and replayed by
 - `service.ts`: shared editor facade with caller-bound extension ownership.
 - `extensions.ts`: deterministic ordered extension registry.
 - `settings.ts`: CodeMirror editor settings, indentation and font presentation.
+- `right-to-left.ts`: with right-to-left on, code block lines (marked for the stylesheet, in Source mode too) and inline code stay left to right, and lines are measured each in its own direction.
 - `drag-scroll.ts`: configurable extra scroll motion for CodeMirror selection drags.
 - `drag-scroll.test.ts`: speed/schema validation, settings reconfiguration, gesture cleanup, the zone ramp and leaving the webview past an edge.
 - `clipboard.ts`: validated clipboard RPC client.
@@ -247,12 +310,12 @@ associations, keeping its other entries: a workspace that should open notes
 in VSCodian although the user settings keep text.
 
 The first time VSCodian starts in a workspace (`vscodian.markdown.firstActivationReopened`
-in workspace state), notes already open in the text editor move into it in
-place: a Codespace or a restored window may open one before VSCodian has
+in workspace state), the note in front, if open in the text editor, moves into
+it in place: a Codespace or a restored window may open one before VSCodian has
 installed or started, and reclaim only judges tab changes after activation.
 Only clean text tabs of Markdown files on disk that no association keeps as
-text and nobody opened as text on purpose move; the active one stays in front
-(`src/host/first-activation-policy.ts`). Later, a text tab is the reader's
+text and nobody opened as text on purpose move, and none with
+`editor.reclaimTextEditor` off (`src/host/first-activation-policy.ts`). Later, a text tab is the reader's
 choice and stays.
 
 `editor.reclaimTextEditor` (`auto`/`on`/`off`, auto meaning on in Cursor
@@ -278,8 +341,8 @@ so the toggle leaves one tab rather than VSCodian + Text Editor side by side
 (BH-011 / BH-003). This is **not** Obsidian's Ctrl/Cmd+E (Live Preview ↔
 Source). In VS Code and Cursor the unbound **Toggle Live Preview/Source
 Mode** command runs this toggle too, so Source mode there is the host's text
-editor; a note already in VSCodian's Source mode goes back to Live Preview,
-and hosts without a text editor keep VSCodian's Source mode. Selection and
+editor; a note already in VSCodian's Source mode goes back to Live Preview.
+Selection and
 caret are not restored across the switch (`vscode.openWith` carries no
 range). In a text editor the key is bound only where the toggle acts, a `.md`
 file's own editor: a diff editor, an untitled buffer or a notebook cell keeps
@@ -323,8 +386,7 @@ selection are not preserved across that switch.
 
 VS Code owns text, saving and undo. The core editor cannot be disabled. Feature
 state belongs to its contributing plugin; inactive/unknown contribution keys
-are retained. Legacy top-level `folded`/`folds` fields remain readable compatibility
-inputs. Structured clipboard and HTML conversion are owned by their features.
+are retained. Structured clipboard and HTML conversion are owned by their features.
 The drag-scroll multiplier covers mouse text selection in the main note editor;
 table selection/handles and property reordering retain their existing speed.
 The speed curve follows CodeMirror 6's 6 px trigger zone and accelerates further

@@ -17,6 +17,8 @@ export interface PickItem<T> {
   detail?: string;
   /** Rows with the same group sit under one separator, in the order given. */
   group?: string;
+  /** The row selected when the pick opens, in place of the first. */
+  active?: boolean;
   value: T;
 }
 
@@ -27,11 +29,28 @@ export interface Dialogs {
   /** A status bar message, shown until the returned function is called. */
   statusMessage(message: string): () => void;
   /**
-   * Ask with buttons; resolves to the chosen button, or undefined. Every host
-   * adds its own Cancel, so callers never pass one: Cancel and dismissing both
-   * resolve to undefined.
+   * Ask with buttons; resolves to the chosen button, or undefined. VS Code
+   * adds its own Cancel, so callers never pass one: Cancel and dismissing
+   * both resolve to undefined. The first button has the focus; `detail` is
+   * the text under the message.
    */
-  ask(message: string, actions: readonly string[]): Promise<string | undefined>;
+  ask(
+    message: string,
+    actions: readonly string[],
+    detail?: string,
+  ): Promise<string | undefined>;
+  /**
+   * Run `task` behind a notification with a Cancel button. The task reports
+   * where it is and asks whether Cancel was pressed; it decides when it can
+   * still stop.
+   */
+  progress<T>(
+    title: string,
+    task: (
+      report: (message: string) => void,
+      isCancelled: () => boolean,
+    ) => Promise<T>,
+  ): Promise<T>;
   /** A quick pick whose items are recomputed as the user types. */
   pick<T>(options: {
     placeholder: string;
@@ -40,8 +59,7 @@ export interface Dialogs {
   /**
    * A checklist with every row ticked, for the reader to untick some.
    * Resolves to the ticked rows' values in the order given (an empty list when
-   * none is ticked), or undefined when dismissed. A host may show only the
-   * first 256 rows.
+   * none is ticked), or undefined when dismissed.
    */
   pickMany<T>(options: {
     placeholder: string;
@@ -78,8 +96,7 @@ export interface TreeSource {
   parent?(node: TreeNode): TreeNode | undefined;
   /**
    * Makes rows draggable within the tree: `dragged` was dropped on `target`,
-   * or below the last row when `target` is undefined. A host whose trees
-   * cannot drag rows never calls it.
+   * or below the last row when `target` is undefined.
    */
   drop?(dragged: TreeNode, target: TreeNode | undefined): Promise<void>;
 }
@@ -95,25 +112,27 @@ export interface TreeHandle {
   ): Promise<void>;
   /** Open this node in the tree UI without a full data rebuild. */
   expand(node: TreeNode): Promise<void>;
-  /** Close this node in the tree UI without a full data rebuild. */
-  collapse(node: TreeNode): Promise<void>;
-  /** Close every expandable node, when the native tree supports it. */
-  collapseAll?(): Promise<void>;
+  /** Close every expandable node. */
+  collapseAll(): Promise<void>;
   /**
-   * Unselect the selected row, when the tree can. VS Code's TreeView API can
-   * select a row (`reveal`) but has no way to clear the selection, so its
-   * adapter leaves this out.
+   * Whether a row left open stays open across the next `refresh()`: VS Code
+   * keeps a row's expansion by its TreeItem id. False once the rows have left
+   * the tree for another source's (src/outline/hub.ts).
    */
-  clearSelection?(): Promise<void>;
-  /**
-   * Whether a row left open stays open across `refresh()`: VS Code keeps a
-   * row's expansion by its TreeItem id. Otherwise a refresh lays the tree
-   * out again from the nodes' own `expanded` flags.
-   */
-  readonly keepsExpansion?: boolean;
+  readonly keepsExpansion: boolean;
   readonly visible: boolean;
   onVisibilityChanged(listener: (visible: boolean) => void): Disposer;
   dispose(): void;
+}
+
+/** A tree view of its own, not a tab of the shared Outline. */
+export interface TreeViewHandle extends TreeHandle {
+  /** Hear the reader open or close a row. */
+  onExpansionChanged(
+    listener: (node: TreeNode, isExpanded: boolean) => void,
+  ): Disposer;
+  /** The first selected row. */
+  readonly selected: TreeNode | undefined;
 }
 
 export interface StatusHandle {
@@ -175,8 +194,6 @@ export interface WebviewViewHandlers {
 
 /** Native views: trees, status bar entries, webview panels and webview views. */
 export interface WorkbenchViews {
-  /** True where `status` entries are visible; absent where they do nothing. */
-  readonly statusBar?: boolean;
   tree(
     viewId: string,
     source: TreeSource,
@@ -185,7 +202,7 @@ export interface WorkbenchViews {
       /** Publish the ready key for a deferred view's welcome text and title actions. */
       publishReady?: boolean;
     },
-  ): TreeHandle;
+  ): TreeViewHandle;
   /**
    * A status bar entry. Priority is higher toward the outer edge of its side.
    * Defaults to the right; pass `{ alignment: "left" }` for a prominent left entry.
@@ -227,9 +244,4 @@ export interface ActiveEditor {
   closeSiblingTabs(uri: string, keep: "text" | "vscodian"): Promise<void>;
   /** The view type of the custom editor in the active tab, if one is there. */
   customEditorViewType(): string | undefined;
-  /**
-   * Whether the host has its own text editor to open a note in (VS Code). Then
-   * Toggle Live Preview/Source Mode opens it instead of VSCodian's Source mode.
-   */
-  readonly hasTextEditor?: boolean;
 }

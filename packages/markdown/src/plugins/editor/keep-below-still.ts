@@ -12,6 +12,10 @@ import {
   type EditorView,
   type ViewUpdate,
 } from "@codemirror/view";
+import {
+  caretRevealToggled,
+  revealRanges,
+} from "../../webview/ui/pointer-selection";
 
 export interface TopEdge {
   /** The straddling block, by where it starts and ends. */
@@ -95,6 +99,13 @@ class KeepBelowStill {
   /** The straddling block when last measured. */
   private last: TopEdge | undefined;
   private readonly onScroll = () => this.measure();
+  /**
+   * Where a focus change has just drawn blocks anew. While their height
+   * settles from its estimate, that is left to CodeMirror, which holds the
+   * top line still, as in Obsidian.
+   */
+  private redrawn: readonly { from: number; to: number }[] = [];
+  private settling = 0;
 
   constructor(
     private readonly view: EditorView,
@@ -108,6 +119,15 @@ class KeepBelowStill {
     // An edit moves blocks; CodeMirror's own anchor handles what it moves.
     if (update.docChanged) {
       this.last = undefined;
+      this.redrawn = [];
+    }
+    if (caretRevealToggled(update.startState, update.state)) {
+      this.last = undefined;
+      this.redrawn = [
+        ...revealRanges(update.startState),
+        ...revealRanges(update.state),
+      ];
+      this.endRedrawOnceSettled();
     }
     if (
       update.heightChanged ||
@@ -120,7 +140,31 @@ class KeepBelowStill {
   }
 
   destroy(): void {
+    this.frames.cancelAnimationFrame(this.settling);
     this.view.scrollDOM.removeEventListener("scroll", this.onScroll);
+  }
+
+  private get frames(): Window {
+    return this.view.dom.ownerDocument.defaultView!;
+  }
+
+  /**
+   * A block drawn anew has its height by the second frame: it is measured,
+   * and lets go of its reserved height, in the first. A block that grows
+   * after that is held still like any other.
+   */
+  private endRedrawOnceSettled(): void {
+    this.frames.cancelAnimationFrame(this.settling);
+    this.settling = this.frames.requestAnimationFrame(() => {
+      this.settling = this.frames.requestAnimationFrame(() => {
+        this.redrawn = [];
+        this.measure();
+      });
+    });
+  }
+
+  private isRedrawn({ from, to = from }: TopEdge): boolean {
+    return this.redrawn.some((range) => range.from <= to && range.to >= from);
   }
 
   /**
@@ -133,7 +177,7 @@ class KeepBelowStill {
       key: this,
       read: (view) => holdBelow(view, this.last),
       write: ({ scroll, now }, view) => {
-        this.last = now;
+        this.last = now && this.isRedrawn(now) ? undefined : now;
         if (scroll && !this.isPinned(view)) {
           view.scrollDOM.scrollTop += scroll * view.scaleY;
         }

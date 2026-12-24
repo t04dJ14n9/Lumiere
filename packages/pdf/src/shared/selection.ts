@@ -48,7 +48,8 @@ export interface SelectedPage {
  * How a note's link names the part of a text selection on one page: the words
  * of the text directive (`note-link-passage.ts`). The viewer works it out,
  * for it has the page text, and reports it beside the selection; Copy Link
- * for Notes writes it into the page's link.
+ * for Notes writes it into the page's link, and Copy Link for Agents into
+ * the locator of a selection too long to quote.
  */
 export interface PagePassage {
   page: number;
@@ -144,7 +145,7 @@ export function parsePagePassages(
   value: unknown,
   selection: PdfSelection | null,
 ): PagePassage[] | undefined {
-  if (selection?.kind !== "text" || !Array.isArray(value)) {
+  if (!selection || !namesPassages(selection) || !Array.isArray(value)) {
     return undefined;
   }
   const passages: PagePassage[] = [];
@@ -152,7 +153,7 @@ export function parsePagePassages(
     const passage = parsePagePassage(candidate);
     if (
       passage &&
-      selection.pages.some(({ page }) => page === passage.page) &&
+      selectedPages(selection).some(({ page }) => page === passage.page) &&
       !passages.some(({ page }) => page === passage.page)
     ) {
       passages.push(passage);
@@ -167,6 +168,11 @@ function parsePagePassage(value: unknown): PagePassage | undefined {
   }
   const fragment = parseTextFragmentQuery(value.fragment);
   return fragment ? { page: value.page, fragment } : undefined;
+}
+
+/** Whether a note's link to it can name a passage: text, selected or marked. */
+export function namesPassages(selection: PdfSelection): boolean {
+  return selection.kind === "text" || selection.mark === true;
 }
 
 /** The pages a selection covers, first to last. */

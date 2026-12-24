@@ -15,7 +15,11 @@
 /* An input's text never wraps; the key was one. */
 .mw-properties-skeleton .property-key {
   display: block;
+  line-height: var(--property-row);
   white-space: nowrap;
+  /* A span sizes the name column by itself, as the input's copy does. */
+  width: auto;
+  min-width: 0;
 }
 .mw-properties-skeleton .metadata-add-button {
   cursor: default;
@@ -30,7 +34,7 @@
 }
 /* An editable input is one line tall even when empty; this one is not editable. */
 .mw-properties-skeleton .multi-select-input {
-  min-height: calc(1.5em + 8px);
+  min-height: 22px;
 }
 
 /*

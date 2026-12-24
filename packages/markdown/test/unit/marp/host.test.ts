@@ -54,10 +54,16 @@ async function start(options: StartOptions = {}) {
       : undefined;
   const panel = asPanel(options.panel);
   const otherPanel = asPanel(options.otherPanel);
+  const openModeReads: (string | undefined)[] = [];
   const host = fakeHost({
     settings: {
-      get: <T>(key: string, fallback: T, _resource?: string): T =>
-        (key === "marp.open" ? (options.mode ?? fallback) : fallback) as T,
+      get: <T>(key: string, fallback: T, resource?: string): T => {
+        if (key !== "marp.open") {
+          return fallback;
+        }
+        openModeReads.push(resource);
+        return (options.mode ?? fallback) as T;
+      },
     },
     storage: {
       get: <T>(key: string, fallback: T): T =>
@@ -139,6 +145,7 @@ async function start(options: StartOptions = {}) {
     informs,
     applied,
     kept: () => kept,
+    openModeReads,
     panel,
   };
 }
@@ -411,4 +418,12 @@ test("isMarp follows the active VSCodian panel, not a text editor in another gro
   });
   t.after(() => h.root.dispose());
   assert.equal(contextValue(h.executed, true), true);
+});
+
+test("marp.open is read for the folder of the opened note", async (t) => {
+  const h = await start({ panel: { uri: NOTE, text: DECK } });
+  t.after(() => h.root.dispose());
+  h.root.emit("editor/opened", h.panel as never);
+  await flush();
+  assert.deepEqual(h.openModeReads, [NOTE]);
 });

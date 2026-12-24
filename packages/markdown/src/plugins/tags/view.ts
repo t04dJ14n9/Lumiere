@@ -1,6 +1,7 @@
 import type { Plugin } from "@workshop/core";
 import type { ActiveEditor, Dialogs } from "../../shared/host";
 import type { Vault, Vaults } from "../vault/api";
+import { registerTagRename } from "./rename";
 import { pickTag, pickTaggedNote } from "./search";
 import {
   DISABLE_NESTED,
@@ -37,7 +38,7 @@ function wireTagRefresh(
     const vault = await currentVault(ctx.activeEditor, ctx.vaults);
     const isRebuilt = source.update(vault?.index, {
       sort: parseSortOrder(ctx.settings.get(SORT_SETTING, "frequency")),
-      nested: Boolean(ctx.settings.get(NESTED_SETTING, false)),
+      nested: Boolean(ctx.settings.get(NESTED_SETTING, true)),
     });
     tree.setMessage(message(vault, source.isEmpty));
     if (isRebuilt) {
@@ -57,6 +58,13 @@ function wireTagRefresh(
     tree.onVisibilityChanged((visible) => visible && void refresh()),
   );
   ctx.on("vault/resolved", schedule);
+  // A file deleted or renamed can leave nothing to parse, and so no
+  // `vault/resolved`.
+  ctx.on("vault/changed", (_root, change) => {
+    if (change.type !== "modify") {
+      schedule();
+    }
+  });
   ctx.effect(() =>
     ctx.hostCommands.register(SEARCH_COMMAND, (root, tag) =>
       searchTag(ctx.dialogs, ctx.vaults, String(root), String(tag)),
@@ -147,6 +155,8 @@ export const tagsViewHost: Plugin = {
       "views",
       "activeEditor",
       "dialogs",
+      "hostDocuments",
+      "workspace",
     ],
   },
   apply(ctx) {
@@ -156,6 +166,26 @@ export const tagsViewHost: Plugin = {
     const { refresh, schedule } = wireTagRefresh(ctx, source, tree);
     wireTagViewMenus(ctx, schedule);
     wireTagFind(ctx);
+    ctx.effect(
+      () =>
+        tree.onExpansionChanged((node, isExpanded) =>
+          source.setExpanded(node, isExpanded),
+        ) ?? (() => {}),
+    );
+    registerTagRename(ctx, {
+      source,
+      selected: () => tree.selected,
+      reveal: async (root, tag) => {
+        await refresh();
+        const node = source.find(tag, root);
+        // Only where the row ends up: a failure here is not a failed rename.
+        if (node) {
+          await tree
+            .reveal(node, { select: true, focus: false })
+            .catch((error) => ctx.logger.warn("Tag reveal failed", error));
+        }
+      },
+    });
     // A hidden view reads the tags when first shown (`wireTagRefresh`).
     if (tree.visible) {
       void refresh();
@@ -207,6 +237,6 @@ async function syncTagViewContext(ctx: {
       candidate === order,
     );
   }
-  const nested = Boolean(ctx.settings.get(NESTED_SETTING, false));
+  const nested = Boolean(ctx.settings.get(NESTED_SETTING, true));
   await ctx.hostCommands.execute("setContext", NESTED_CONTEXT, nested);
 }

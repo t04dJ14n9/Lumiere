@@ -7,7 +7,8 @@ It is Obsidian's `MetadataCache`.
 ## How it works
 
 The root-level half provides `vaults`: one `VaultIndexer` per vault, created
-when the first note in that vault opens and kept for the session. An indexer
+when the first note in that vault opens, or a PDF's backlinks are first asked
+for, and kept for the session. An indexer
 starts from the snapshot saved by the previous session, so links resolve at
 once, then lists the vault, parses only notes whose time or size changed (in
 a worker, one at a time) and follows file events. While a note is open, its
@@ -15,20 +16,35 @@ unsaved text replaces the file on disk. Each panel's half provides `vault`,
 the shared index of its note's vault. A note opened from Git history (a
 `git:` URI) has the vault of the file the URI names.
 
+Each file has its size, its modified time and the time it was created, from
+the host's file stats; where a file system gives no created time it is the
+modified one.
+
 In VS Code a listing stats only the notes before it returns: their time and
 size decide which parses the snapshot can reuse. The other files, most of a
-code repository, are listed with `statPending` (time and size 0), so links to
+code repository, are listed with `statPending` (times and size 0), so links to
 them resolve at once, and their stats follow in the listing's `stats`
-(`late-stats.ts`); until then a file the snapshot knows keeps its cached time
-and size, and a file event reported meanwhile wins over the late stat. The
-Node hosts still stat every file in the listing.
+(`late-stats.ts`), after which the index says it has resolved again; until
+then a file the snapshot knows keeps its cached time and size, and a file
+event reported meanwhile wins over the late stat. The Node hosts still stat
+every file in the listing. A new time or size of a file
+that is not a note does not by itself write the snapshot; the next save, at the
+latest the one on disposal, carries it. An edited note writes it after 30
+seconds, not 2, because a write lists every file of the vault.
 
 `vaults.open` opens a note at an offset or fragment through the `navigation`
 host service, from its vault's root, or its own folder's for a note outside the
-workspace. A note it cannot place, or a host without navigation, is logged as a
-warning rather than ignored. Where the host says file names ignore case
-(`VaultSystem.ignoresCase`: VS Code on Windows and macOS for `file:` URIs), a
-note's URI is inside its workspace folder whatever the case of the folder part.
+workspace. A note it cannot place is logged as a warning rather than ignored.
+Where file names ignore case (`VaultSystem.ignoresCase`: `file:` URIs on
+Windows and macOS), a note's URI is inside its workspace folder whatever the
+case of the folder part.
+
+A property value is a link when its whole text (outer spaces aside) is one
+wikilink or one Markdown link to a place in the vault, at any depth in lists
+and objects, as in Obsidian; an embed, or a link inside other text, is none.
+The parser decides this (`NoteMetadata.frontmatterLinks`,
+`src/markdown/metadata/frontmatter.ts`), and every reader of property links
+takes that list.
 
 Link resolution follows Obsidian's `getLinkpathDest` (DESIGN §12.3). When a
 file appears, disappears or is renamed, only notes whose links mention its
@@ -52,12 +68,14 @@ an editor, and when the editor closes, ahead of the parse that follows.
 - `registry.ts`: finds a note's vault and shares indexers; routes open documents.
 - `roots.ts`: vault root discovery from root markers (DESIGN §12.1).
 - `indexer.ts`: start-up, reconciliation, file events, overlays, saving.
+- `delays.ts`: how long the indexer waits before it saves, re-indexes and opens.
 - `keyed-timers.ts`: the indexer's named, restartable timers (overlay pauses, snapshot saves).
 - `late-stats.ts`: a listing's late stats, without the files an event has reported since.
 - `held-events.ts`: the file events that arrive while the first listing runs, applied after it.
 - `listing-watch.ts`: the file watch the indexer starts before its first listing, with the held events; a stop drops them and no watch starts after one.
 - `parse-queue.ts`: sequential parsing with overlays and hash reuse.
 - `memory-index.ts`: the in-memory index behind `VaultIndex`, and its version counters.
+- `index-batch.ts`: many file changes as one, so each affected note is resolved once (a folder created, moved or deleted).
 - `file-table.ts`, `resolve.ts`, `link-text.ts`, `link-maps.ts`: files and
   `uniqueFileLookup`, link resolution, new-link text, resolved and unresolved
   links.

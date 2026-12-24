@@ -51,9 +51,12 @@ test("NoteResources classifies and resolves .markdown notes alongside .md notes"
         vault.resolveLinkCandidates(linktext, sourcePath, syntax),
       resolverFor: (paths) => vault.resolverFor(paths),
       linkText: (target, sourcePath) => vault.linkText(target, sourcePath),
+      markdownPath: (target, sourcePath) =>
+        vault.markdownPath(target, sourcePath),
       resolvedLinks: (sourcePath) => vault.resolvedLinks(sourcePath),
       unresolvedLinks: (sourcePath) => vault.unresolvedLinks(sourcePath),
       backlinks: (targetPath) => vault.backlinks(targetPath),
+      affectedBy: (...paths) => vault.affectedBy(...paths),
       tags: () => vault.tags(),
       onDidChange: (listener) => vault.onDidChange(listener),
       onDidResolve: (listener) => vault.onDidResolve(listener),
@@ -182,12 +185,16 @@ test("a base snapshot reads each note's links once, not every note's per note", 
     base.entries!.map((entry) => [entry.path, entry.backlinks]),
   );
   for (const note of notes) {
+    // As the index's, and a note that links to itself lists itself.
+    const self = index.resolvedLinks(note).has(note) ? [note] : [];
     assert.deepEqual(
       backlinks[note],
-      index.backlinks(note).map((link) => link.path),
+      [...index.backlinks(note).map((link) => link.path), ...self],
       `${note}'s backlinks are the index's`,
     );
   }
+  // `file.backlinks` lists a file that links to itself, unlike the panel.
+  assert.deepEqual(backlinks["Self.md"], ["Self.md"]);
   assert.deepEqual(backlinks["C.md"], ["A.md", "B.md", "Self.md"]);
   assert.equal(asked.backlinks, 0, "no note inverts every note's links");
   assert.equal(asked.resolvedLinks, notes.length + 1, "once per file");

@@ -2,11 +2,17 @@ import {
   inferPropertyKind,
   propertyKindLabel,
   reservedPropertyKind,
+  typesFor,
+  type PropertyKind,
 } from "../../markdown/properties/types";
 import type { MenuItem } from "../editor/api";
 import type { PropertyContext } from "./context";
 import type { PropertySelection } from "./selection";
-import type { PropertyControlEdits, PropertyEditor } from "./control-edits";
+import {
+  focusValue,
+  type PropertyControlEdits,
+  type PropertyEditor,
+} from "./control-edits";
 import { t } from "@workshop/l10n";
 
 export interface PropertyMenuState {
@@ -28,6 +34,7 @@ interface RowMenuOptions {
 }
 
 export function bindRowMenu(options: RowMenuOptions): void {
+  bindTypeWarning(options);
   const type = options.row.querySelector<HTMLButtonElement>(
     "button[data-property-type]",
   )!;
@@ -48,6 +55,24 @@ export function bindRowMenu(options: RowMenuOptions): void {
   });
 }
 
+/** A click on the warning switches to the type's control; the YAML stays. */
+function bindTypeWarning({ panel, row, key, editor, edits }: RowMenuOptions) {
+  row.addEventListener("click", (event) => {
+    const target = event.target as Element;
+    if (!target.closest?.("[data-property-warning]")) {
+      return;
+    }
+    event.stopPropagation();
+    editor?.showAssigned?.(key, edits.current()?.values?.[key]);
+    const redrawn = panel.querySelector<HTMLElement>(
+      `[data-property-row="${CSS.escape(key)}"]`,
+    );
+    if (redrawn) {
+      focusValue(redrawn);
+    }
+  });
+}
+
 function openRowMenu(
   options: RowMenuOptions,
   point: { x: number; y: number },
@@ -65,16 +90,14 @@ function openRowMenu(
   } = options;
   state.closeMenu?.();
   const keys = selection.keys(row);
-  const choices = propertyTypeChoices(
-    key,
-    editor,
-    edits.current()?.values?.[key],
-  );
+  const choices =
+    keys.length > 1
+      ? selectionTypeChoices(keys, editor)
+      : propertyTypeChoices(key, editor, edits.current()?.values?.[key]);
   state.closeMenu = openMenu(
     panel,
     propertyRowMenu({
       types: choices,
-      multiple: keys.length > 1,
       copy: () => {
         if (!selection.copy(keys)) {
           throw new Error(
@@ -104,21 +127,44 @@ function openRowMenu(
 
 export function propertyRowMenu(actions: {
   types: readonly MenuItem[];
-  multiple: boolean;
   copy(): void;
   cut(): void;
   paste(): Promise<void>;
   remove(): void;
 }): MenuItem[] {
-  const items: MenuItem[] = actions.multiple
-    ? []
-    : [{ label: t("Property type"), children: actions.types }];
   return [
-    ...items,
+    { label: t("Property type"), children: actions.types },
     { label: t("Cut"), run: () => actions.cut() },
     { label: t("Copy"), run: () => actions.copy() },
     { label: t("Paste"), run: () => actions.paste() },
     { label: t("Remove"), run: () => actions.remove() },
+  ];
+}
+
+const selectableKinds = [
+  "checkbox",
+  "date",
+  "datetime",
+  "list",
+  "number",
+  "text",
+] as const;
+
+/** For several rows, as Obsidian: nothing is checked, and each takes the type. */
+export function selectionTypeChoices(
+  keys: readonly string[],
+  editor: PropertyEditor,
+): MenuItem[] {
+  const isLocked = keys.some((key) => !!reservedPropertyKind(key));
+  const choose = (kind: PropertyKind | null) => () =>
+    keys.forEach((key) => editor?.setType?.(key, kind));
+  return [
+    ...(isLocked ? [] : [{ label: t("Automatic"), run: choose(null) }]),
+    ...selectableKinds.map((kind) => ({
+      label: propertyKindLabel(kind),
+      disabled: isLocked,
+      run: choose(kind),
+    })),
   ];
 }
 
@@ -130,7 +176,12 @@ export function propertyTypeChoices(
   const reserved = !!reservedPropertyKind(key);
   const preferences = editor?.types?.() ?? {};
   const registered = Object.hasOwn(preferences, key.toLowerCase());
-  const current = inferPropertyKind(key, value, preferences);
+  const elsewhere = editor?.inferredTypes?.();
+  const current = inferPropertyKind(
+    key,
+    value,
+    typesFor(value, preferences, elsewhere),
+  );
   if (current === "json") {
     return [
       { label: propertyKindLabel(current), checked: true, disabled: true },
@@ -142,7 +193,9 @@ export function propertyTypeChoices(
         {
           label: t(
             "Automatic ({0})",
-            propertyKindLabel(inferPropertyKind(key, value)),
+            propertyKindLabel(
+              inferPropertyKind(key, value, typesFor(value, {}, elsewhere)),
+            ),
           ),
           checked: !registered,
           run: () => editor?.setType?.(key, null),
@@ -150,9 +203,7 @@ export function propertyTypeChoices(
       ];
   return [
     ...automatic,
-    ...(
-      ["checkbox", "date", "datetime", "list", "number", "text"] as const
-    ).map((kind) => ({
+    ...selectableKinds.map((kind) => ({
       label: propertyKindLabel(kind),
       checked: (registered || reserved) && kind === current,
       disabled: reserved,

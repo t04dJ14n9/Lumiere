@@ -97,6 +97,37 @@ test("an open PDF renders page after page without opening it again", async () =>
   }
 });
 
+test("a HiDPI screen gets more pixels for the same width on the page", async () => {
+  const document = await openPdfInEngine(
+    turnedPdf(300, 400, 0),
+    wasmArrayBuffer,
+  );
+  try {
+    const plain = await document.render(1, 300);
+    const dense = await document.render(1, 300, 2);
+    assert.deepEqual([plain.width, plain.cssWidth], [300, 300]);
+    assert.deepEqual([dense.width, dense.cssWidth], [600, 300]);
+    // A small page is enlarged at most 2.5 times before the screen's ratio.
+    const small = await document.render(1, 3000, 2);
+    assert.deepEqual([small.width, small.cssWidth], [1500, 750]);
+  } finally {
+    await document.close();
+  }
+});
+
+test("a large page's bitmap is capped, and keeps its width on the page", async () => {
+  const document = await openPdfInEngine(
+    turnedPdf(2000, 100, 0),
+    wasmArrayBuffer,
+  );
+  try {
+    const rendered = await document.render(1, 300, 3);
+    assert.deepEqual([rendered.width, rendered.cssWidth], [900, 2000]);
+  } finally {
+    await document.close();
+  }
+});
+
 test("renderPdfPageFromBytes renders PDF pages via EmbedPDF's engine", async () => {
   const samplePdf = new Uint8Array(
     readFileSync(path.resolve("test/fixtures/vault/attachments/sample.pdf")),
@@ -176,4 +207,25 @@ test("renderPdfPageFromBytes rejects bytes that are not a PDF, and keeps working
     wasmArrayBuffer,
   );
   assert.equal(rendered.width, 300);
+});
+
+test("the embed's toolbar keeps one line per control and truncates a long name", () => {
+  const css = readFileSync(
+    new URL("../../../src/plugins/embeds/embeds.css", import.meta.url),
+    "utf8",
+  );
+  const rule = (selector: string) => {
+    const start = css.indexOf(`\n${selector} {`);
+    assert.ok(start >= 0, `${selector} is styled`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+  const title = rule(".pdf-embed .pdf-embed-title");
+  assert.match(title, /white-space:\s*nowrap/);
+  assert.match(title, /text-overflow:\s*ellipsis/);
+  for (const selector of [
+    ".pdf-embed .pdf-page-numbers",
+    ".pdf-embed .pdf-open-button",
+  ]) {
+    assert.match(rule(selector), /white-space:\s*nowrap/);
+  }
 });

@@ -4,11 +4,7 @@ import {
   TypesRegistry,
   TypesRegistryConflict,
 } from "../../../src/plugins/obsidianCompat/types-registry";
-import {
-  editablePropertyKind,
-  parseTypesDocument,
-  wirePropertyType,
-} from "../../../src/plugins/obsidianCompat/types-document";
+import { parseTypesDocument } from "../../../src/plugins/obsidianCompat/types-document";
 
 function registryFixture(source: string | undefined) {
   const state = {
@@ -42,7 +38,7 @@ function registryFixture(source: string | undefined) {
   return { registry, state };
 }
 
-test("B1: wire types retain aliases, multitext and tags; UI conversion is separate", () => {
+test("B1: wire types retain aliases, multitext and tags", () => {
   const values = {
     title: "text",
     count: "number",
@@ -57,12 +53,6 @@ test("B1: wire types retain aliases, multitext and tags; UI conversion is separa
   };
   const parsed = parseTypesDocument(JSON.stringify({ types: values }));
   assert.deepEqual(parsed.types, values);
-  assert.equal(editablePropertyKind("multitext"), "list");
-  assert.equal(wirePropertyType("list"), "multitext");
-  assert.equal(editablePropertyKind("aliases"), "aliases");
-  assert.equal(wirePropertyType("aliases"), "aliases");
-  assert.equal(editablePropertyKind("tags"), "tags");
-  assert.equal(editablePropertyKind("future-type"), undefined);
   assert.ok(Object.isFrozen(parsed.types));
 });
 

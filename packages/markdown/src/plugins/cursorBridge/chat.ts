@@ -5,7 +5,7 @@ import { openCursorChat } from "./cursor";
 export async function runChat(
   ctx: Context,
   text: string,
-  commands: ReadonlySet<string> | undefined,
+  commands: ReadonlySet<string>,
 ): Promise<void> {
   const { hostCommands, dialogs, clipboard } = ctx;
   const target = await openCursorChat(
@@ -31,7 +31,7 @@ export async function runChat(
 export async function runEditFallbackChat(
   ctx: Context,
   text: string,
-  commands: ReadonlySet<string> | undefined,
+  commands: ReadonlySet<string>,
 ): Promise<void> {
   if (!ctx.isLive) {
     return;

@@ -18,17 +18,12 @@ export function imageControls(options: ImageOptions): void {
 }
 
 export function savedImageScale(saved: unknown): number | null {
-  if (!record(saved)) {
-    return null;
-  }
-  if (
+  return record(saved) &&
     typeof saved.scale === "number" &&
     Number.isFinite(saved.scale) &&
     saved.scale > 0
-  ) {
-    return Math.min(8, saved.scale);
-  }
-  return saved.actual === true ? 1 : null;
+    ? Math.min(8, saved.scale)
+    : null;
 }
 
 class ImageControls {
@@ -103,7 +98,7 @@ class ImageControls {
       area.scrollLeft += next.left + x * next.width - point.x;
       area.scrollTop += next.top + y * next.height - point.y;
     }
-    persist({ actual: this.scale !== null, scale: this.scale });
+    persist({ scale: this.scale });
   }
 
   private zoom(factor: number, point?: Point): void {

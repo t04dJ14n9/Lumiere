@@ -14,12 +14,15 @@ import {
 import { sameCell, type TableGrid } from "./grid";
 import type { CellStep } from "./navigation";
 import { tableWordTarget, type WordMotion } from "./word-motion";
+import type { NoteMotion } from "./note-motion-keys";
 
 interface ProjectionActions {
   activate(position: CellPosition): void;
   highlight(): void;
   move(row: number, column: number): boolean;
   arrow(step: CellStep, extend: boolean): boolean;
+  paste?(event: ClipboardEvent): boolean;
+  noteMotion?: NoteMotion;
 }
 
 /** One cell editor projects text into the outer document, including missing cells. */
@@ -82,6 +85,9 @@ export class CellProjection {
       arrow: (step, extend) => this.actions.arrow(step, extend),
       word: (motion, count) => this.moveWord(motion, count),
       documentLine: (line) => this.moveDocumentLine(line),
+      paste: (event) => this.actions.paste?.(event) ?? false,
+      noteMotion: (direction, command) =>
+        this.actions.noteMotion?.(direction, command) ?? false,
       selected: (selected) =>
         this.grid.outer.state.facet(tableSelectionChanges)(selected),
       change: (text, group) => this.projectChange(position, text, group),

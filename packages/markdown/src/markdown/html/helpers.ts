@@ -5,9 +5,10 @@ export interface WikiTarget {
   height?: number;
 }
 /**
- * What a wikilink without an alias shows, as Obsidian shows it: each `#` of
- * a heading or block path reads ` > ` (`Note > Heading`, `Note > ^id`), and
- * a link within the note drops its leading `#` (`[[#A#B]]` reads `A > B`).
+ * What a wikilink without an alias shows in rendered Markdown, as in
+ * Obsidian (Live Preview keeps the path as written): each `#` of a heading
+ * or block path reads ` > ` (`Note > Heading`, `Note > ^id`), and a link
+ * within the note drops its leading `#` (`[[#A#B]]` reads `A > B`).
  */
 export function wikiLinkText(target: string): string {
   const parts = target.split("#").filter(Boolean);
@@ -29,6 +30,40 @@ export function wikiTarget(raw: string): WikiTarget {
       : {}),
   };
 }
+/**
+ * The size a piece of an embed's text gives: a width (`100`), or a width and a
+ * height (`100x50`). Blank space may surround each number, never split it.
+ */
+function embedSize(
+  piece: string,
+): Pick<WikiTarget, "width" | "height"> | undefined {
+  const numbers = piece.split("x").map((number) => number.trim());
+  if (numbers.length > 2 || !numbers.every((n) => /^[0-9]+$/.test(n))) {
+    return undefined;
+  }
+  const [width = 0, height] = numbers.map(Number);
+  return height === undefined ? { width } : { width, height };
+}
+
+/**
+ * An embed's `|` parts, as Obsidian reads them: the file, then its alt text,
+ * then optionally a size. Only the very last part can be the size.
+ */
+export function wikiEmbed(raw: string): WikiTarget & { alt?: string } {
+  const [file = "", ...rest] = raw.replace(/\\\|/g, "|").split("|");
+  const last = rest.at(-1);
+  const size = last === undefined ? undefined : embedSize(last);
+  const alt = (size ? rest.slice(0, -1) : rest).join("|");
+  // Read from the file alone, so no alt text is taken for a second size.
+  const { target, label } = wikiTarget(file);
+  return {
+    target,
+    label: alt || label,
+    ...(alt ? { alt } : {}),
+    ...size,
+  };
+}
+
 export function headingId(text: string): string {
   return text
     .normalize("NFKC")

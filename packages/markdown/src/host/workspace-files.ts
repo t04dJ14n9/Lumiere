@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import type { WorkspaceFiles } from "../shared/workspace-files";
-import { contained } from "./navigation";
+import { contained } from "./navigation-containment";
 import { t } from "@workshop/l10n";
 
 /** VS Code file operations behind `HostWorkspace.files`. Missing files are undefined, not throws. */

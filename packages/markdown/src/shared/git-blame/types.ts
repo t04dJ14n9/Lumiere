@@ -6,7 +6,6 @@ export interface GitBlameSnapshot {
 
 export interface GitBlameOk {
   readonly commit: string;
-  readonly shortCommit: string;
   readonly authorName: string;
   readonly authorEmail: string;
   readonly authorDate: number;
@@ -14,13 +13,12 @@ export interface GitBlameOk {
   readonly subject: string;
   /**
    * Remainder of the commit message after the subject (`git log --format=%b`).
-   * Empty string when the commit has no body; omitted only by older callers.
+   * Empty string when the commit has no body.
    */
-  readonly body?: string;
+  readonly body: string;
   /** Committer unix seconds when distinct from author; used in the hover tooltip. */
   readonly committerDate?: number;
   readonly line: number;
-  readonly boundary?: boolean;
 }
 
 export type GitBlameLineResult =

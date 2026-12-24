@@ -1,8 +1,8 @@
 import { editGroup } from "../document/api";
+import type { Command } from "@codemirror/view";
+import { operateTable } from "../../markdown/tables/operations";
 import {
-  insertRow,
   rectangle,
-  writeCells,
   type CellPosition,
   type CellRange,
 } from "../../markdown/tables/model";
@@ -73,12 +73,6 @@ export class TableKeyboard {
       event.stopPropagation();
       this.projection.hostAction(event.shiftKey ? "redo" : "undo");
     }
-    if (gridSelected && (event.key === "Backspace" || event.key === "Delete")) {
-      event.preventDefault();
-      this.grid.replace(
-        writeCells(this.grid.model, this.selection.range!, [[""]]),
-      );
-    }
   }
 
   private routeGridKey(event: KeyboardEvent, gridSelected: boolean): boolean {
@@ -94,6 +88,12 @@ export class TableKeyboard {
     if (isGridArrow(event)) {
       const rtl = getComputedStyle(this.grid.root).direction === "rtl";
       this.arrow(arrowStep(event.key as ArrowKey, rtl), event.shiftKey);
+      event.preventDefault();
+      event.stopPropagation();
+      return true;
+    }
+    if (isTab(event)) {
+      this.tabFromSelection(event.shiftKey ? -1 : 1);
       event.preventDefault();
       event.stopPropagation();
       return true;
@@ -176,33 +176,78 @@ export class TableKeyboard {
     this.actions.menu(position, { x: bounds.left, y: bounds.bottom });
   }
 
+  /** Tab, Shift+Tab and Enter in the open cell. */
   move(rowStep: number, columnStep: number): boolean {
     if (!this.projection.active || this.projection.inner?.composing) {
       return false;
     }
-    const target = wrapCell(
-      {
-        row: this.projection.active.row + rowStep,
-        column: this.projection.active.column + columnStep,
-      },
+    return this.step(this.projection.active, {
+      row: rowStep,
+      column: columnStep,
+    });
+  }
+
+  /**
+   * Tab over selected cells, as in Obsidian: from the cell the selection
+   * started at, or the one a paste over it left the caret in. A block stays
+   * selected on the same rows and columns; only that cell moves on.
+   */
+  private tabFromSelection(columnStep: -1 | 1): void {
+    const range = this.selection.range!;
+    const from = range.caret ?? range.anchor;
+    const step = { row: 0, column: columnStep };
+    // There is no block of one cell: Tab opens the next one.
+    if (sameCell(range.anchor, range.head)) {
+      this.step(from, step);
+      return;
+    }
+    const target = this.cellAfter(from, step);
+    const row = Math.max(0, target.row);
+    if (!this.grid.model.rows[target.row] && !this.addRow(row)) {
+      return;
+    }
+    // A new row draws the table again, without the selection.
+    const caret = { row, column: target.column };
+    this.selection.range = { ...range, caret };
+    this.selection.highlight();
+    this.grid.root.focus();
+    this.grid.cells[row]![caret.column]!.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  }
+
+  private step(from: CellPosition, step: CellStep): boolean {
+    const target = this.cellAfter(from, step);
+    if (target.row >= 0 && target.row < this.grid.model.rows.length) {
+      return this.openOrSelect(target, "all");
+    }
+    // The new row's cell opens once drawn.
+    const row = Math.max(0, target.row);
+    this.actions.request({ row, column: target.column });
+    const written = this.addRow(row);
+    if (!written) {
+      this.actions.request(undefined);
+    }
+    return written;
+  }
+
+  /** The cell a step reaches, wrapping at a row's ends. */
+  private cellAfter(from: CellPosition, step: CellStep): CellPosition {
+    return wrapCell(
+      { row: from.row + step.row, column: from.column + step.column },
       this.grid.model.alignments.length,
     );
-    if (target.row < 0) {
-      this.leave(-1);
-      return true;
-    }
-    if (target.row >= this.grid.model.rows.length) {
-      // The new row's cell opens when the table is drawn again.
-      this.actions.request(target);
-      const written = this.grid.replace(
-        insertRow(this.grid.model, this.grid.model.rows.length - 1),
-      );
-      if (!written) {
-        this.actions.request(undefined);
-      }
-      return written;
-    }
-    return this.openOrSelect(target, "all");
+  }
+
+  /**
+   * Past either end of the table, a new empty row, as in Obsidian: Shift+Tab
+   * in the first header cell makes it the header.
+   */
+  private addRow(index: number): boolean {
+    return this.grid.replace(
+      operateTable(this.grid.model, { type: "insert", axis: "row", index }),
+    );
   }
 
   arrow(step: CellStep, extend: boolean): boolean {
@@ -290,11 +335,7 @@ export class TableKeyboard {
     const edge =
       this.grid.start() + (direction > 0 ? this.grid.block.source.length : 0);
     const adjacent = doc.lineAt(edge).number + direction;
-    this.entryColumn =
-      this.projection.active?.column ?? this.selection.range?.head.column ?? 0;
-    this.projection.close();
-    delete this.selection.range;
-    this.actions.deactivate();
+    this.release();
     if (adjacent >= 1 && adjacent <= doc.lines) {
       outer.dispatch({
         selection: { anchor: doc.line(adjacent).from },
@@ -314,6 +355,38 @@ export class TableKeyboard {
     outer.focus();
   }
 
+  /** Leave the grid, remembering the column for the way back in. */
+  private release(): void {
+    this.entryColumn =
+      this.projection.active?.column ?? this.selection.range?.head.column ?? 0;
+    this.projection.close();
+    delete this.selection.range;
+    this.actions.deactivate();
+  }
+
+  /**
+   * Leave the table for a motion through the note (see `noteMotionKeys`). One
+   * that ends at the caret inside the table, at the note's start or end, opens
+   * the corner cell there.
+   */
+  leaveFor(direction: -1 | 1, command: Command): boolean {
+    const outer = this.grid.outer;
+    const from = this.grid.start();
+    const to = from + this.grid.block.source.length;
+    this.release();
+    this.selection.highlight();
+    outer.focus();
+    outer.dispatch({ selection: { anchor: direction < 0 ? from : to } });
+    command(outer);
+    const { head, empty } = outer.state.selection.main;
+    if (empty && head >= from && head <= to) {
+      this.enterCorner(direction < 0 ? 1 : -1);
+    } else {
+      outer.state.facet(tableSelectionChanges)(!empty);
+    }
+    return true;
+  }
+
   /** Open the first or last row's cell; false when none opens. */
   enter(direction: -1 | 1): boolean {
     return this.projection.open(
@@ -327,6 +400,17 @@ export class TableKeyboard {
       direction < 0 ? "all" : 0,
     );
   }
+
+  /** Open the first cell at its start, or (-1) the last cell at its end. */
+  enterCorner(direction: -1 | 1): boolean {
+    const { rows, alignments } = this.grid.model;
+    const position =
+      direction < 0
+        ? { row: rows.length - 1, column: alignments.length - 1 }
+        : { row: 0, column: 0 };
+    const text = rows[position.row]![position.column]!.text;
+    return this.projection.open(position, direction < 0 ? text.length : 0);
+  }
 }
 
 function isGridArrow(event: KeyboardEvent): boolean {
@@ -335,6 +419,12 @@ function isGridArrow(event: KeyboardEvent): boolean {
     !event.altKey &&
     !event.metaKey &&
     !event.ctrlKey
+  );
+}
+
+function isTab(event: KeyboardEvent): boolean {
+  return (
+    event.key === "Tab" && !event.altKey && !event.metaKey && !event.ctrlKey
   );
 }
 

@@ -52,16 +52,16 @@ export async function openCursorChat(
   execute: Execute,
   copy: (text: string) => Promise<void>,
   selectionText: string,
-  commands?: ReadonlySet<string>,
+  commands: ReadonlySet<string>,
 ): Promise<CursorChatTarget> {
   if (
-    commands?.has(CURSOR_COMMANDS.chat) !== false &&
+    commands.has(CURSOR_COMMANDS.chat) &&
     (await tryCommand(execute, CURSOR_COMMANDS.chat))
   ) {
     return "chat";
   }
   if (
-    commands?.has(CURSOR_COMMANDS.chatFallback) !== false &&
+    commands.has(CURSOR_COMMANDS.chatFallback) &&
     (await tryCommand(execute, CURSOR_COMMANDS.chatFallback))
   ) {
     if (selectionText) {
@@ -87,10 +87,10 @@ export async function openCursorChat(
  */
 export async function openCursorEdit(
   execute: Execute,
-  commands?: ReadonlySet<string>,
+  commands: ReadonlySet<string>,
   target?: CursorEditInvocation,
 ): Promise<CursorEditTarget> {
-  if (commands?.has(CURSOR_COMMANDS.edit) === false) {
+  if (!commands.has(CURSOR_COMMANDS.edit)) {
     return undefined;
   }
   const args = target ? [editArgs(target)] : [];
@@ -103,26 +103,8 @@ export async function openCursorEdit(
 }
 
 /** Whether the Cursor Edit command id is present in a discovered command set. */
-export function cursorEditAvailable(
-  commands: ReadonlySet<string> | undefined,
-): boolean {
-  return commands?.has(CURSOR_COMMANDS.edit) !== false;
-}
-
-/**
- * Close a Cursor Edit prompt bar by id. Cursor keeps prompt bars keyed by note
- * URI; if one survives dismiss, the next `modal.generate` reuses it and returns
- * undefined — which we surface as "Cursor Edit is unavailable".
- */
-export async function closeCursorEditPrompt(
-  execute: Execute,
-  promptId: string,
-): Promise<void> {
-  try {
-    await execute(CURSOR_COMMANDS.closePromptBar, promptId);
-  } catch {
-    // Best-effort: a missing command must not block mirror cleanup.
-  }
+export function cursorEditAvailable(commands: ReadonlySet<string>): boolean {
+  return commands.has(CURSOR_COMMANDS.edit);
 }
 
 function editArgs(target: CursorEditInvocation): {

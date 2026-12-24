@@ -17,10 +17,6 @@ import {
 } from "../../../src/plugins/livePreview/registry";
 import type { RenderPass } from "../../../src/plugins/render/api";
 import { features } from "../../../src/plugins/catalog";
-import { PluginGraph } from "../../../src/plugins/plugin-graph";
-import type { PluginDeclaration } from "../../../src/plugins/plugin-graph";
-import * as hostPlugins from "../../../src/plugins/host";
-import * as webviewPlugins from "../../../src/plugins/webview";
 import {
   foldRange,
   foldingChanged,
@@ -173,21 +169,6 @@ for (const manifest of features) {
     assert.deepEqual(f.root.ledger.snapshot(), {});
   });
 }
-
-test("the graph's service providers are the plugins that really provide them", async () => {
-  const f = fixture();
-  await f.configure(settingsFor(new Set(features.map((item) => item.id))));
-  const graph = new PluginGraph([
-    ...Object.values(hostPlugins),
-    ...Object.values(webviewPlugins),
-  ] as PluginDeclaration[]);
-  for (const [service, owner] of f.root.providers) {
-    if (owner !== "root") {
-      assert.equal(graph.providers.get(service), owner, service);
-    }
-  }
-  await f.root.dispose();
-});
 
 test("queued setting updates settle on the latest configuration and recover after invalid input", async () => {
   const f = fixture();
@@ -372,7 +353,10 @@ test("seeded catalog toggle sequence ends with fresh-start owner order", async (
 test("folding owns ranges, restores late and preserves folds across configuration update", async () => {
   const f = fixture();
   f.contributions.restore(
-    { folded: [{ from: 9, to: 15 }], future: { x: 1 } },
+    {
+      folded: [{ from: 9, to: 15, edges: ["# Heading", "body"] }],
+      future: { x: 1 },
+    },
     "note.md",
   );
   assert.equal(f.view.state.field(foldState, false), undefined);

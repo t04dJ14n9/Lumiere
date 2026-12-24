@@ -1,4 +1,4 @@
-import { fuzzyScore } from "../../shared/fuzzy";
+import { fuzzyMatch, fuzzyScore } from "../../shared/fuzzy";
 import type { Candidate } from "./candidates";
 interface Ranked {
   entry: Candidate;
@@ -73,6 +73,22 @@ function scoreOf(query: string, entry: Candidate): number | undefined {
       ? fuzzyScore(query, entry.withExtension)
       : undefined;
   return extended === undefined ? undefined : extended - 2 - entry.penalty;
+}
+
+/**
+ * What of a suggestion's `label` the query matched, as flat `from, to` pairs
+ * (CodeMirror's `getMatch`). A match on something else, a path, marks nothing.
+ */
+export function labelMatches(
+  kind: "link" | "heading" | "block" | "tag" | "display",
+  query: string,
+  label: string,
+): number[] {
+  const ranges =
+    kind === "block"
+      ? wordRanges(query, label)
+      : fuzzyMatch(query, label)?.matches;
+  return (ranges ?? []).flat();
 }
 
 /** Most recently changed first, as Obsidian lists notes before anything is typed. */

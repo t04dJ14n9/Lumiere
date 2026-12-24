@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import path from "node:path";
-// Same baseline as PDF Workbench, with architecture boundaries for this project.
+// The lint baseline, with architecture boundaries for this project.
 const pdfPlugins = /\/packages\/pdf\/src\/extension\/plugins\/([^/]+)\/(.+)$/;
 /** Whether an import or re-export brings in types only, which compile away. */
 function isTypeOnly(node) {
@@ -191,7 +191,6 @@ export default tseslint.config(
           "./packages/markdown/src/plugins/tsconfig.host.json",
           "./packages/markdown/src/plugins/tsconfig.webview.json",
           "./packages/markdown/src/workers/tsconfig.json",
-          "./packages/markdown/src/workers/tsconfig.web.json",
           "./packages/pdf/tsconfig.json",
           "./packages/pdf/src/host/tsconfig.json",
           "./packages/pdf/src/extension/tsconfig.json",

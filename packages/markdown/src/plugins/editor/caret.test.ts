@@ -94,6 +94,8 @@ test("Vim's normal, visual, replace, pending and prompt carets ignore the native
       const appearance = caretAppearance(
         { ...base, cursorStyle },
         mode as CaretMode,
+        true,
+        "vscodevim",
       );
       assert.equal(
         appearance.style,
@@ -113,12 +115,20 @@ test("Vim's normal, visual, replace, pending and prompt carets ignore the native
 test("insert mode is the native caret in all six styles, as in VSCodeVim", () => {
   for (const cursorStyle of styles) {
     assert.deepEqual(
-      caretAppearance({ ...base, cursorStyle }, "insert"),
-      caretAppearance({ ...base, cursorStyle }, "typing"),
+      caretAppearance({ ...base, cursorStyle }, "insert", true, "vscodevim"),
+      caretAppearance({ ...base, cursorStyle }, "typing", true, "vscodevim"),
     );
   }
-  assert.equal(caretAppearance({ ...base, cursorWidth: 3 }, "insert").width, 3);
-  assert.equal(caretAppearance({ ...base, cursorWidth: 0 }, "insert").width, 2);
+  assert.equal(
+    caretAppearance({ ...base, cursorWidth: 3 }, "insert", true, "vscodevim")
+      .width,
+    3,
+  );
+  assert.equal(
+    caretAppearance({ ...base, cursorWidth: 0 }, "insert", true, "vscodevim")
+      .width,
+    2,
+  );
 });
 
 test("normal typing honours all six native styles and their thicknesses", () => {
@@ -131,7 +141,12 @@ test("normal typing honours all six native styles and their thicknesses", () => 
     ["character", 1],
   ];
   styles.forEach((cursorStyle, index) => {
-    const appearance = caretAppearance({ ...base, cursorStyle }, "typing");
+    const appearance = caretAppearance(
+      { ...base, cursorStyle },
+      "typing",
+      true,
+      "vscodevim",
+    );
     assert.equal(appearance.style, cursorStyle);
     assert.deepEqual(
       [appearance.width, appearance.height],
@@ -140,9 +155,17 @@ test("normal typing honours all six native styles and their thicknesses", () => 
     );
   });
   for (const cursorWidth of [0, -1, NaN, Infinity]) {
-    assert.equal(caretAppearance({ ...base, cursorWidth }, "insert").width, 2);
+    assert.equal(
+      caretAppearance({ ...base, cursorWidth }, "insert", true, "vscodevim")
+        .width,
+      2,
+    );
   }
-  assert.equal(caretAppearance({ ...base, cursorWidth: 5 }, "insert").width, 5);
+  assert.equal(
+    caretAppearance({ ...base, cursorWidth: 5 }, "insert", true, "vscodevim")
+      .width,
+    5,
+  );
 });
 
 test("native blinking selects distinct hard, smooth, phase, expand or solid animations outside visual mode", () => {
@@ -154,7 +177,12 @@ test("native blinking selects distinct hard, smooth, phase, expand or solid anim
     "solid",
   ] as const) {
     for (const mode of modes) {
-      const { variables } = caretAppearance({ ...base, cursorBlinking }, mode);
+      const { variables } = caretAppearance(
+        { ...base, cursorBlinking },
+        mode,
+        true,
+        "vscodevim",
+      );
       const steady = cursorBlinking === "solid" || mode === "visual";
       assert.equal(
         variables["--caret-animation"],
@@ -201,6 +229,7 @@ test("smooth movement respects off, explicit navigation and all movement", () =>
           { ...base, cursorSmoothCaretAnimation },
           mode,
           isExplicitMove,
+          "vscodevim",
         );
         const enabled =
           cursorSmoothCaretAnimation === "on" ||
@@ -308,10 +337,9 @@ test("only the vscodevim profile fills the line, in every mode", () => {
   }
 });
 
-test("a modal source that gives no profile keeps VSCodeVim's full-line shapes", () => {
+test("a modal source's profile decides whether the caret fills the line", () => {
   const withSource = (source: object) =>
     ({ state: { facet: () => source } }) as unknown as EditorView;
-  assert.equal(caretFillsLine(withSource({ mode: () => "normal" })), true);
   assert.equal(
     caretFillsLine(
       withSource({ mode: () => "normal", profile: () => "obsidian" }),

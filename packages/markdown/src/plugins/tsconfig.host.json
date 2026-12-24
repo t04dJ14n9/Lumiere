@@ -4,11 +4,5 @@
     "lib": ["ES2022"],
     "types": ["node", "vscode"]
   },
-  "include": [
-    "**/host.ts",
-    "**/manifest.ts",
-    "**/protocol.ts",
-    "**/api.ts",
-    "plugin-graph.ts"
-  ]
+  "include": ["**/host.ts", "**/manifest.ts", "**/protocol.ts", "**/api.ts"]
 }

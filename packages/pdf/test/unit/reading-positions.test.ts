@@ -6,10 +6,7 @@ import {
   PdfViewPreferences,
 } from "../../src/host/viewer/preferences";
 import type { PdfState } from "../../src/shared/host";
-import {
-  savedPosition,
-  type ReadingPosition,
-} from "../../src/shared/reading-position";
+import { type ReadingPosition } from "../../src/shared/reading-position";
 import type { ViewState } from "../../src/shared/view-state";
 
 const at = (page: number): ReadingPosition => ({
@@ -56,15 +53,6 @@ test("every PDF's place is kept in one state entry, and the oldest are forgotten
   prefs.save("file:///new.pdf", at(1));
   assert.equal(prefs.position("file:///p3.pdf")?.page, 30);
   assert.equal(prefs.position("file:///p4.pdf"), undefined);
-});
-
-test("a place an earlier version kept is read, and its entry goes once saved", () => {
-  const legacy = "vscodian.pdf.readingPosition:file:///old.pdf";
-  const { prefs, stored } = preferences({ [legacy]: savedPosition(at(7)) });
-  assert.equal(prefs.position("file:///old.pdf")?.page, 7);
-  prefs.save("file:///old.pdf", at(8));
-  assert.equal(stored.has(legacy), false);
-  assert.equal(prefs.position("file:///old.pdf")?.page, 8);
 });
 
 test("the place is kept once the view is still, not only when the editor closes", async () => {

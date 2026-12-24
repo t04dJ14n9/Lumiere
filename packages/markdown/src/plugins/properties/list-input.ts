@@ -4,7 +4,7 @@ import { inputText, setInputText, setInputValidity } from "./value-input";
 export function bindListInput(
   list: HTMLElement,
   input: HTMLElement,
-  actions: { commit(refocus?: boolean): boolean; save(): void; leave(): void },
+  actions: { commit(refocus?: boolean): boolean; save(): void },
 ): void {
   input.addEventListener("input", () => setInputValidity(input, ""));
   input.addEventListener("compositionstart", () => {
@@ -44,7 +44,7 @@ export function bindListInput(
 function listInputKey(
   event: KeyboardEvent,
   input: HTMLElement,
-  actions: { commit(refocus?: boolean): boolean; save(): void; leave(): void },
+  actions: { commit(refocus?: boolean): boolean; save(): void },
 ): void {
   if (event.isComposing) {
     return;
@@ -54,7 +54,9 @@ function listInputKey(
     event.stopPropagation();
     setInputText(input, "");
     setInputValidity(input, "");
-    actions.leave();
+    input
+      .closest<HTMLElement>("[data-property-row]")
+      ?.focus({ preventScroll: true });
     return;
   }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {

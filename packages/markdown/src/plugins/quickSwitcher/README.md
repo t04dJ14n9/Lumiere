@@ -12,9 +12,10 @@ video, PDFs, canvases and bases, as Obsidian's default "Show attachments"),
 notes' aliases and links whose note does not exist yet with Obsidian's
 fuzzy scoring, accents folded as in 1.15.0 (`src/shared/fuzzy.ts`): a file matches on its name, or on its
 path a point lower, and an excluded file ranks 10 points lower. An empty query
-lists recently opened notes and attachments (mtime fallback for notes).
+lists recently opened notes and attachments (mtime fallback for notes), with
+the note or PDF in front second, so Enter goes back to the one before it.
 Choosing a missing note, or pressing Enter on a name no note has, creates it in
-the new-note folder.
+the new-note folder, from the new-note template when one is set.
 
 Obsidian's switcher keys work while the list is open: Mod+Enter opens the
 choice in a tab of its own (one that stays open, as Obsidian's new tab),
@@ -41,6 +42,7 @@ switcher sets): its command notes how to open, then accepts the selected row
 - Injects the host services `hostCommands`, `dialogs`, `activeEditor`, `settings` and `navigation`, plus `vaults`.
 - Settings: `vscodian.markdown.plugins.quickSwitcher.enabled`,
   `vscodian.markdown.files.newNoteFolder`,
+  `vscodian.markdown.files.newNoteTemplate`,
   `vscodian.markdown.vault.showUnsupportedFiles` (off: notes and the attachments
   Obsidian opens; on: every file of the vault, such as `.csv` or `.zip`).
 
@@ -58,7 +60,8 @@ switcher sets): its command notes how to open, then accepts the selected row
   `keybindings.json`:
   `{ "key": "ctrl+o", "mac": "cmd+o", "command": "vscodian.markdown.quickSwitcher", "when": "activeCustomEditorId == 'vscodian.markdown.editor'" }`.
 - An empty query lists recently opened files (workspace storage), then falls
-  back to recently modified for notes never opened here. Obsidian lists only
+  back to recently modified for notes never opened here. A note moves to the
+  front each time its tab comes to the front. Obsidian lists only
   recently opened files, attachments included; here an attachment counts as
   opened when it was opened from the switcher, since VS Code's image and PDF
   editors do not report opens to VSCodian.
@@ -67,3 +70,6 @@ switcher sets): its command notes how to open, then accepts the selected row
   and URLs by their titles.
 - Mod+Alt+Shift+Enter (Obsidian's open in a new window) is not bound. The
   switcher keys rely on VS Code's quick pick and context keys.
+- While a large vault is still being listed after opening, the list is
+  partial, and creating a name whose note is not listed yet makes a second
+  note.

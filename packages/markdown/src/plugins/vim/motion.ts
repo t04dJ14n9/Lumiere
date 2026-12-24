@@ -33,6 +33,9 @@ export function installBlockMotion(
     const policy = context.consume();
     const eligible = entering;
     entering = false;
+    if (unit === "line") {
+      preview?.revealCaretBlock?.(view);
+    }
     const result = original.call(cm, start, amount, unit, goalColumn);
     if (unit !== "line" || preview?.mode !== "livePreview") {
       return result;

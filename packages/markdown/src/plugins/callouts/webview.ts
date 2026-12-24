@@ -8,10 +8,11 @@ import type {} from "../livePreview/api";
 import { resolveCalloutIcon } from "../../webview/ui/icons";
 import { MarkdownBlock } from "../../webview/ui/markdown-widget";
 import { insertCalloutCommand, isCallout } from "./edit";
+import { registerCalloutMenu } from "./menu";
 const disclosureChanged = StateEffect.define<null>();
 export const calloutsWebview: Plugin = {
   name: "callouts",
-  inject: { required: ["editor", "commands", "render", "livePreview"] },
+  inject: { required: ["editor", "commands", "render", "livePreview", "rpc"] },
   apply(ctx) {
     const folds = new DisclosureState(ctx.editor.source);
     ctx.effect(() => ctx.editor.viewState.contribute("folds", folds));
@@ -25,6 +26,7 @@ export const calloutsWebview: Plugin = {
     registerCalloutRenderer(ctx);
     registerDisclosures(ctx, folds, cleanups);
     registerInsertion(ctx);
+    registerCalloutMenu(ctx);
   },
 };
 

@@ -15,356 +15,351 @@
     {
       "command": "vscodian.pdf.lookUp",
       "title": "Look Up",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.openSettings",
       "title": "Open Settings",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(settings-gear)"
     },
     {
       "command": "vscodian.pdf.changeSetting",
       "title": "Change Setting\u2026",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.toggleSmoothScrolling",
       "title": "Toggle Smooth Scrolling",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.toggleKeyboardShortcuts",
       "title": "Toggle Keyboard Shortcuts",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.setDefaultZoom",
       "title": "Set Default Zoom\u2026",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.setDefaultPageLayout",
       "title": "Set Default Page Layout\u2026",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.setDefaultScrollMode",
       "title": "Set Default Scrolling\u2026",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.enterZen",
       "title": "Enter Zen Mode",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(screen-full)"
     },
     {
       "command": "vscodian.pdf.exitZen",
       "title": "Exit Zen Mode",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(screen-normal)"
     },
     {
       "command": "vscodian.pdf.previousPageKeepingPlace",
       "title": "Previous Page, Keeping Place",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.nextPageKeepingPlace",
       "title": "Next Page, Keeping Place",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.copyLinkForAgent",
       "title": "Copy Link for Agents",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(comment-discussion)",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.copyLinkForNotes",
       "title": "Copy Link for Notes",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive"
-    },
-    {
-      "command": "vscodeEmbedPdf.bridge.envelope",
-      "title": "Selection Envelope",
-      "category": "PDF"
     },
     {
       "command": "vscodian.pdf.openLocation",
       "title": "Open Location\u2026",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.openNativeLink",
       "title": "Open PDF Link",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.goToOutlineItem",
       "title": "Go to Outline Item\u2026",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.expandOutline",
       "title": "Expand All",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(expand-all)"
     },
     {
       "command": "vscodian.pdf.enableOutlineFollowCursor",
       "title": "Follow Cursor",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.disableOutlineFollowCursor",
       "title": "Follow Cursor",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(check)"
     },
     {
       "command": "vscodian.pdf.toggleSidePanel",
       "title": "Toggle Side Panel",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.showSidePanel",
       "title": "Show Side Panel",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(layout-sidebar-left-off)",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.hideSidePanel",
       "title": "Hide Side Panel",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(layout-sidebar-left)",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.copyMcpSetup",
       "title": "Copy MCP Setup for Claude Code / Codex\u2026",
-      "category": "PDF"
+      "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.previousPage",
       "title": "Previous Page",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(chevron-up)",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.canGoBack"
     },
     {
       "command": "vscodian.pdf.nextPage",
       "title": "Next Page",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(chevron-down)",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.canGoForward"
     },
     {
       "command": "vscodian.pdf.goToPage",
       "title": "Go to Page\u2026",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(list-ordered)"
     },
     {
       "command": "vscodian.pdf.zoomOut",
       "title": "Zoom Out",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(zoom-out)"
     },
     {
       "command": "vscodian.pdf.zoomIn",
       "title": "Zoom In",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(zoom-in)"
     },
     {
       "command": "vscodian.pdf.selectZoom",
       "title": "Zoom\u2026",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(search-fuzzy)"
     },
     {
       "command": "vscodian.pdf.fitWidth",
       "title": "Fit Width",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(arrow-both)"
     },
     {
       "command": "vscodian.pdf.fitPage",
       "title": "Fit Page",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(screen-full)"
     },
     {
       "command": "vscodian.pdf.find",
       "title": "Find in PDF",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(search)"
     },
     {
       "command": "vscodian.pdf.toggleOutline",
       "title": "Toggle Outline",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(list-tree)"
     },
     {
       "command": "vscodian.pdf.selectTextTool",
       "title": "Select Text Tool",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(whole-word)"
     },
     {
       "command": "vscodian.pdf.selectRegionTool",
       "title": "Select Region Tool",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(inspect)"
     },
     {
       "command": "vscodian.pdf.highlightSelection",
       "title": "Highlight",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
       "command": "vscodian.pdf.underlineSelection",
       "title": "Underline",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
       "command": "vscodian.pdf.strikeoutSelection",
       "title": "Strikeout",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
       "command": "vscodian.pdf.squigglySelection",
       "title": "Squiggly",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
       "command": "vscodian.pdf.highlightWithNote",
       "title": "Highlight with Note",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasTextSelection"
     },
     {
       "command": "vscodian.pdf.editAnnotationNote",
       "title": "Edit Note\u2026",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
       "command": "vscodian.pdf.annotationColor.yellow",
       "title": "Yellow",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
       "command": "vscodian.pdf.annotationColor.red",
       "title": "Red",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
       "command": "vscodian.pdf.annotationColor.blue",
       "title": "Blue",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
       "command": "vscodian.pdf.annotationColor.green",
       "title": "Green",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
       "command": "vscodian.pdf.annotationColor.purple",
       "title": "Purple",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
       "command": "vscodian.pdf.annotationColor.black",
       "title": "Black",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
       "command": "vscodian.pdf.annotationUndo",
       "title": "Undo Annotation",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(discard)",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.annotationRedo",
       "title": "Redo Annotation",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(redo)",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.annotationRetrySave",
       "title": "Retry Annotation Save",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.saveAnnotationsIntoPdf",
       "title": "Save Annotations into This PDF",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.exportAnnotatedCopy",
       "title": "Export Annotated Copy…",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.deleteAnnotation",
       "title": "Delete Annotation",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
     {
       "command": "vscodian.pdf.selectToolbarMode",
       "title": "Choose Toolbar Location\u2026",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(layout)"
     },
     {
       "command": "vscodian.pdf.cyclePageColors",
       "title": "Cycle Page Colors",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(color-mode)",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.actualSize",
       "title": "Actual Size (100%)",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(symbol-numeric)",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.selectView",
       "title": "View\u2026",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(layout)",
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
       "command": "vscodian.pdf.singlePage",
       "title": "Single Page",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(file)",
       "enablement": "vscodian.pdf.pdfActive",
       "toggled": "vscodian.pdf.pageLayout == 'single'"
@@ -372,7 +367,7 @@
     {
       "command": "vscodian.pdf.twoPageSpread",
       "title": "Two Pages (1\u20132, 3\u20134)",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(book)",
       "enablement": "vscodian.pdf.pdfActive",
       "toggled": "vscodian.pdf.pageLayout == 'spread'"
@@ -380,7 +375,7 @@
     {
       "command": "vscodian.pdf.twoPageCover",
       "title": "Two Pages with Cover (1, 2\u20133)",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(book)",
       "enablement": "vscodian.pdf.pdfActive",
       "toggled": "vscodian.pdf.pageLayout == 'spreadCover'"
@@ -388,7 +383,7 @@
     {
       "command": "vscodian.pdf.continuousScroll",
       "title": "Continuous Scrolling",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(list-ordered)",
       "enablement": "vscodian.pdf.pdfActive",
       "toggled": "vscodian.pdf.scrollMode == 'continuous'"
@@ -396,7 +391,7 @@
     {
       "command": "vscodian.pdf.pageByPage",
       "title": "Page-by-page Scrolling",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(file)",
       "enablement": "vscodian.pdf.pdfActive",
       "toggled": "vscodian.pdf.scrollMode == 'paged'"
@@ -404,7 +399,7 @@
     {
       "command": "vscodian.pdf.verticalScroll",
       "title": "Vertical Scrolling",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(arrow-down)",
       "enablement": "vscodian.pdf.pdfActive",
       "toggled": "vscodian.pdf.scrollDirection == 'vertical'"
@@ -412,7 +407,7 @@
     {
       "command": "vscodian.pdf.horizontalScroll",
       "title": "Horizontal Scrolling",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(arrow-right)",
       "enablement": "vscodian.pdf.pdfActive",
       "toggled": "vscodian.pdf.scrollDirection == 'horizontal'"
@@ -420,14 +415,14 @@
     {
       "command": "vscodian.pdf.historyBack",
       "title": "Back to Previous Location",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(arrow-left)",
       "enablement": "vscodian.pdf.historyBack"
     },
     {
       "command": "vscodian.pdf.historyForward",
       "title": "Forward to Next Location",
-      "category": "PDF",
+      "category": "VSCodian PDF",
       "icon": "$(arrow-right)",
       "enablement": "vscodian.pdf.historyForward"
     },
@@ -598,10 +593,6 @@
       }
     ],
     "commandPalette": [
-      {
-        "command": "vscodeEmbedPdf.bridge.envelope",
-        "when": "false"
-      },
       {
         "command": "vscodian.pdf.expandOutline",
         "when": "false"
@@ -948,39 +939,46 @@
         "group": "3_pdfView@2"
       },
       {
-        "command": "vscodian.pdf.singlePage",
+        "submenu": "vscodian.pdf.pageView",
         "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "3_pdfView@3"
+      }
+    ],
+    "vscodian.pdf.pageView": [
+      {
+        "command": "vscodian.pdf.singlePage",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
+        "group": "0_layout@1"
       },
       {
         "command": "vscodian.pdf.twoPageSpread",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@4"
+        "group": "0_layout@2"
       },
       {
         "command": "vscodian.pdf.twoPageCover",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@5"
+        "group": "0_layout@3"
       },
       {
         "command": "vscodian.pdf.continuousScroll",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@6"
+        "group": "1_scroll@1"
       },
       {
         "command": "vscodian.pdf.pageByPage",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@7"
+        "group": "1_scroll@2"
       },
       {
         "command": "vscodian.pdf.verticalScroll",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@8"
+        "group": "2_direction@1"
       },
       {
         "command": "vscodian.pdf.horizontalScroll",
         "when": "webviewId == 'vscodian.pdf.viewer'",
-        "group": "3_pdfView@9"
+        "group": "2_direction@2"
       }
     ],
     "vscodian.pdf.annotationColor": [
@@ -1014,6 +1012,10 @@
     {
       "id": "vscodian.pdf.annotationColor",
       "label": "Change Color"
+    },
+    {
+      "id": "vscodian.pdf.pageView",
+      "label": "Page View"
     }
   ],
   "configuration": {
@@ -1029,21 +1031,17 @@
         "default": "auto",
         "enum": [
           "auto",
-          "cursor",
-          "chat",
           "claudeCode",
           "codex",
           "clipboard"
         ],
         "enumDescriptions": [
           "Claude Code or Codex, whichever is installed; asks which when both are; with neither, only copy.",
-          "Only copy, as Clipboard does (kept for older settings: Cursor's chat is no longer opened).",
-          "Only copy, as Clipboard does (kept for older settings: VS Code's chat is no longer opened).",
           "Claude Code: a new conversation with the context typed in.",
           "Codex: the context attached to the thread as a file.",
           "Only copy the context."
         ],
-        "markdownDescription": "Where **Send IDE Context to Agent…** sends the context. **Copy Link for Agents** never opens an agent chat: it only writes a quote or page link to the clipboard. `cursor` and `chat` remain for older settings and only copy."
+        "markdownDescription": "Where **Send IDE Context to Agent…** sends the context. **Copy Link for Agents** never opens an agent chat: it only writes a quote or page link to the clipboard."
       },
       "vscodian.pdf.regionImageCache.maxSizeMB": {
         "type": "number",
@@ -1067,7 +1065,7 @@
           "VS Code status bar entries for page, zoom, View, page colors and navigation.",
           "No status-bar PDF entries: keyboard shortcuts, menus and the command palette only."
         ],
-        "markdownDescription": "Where the page, zoom, find and page-colors controls of the PDF viewer appear. Slim and floating viewer bars were removed. Every control also has a command and a keyboard shortcut."
+        "markdownDescription": "Where the page, zoom, find and page-colors controls of the PDF viewer appear. Every control also has a command and a keyboard shortcut."
       },
       "vscodian.pdf.toolbar.statusBarButtons": {
         "type": "string",
@@ -1087,7 +1085,7 @@
       "vscodian.pdf.agentBridge.enabled": {
         "type": "boolean",
         "default": false,
-        "markdownDescription": "**Experimental, off by default.** Serve the current PDF selection to coding agents (VS Code chat, Cursor, Claude Code, Codex) over a local MCP server: 127.0.0.1 only, a random port, a bearer token, no browser origins. It starts and stops when this changes. **PDF: Copy MCP Setup for Claude Code / Codex\u2026** gives the command that connects those agents."
+        "markdownDescription": "**Experimental, off by default.** Serve the current PDF selection to coding agents (VS Code chat, Cursor, Claude Code, Codex) over a local MCP server: 127.0.0.1 only, a random port, a bearer token, no browser origins. It starts and stops when this changes. **VSCodian PDF: Copy MCP Setup for Claude Code / Codex\u2026** gives the command that connects those agents."
       },
       "vscodian.pdf.view.defaultZoom": {
         "type": [
@@ -1158,7 +1156,7 @@
         "type": "string",
         "default": ".vscodian/pdf-annotations",
         "scope": "resource",
-        "markdownDescription": "Where VSCodian keeps each PDF's EmbedPDF annotation bundle (`embedpdf/annotations`), named by the PDF's SHA-256 (`<sha256>.json`). VSCodian no longer reads annotation files written by VSCodian 0.1.61 or earlier. A relative path is inside the PDF's workspace folder (the home folder for a PDF outside every folder); `~/…` is inside the home folder; an absolute path is used as it is. Changing it does not move existing files."
+        "markdownDescription": "Where VSCodian keeps each PDF's EmbedPDF annotation bundle (`embedpdf/annotations`), named by the PDF's SHA-256 (`<sha256>.json`). A relative path is inside the PDF's workspace folder (the home folder for a PDF outside every folder); `~/…` is inside the home folder; an absolute path is used as it is. Changing it does not move existing files."
       },
       "vscodian.pdf.annotations.protectedFolders": {
         "type": "array",
@@ -1174,7 +1172,7 @@
       "vscodian.pdf.keyboardShortcuts": {
         "type": "boolean",
         "default": true,
-        "markdownDescription": "Default keyboard shortcuts of the PDF viewer, active only while a PDF is the active editor and focus is not in an input, the side bar, the panel or the auxiliary bar. They take Ctrl/\u2318+G (Go to Line elsewhere), Ctrl/\u2318+0 (focus the side bar), Ctrl/\u2318+= and Ctrl/\u2318+- (zoom the window) and Ctrl/\u2318+F in that situation. Turn off to leave every key to VS Code; each **PDF:** command can still be bound in Keyboard Shortcuts."
+        "markdownDescription": "Default keyboard shortcuts of the PDF viewer, active only while a PDF is the active editor and focus is not in an input, the side bar, the panel or the auxiliary bar. They take Ctrl/\u2318+G (Go to Line elsewhere), Ctrl/\u2318+0 (focus the side bar), Ctrl/\u2318+= and Ctrl/\u2318+- (zoom the window) and Ctrl/\u2318+F in that situation. Turn off to leave every key to VS Code; each **VSCodian PDF:** command can still be bound in Keyboard Shortcuts."
       },
       "vscodian.pdf.view.restoreOnReopen": {
         "type": "boolean",

@@ -2,7 +2,7 @@ import { EditorView, ViewPlugin } from "@codemirror/view";
 import type { SelectionRange, StateEffect } from "@codemirror/state";
 import type { BaseContext, Infer } from "@workshop/core";
 import type {} from "./api";
-import { chromeInsetTop } from "../../webview/ui/chrome-inset";
+import { restoredSelection } from "../../webview/ui/editor-focus";
 import type { ScrollHold } from "./api";
 import { keepTextBelowStill } from "./keep-below-still";
 import type { viewState } from "./protocol";
@@ -319,15 +319,15 @@ class ViewState {
 
   /**
    * The next scroll to `position` puts its line `yMargin` px below the top of
-   * the viewport (below the embedder's controls, as a scroll margin would) and
-   * holds it there as a restored view's line is held: until the layout has
-   * settled, the reader scrolls or types, or another place is pinned.
+   * the viewport and holds it there as a restored view's line is held: until
+   * the layout has settled, the reader scrolls or types, or another place is
+   * pinned.
    */
   holdAtTop(view: EditorView, position: number, yMargin: number): ScrollHold {
     const hold = (margin: number): void =>
       this.pin(view, {
         from: position,
-        offset: chromeInsetTop(view.dom.ownerDocument) + margin,
+        offset: margin,
         text: true,
         left: view.scrollDOM.scrollLeft,
         applied: false,
@@ -357,8 +357,15 @@ class ViewState {
     };
   }
 
-  /** Restore presentation without the unfolding and centering of source navigation. */
-  restoreViewState(view: EditorView, saved: EditorViewState): void {
+  /**
+   * Restore presentation without the unfolding and centering of source
+   * navigation. `isJump`: the reader asked to go there (Go Back).
+   */
+  restoreViewState(
+    view: EditorView,
+    saved: EditorViewState,
+    { isJump = false } = {},
+  ): void {
     const length = view.state.doc.length;
     const effects: StateEffect<unknown>[] = [];
     if (saved.scrollAnchor) {
@@ -379,6 +386,7 @@ class ViewState {
         head: Math.min(saved.head, length),
       },
       effects,
+      annotations: restoredSelection.of(!isJump),
     });
     if (!saved.scrollAnchor) {
       view.scrollDOM.scrollTop = saved.scrollTop;

@@ -15,3 +15,22 @@ test("bold, italics and link keys stop in the editor so VS Code does not run the
     assert.equal(binding.stopPropagation, true, key);
   }
 });
+
+test("with table cells selected, formatting acts on the cells and editing commands leave the hidden caret alone", async () => {
+  const f = fixture();
+  await f.configure({ formatting: { enabled: true, config: {} } });
+  const formatted: (string | null)[] = [];
+  f.root.on("formatting/cellSelection", () => ({
+    format: (marker) => formatted.push(marker),
+  }));
+  const before = f.view.state.doc.toString();
+  const run = (id: string) => f.handlers.get(`editor:${id}`)!();
+  for (const id of ["toggle-bold", "toggle-italics", "clear-formatting"]) {
+    assert.equal(run(`${id}`), true, id);
+  }
+  for (const id of ["set-heading-2", "insert-link", "delete-paragraph"]) {
+    assert.equal(run(id), false, id);
+  }
+  assert.deepEqual(formatted, ["**", "*", null]);
+  assert.equal(f.view.state.doc.toString(), before);
+});

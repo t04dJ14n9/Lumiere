@@ -31,7 +31,6 @@ import {
   quickSwitcherHost,
   wordCountHost,
   linkUpdatesHost,
-  bridgeHost,
   attachmentsHost,
   scratchHost,
   templatesHost,
@@ -55,8 +54,8 @@ export interface BootstrapOptions {
 
 /**
  * Start VSCodian's plugins in `root` (the extension's plugin tree;
- * tests get a fresh one). Nothing here may import `vscode`: other editors
- * start the same plugins over their own host services.
+ * tests get a fresh one). Nothing here may import `vscode`: unit tests start
+ * the same plugins over fake host services.
  */
 export async function bootstrap(
   host: HostServices,
@@ -122,7 +121,6 @@ const DEFERRED_WINDOW_FEATURES = [
   "outline",
   "quickSwitcher",
   "wordCount",
-  "bridge",
   "ideContext",
   "attachments",
   "scratch",
@@ -150,7 +148,6 @@ function startWindowFeatures(root: BaseContext, host: HostServices): void {
     quickSwitcherHost,
     wordCountHost,
     linkUpdatesHost,
-    bridgeHost,
     ideContextHost,
     attachmentsHost,
     scratchHost,

@@ -12,11 +12,9 @@ export async function open(
     features = {},
     notes = {},
     gitBaseline,
-    vimStatusBar = false,
     propertyTypes = {},
     propertiesCollapsed = false,
   }: {
-    vimStatusBar?: boolean;
     gitBaseline?: string;
     /** The vault's property types, as the host answers them. */
     propertyTypes?: PropertyTypes;
@@ -42,7 +40,6 @@ export async function open(
       features,
       notes,
       gitBaseline,
-      vimStatusBar,
       propertyTypes,
       propertiesCollapsed,
     }) => {
@@ -53,7 +50,6 @@ export async function open(
       window.harness.features = features;
       window.harness.notes = notes;
       window.harness.gitBaseline = gitBaseline;
-      window.harness.vimStatusBar = vimStatusBar;
       await window.harness.open(preset);
     },
     {
@@ -63,7 +59,6 @@ export async function open(
       features,
       notes,
       gitBaseline,
-      vimStatusBar,
       propertyTypes,
       propertiesCollapsed,
     },

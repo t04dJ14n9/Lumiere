@@ -1,13 +1,13 @@
 # VSCodian — design and architecture
 
-Status: design, 7 October 2026. Audience: the agent implementing it (Codex)
-and the owner reviewing it. Read this document, then
-[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), before writing code.
+Status: design, first written 7 October 2026. Audience: whoever changes the
+Markdown code, and the owner reviewing it. What the owner decided later is in
+[docs/DECISIONS.md](../../docs/DECISIONS.md).
 
 VSCodian is a VS Code and Cursor extension that edits Markdown the
 way Obsidian does: one CodeMirror 6 surface in Live Preview, where Markdown
 renders in place and reveals its syntax around the caret. It is extracted from
-LLM Wiki for VS Code (`~/Code/human-learning`), as PDF Workbench
+LLM Wiki for VS Code (`~/Code/human-learning`), as VSCodian PDF
 (`~/Code/vscode-embedPDF`) was. It is rebuilt around one idea taken from
 [DeepSeek Harness](https://deepseek.com/harness/en/) and its
 [Cordis](https://github.com/cordiverse/cordis) kernel: **everything is a
@@ -26,7 +26,7 @@ plugin**.
 | Vault model | One host-side vault index (Obsidian's MetadataCache) replaces the three link resolvers and four whole-workspace scans in the source |
 | Host/webview contract | Typed RPC with validated schemas both ways. Plugins get namespaced channels; no hand-rolled request-ID maps |
 | Outside extensions | API v1: host plugins loaded through the API into an isolated context, plus data-only webview contributions (markers, actions, rendered code blocks). Webview code modules from other extensions are a designed v2 extension point |
-| Template | Mirror PDF Workbench: single package, `pnpm`, esbuild, `pnpm check` / `test:browser` / `test:vscode`, generated `contributes`, frozen versioned API, `API.md`, `CAPABILITIES.md` |
+| Template | Mirror VSCodian PDF: single package, `pnpm`, esbuild, `pnpm check` / `test:browser` / `test:vscode`, generated `contributes`, frozen versioned API, `API.md`, `CAPABILITIES.md` |
 | LLM Wiki | Not migrated in this project. LLM Wiki keeps its editor until a separate migration decision. Its Query badges and source links map onto API v1 (§18.4) |
 
 Open questions for the owner are in §25. Each has a recommended default, so
@@ -426,8 +426,10 @@ src/plugins/<id>/
 └── README.md      purpose, Obsidian behaviour, services, events, limits
 ```
 
-`src/plugins/host.ts` and `src/plugins/webview.ts` list the halves for the two
-bundles. A unit test checks that every manifest's surfaces match those lists.
+`src/plugins/host.ts` lists the host halves. The webview bundle imports the
+core halves in `src/webview/bootstrap.ts` and loads each feature's through
+`src/webview/features.ts`. A unit test checks that every manifest's surfaces
+match them.
 ESLint `no-restricted-imports` forbids one plugin importing another plugin's
 files except `manifest.ts`, `protocol.ts` and `api.ts`, and forbids plugins
 importing `src/host` or `src/webview` except `src/webview/ui` (webview halves
@@ -457,8 +459,7 @@ the editor, renders, edits, contributes commands or views, reads the vault
 index, writes other files, uses the network, hands selections to agents);
 the `Capability` type in `src/shared/manifest.ts` lists them. Precedence is
 `src/plugins/plugin-order.ts` and dependencies are derived from each
-plugin's `inject` (`src/plugins/plugin-graph.ts`); the manifest declares
-neither. A unit test keeps `commands`, `keybindings` and `views` in step
+plugin's `inject`; the manifest declares neither. A unit test keeps `commands`, `keybindings` and `views` in step
 with `contributes`, allows `editorProvider` only on `editor`, and requires
 `network` plugins to check workspace trust.
 
@@ -501,9 +502,9 @@ VS Code needs static `contributes`. `scripts/generate-contributions.ts` builds
 
 ### 6.5 Plugin management UI
 
-As in PDF Workbench: **VSCodian: Manage Plugins** opens Settings
-filtered to `vscodian.markdown.plugins`, and **Show Plugin Status** shows a
-quick pick of states for the active editor. `setPluginEnabled` and
+**VSCodian: Manage Plugins** opens Settings filtered to
+`vscodian.markdown.plugins`, and **Show Plugin Status** shows a quick pick of
+states for the active editor. `setPluginEnabled` and
 `resetPluginOverride` take an explicit scope (user, workspace, folder).
 
 ## 7. Services
@@ -661,8 +662,8 @@ Split `vscode-extension/src/markdown/provider.ts` (752 lines) into:
 
 The editor is described by an `EditorProvider` (`src/shared/editor-provider.ts`:
 view type, display name, file patterns, document kind, panel options);
-`workshop.registerEditor(provider, open)` and `src/host/editor-panels.ts`
-register whatever provider they are given and know nothing about Markdown.
+`registerEditor(provider, host, open)` in `src/host/editor-panels.ts`
+registers whatever provider it is given and knows nothing about Markdown.
 `MARKDOWN_EDITOR` is the single source of the view type and patterns for
 associations, reclaiming, navigation, renames and generated contributions.
 
@@ -752,7 +753,7 @@ parse: `links`, `embeds`, `tags`, `headings`, `sections`, `blocks` (`^id`),
 `footnotes`, `listItems` (with task status), `frontmatter`,
 `frontmatterLinks`, `aliases`. Positions are `{ line, col, offset }` for start
 and end. This module is the single source for headings (`noteHeadings`),
-fragments (`noteFragment`), tags (`noteTags`) and footnotes; those functions
+fragments (`noteFragment`), tags and footnotes; those functions
 become views over metadata.
 
 ### 10.3 HTML renderer
@@ -820,8 +821,8 @@ interface BlockRenderer {
   match(node: SyntaxNodeRef, state: EditorState): boolean;
   /** 'reveal' shows source while selected; 'widget' stays rendered (tables, properties). */
   editing: 'reveal' | 'widget';
-  /** Reveal only while the editor has focus (display math, as in Obsidian). */
-  revealsOnlyWhileFocused?: boolean;
+  /** Only the caret reveals it, not the find bar's match (images). */
+  revealsOnlyAtCaret?: boolean;
   /** While revealed, mark the source lines and keep the render after them. */
   editingPreview?: { sourceClass: string; isBlock?(state, block): boolean };
   widget(block: RenderBlock): WidgetType;
@@ -850,6 +851,12 @@ rendered by the engine itself.
 
 One function, `revealed(state, from, to, kind)`, used by every renderer:
 
+- Nothing is revealed unless the note has the keyboard focus and the caret has
+  been placed since it opened, as in Obsidian 1.16.2
+  (`webview/ui/editor-focus.ts`; docs/OBSIDIAN_REVEAL_RULES.md, "Focus"). The
+  focus is a state field kept from the page's own focus events, so block
+  decorations can read it; a change redraws only the blocks the selection
+  touches.
 - A range is revealed when any selection range touches it. Blocks include the
   end of their last line, so the caret after the last character keeps source.
   This is the source's `editing()` rule, which prevents lost input at a block's
@@ -860,22 +867,20 @@ One function, `revealed(state, from, to, kind)`, used by every renderer:
 - While composing (IME) or dragging with the mouse, decorations are mapped,
   not rebuilt (Obsidian skips rebuilds in both cases). Add the drag case; the
   source handles only composition.
-- The find bar's current match reveals the source around it, as Obsidian's
-  search highlight does. Find selects each match, so the selection rule above
-  covers most syntax; the renderers that keep rendering under a selection
-  or without focus (footnote references, display math) also reveal
-  for the match while the bar is open (`findMatchTouches`,
-  `livePreview/find-match.ts`).
-- Display math (`$$…$$`, as a block or inline) reveals only while the editor
-  has focus, as everything does in Obsidian; without focus it stays rendered
-  wherever the caret is. While revealed, the formula is typeset again just
-  after its closing `$$`: a block below the source when the `$$` have their
-  lines to themselves, otherwise inline after the `$$` (Obsidian 1.15.0;
-  #698 item 23). The focus is a state field (`livePreview/editor-focus.ts`),
-  set from CodeMirror's focus-change transactions, so block decorations can
-  read it; a focus change redraws only the blocks the selection touches.
-- Images (`![[a.png]]`, `![alt](a.png)`) reveal as links do, with or
-  without focus (their inspector takes it), and keep the image just after
+- The matches the find bar highlights (the current one, and all after Find
+  all) reveal the source around them, with or without the note's focus, as
+  Obsidian's search highlight does. They are not the selection, so the reveal
+  rules count them beside it while the bar is open (`revealed`,
+  `revealRanges`); what the selection does not reveal (footnote references,
+  tables) asks for them alone (`findMatchTouches`, `livePreview/find-match.ts`),
+  and images do not count them (`revealedAtCaret`).
+- Display math (`$$…$$`, as a block or inline): while revealed, the formula is
+  typeset again just after its closing `$$`: a block below the source when the
+  `$$` have their lines to themselves, otherwise inline after the `$$` (read in
+  Obsidian 1.16.2; #698 item 23).
+- Images (`![[a.png]]`, `![alt](a.png)`) reveal as links do, at the caret
+  (their buttons and inspector take the focus without ending that), not under
+  a match of the find bar, and keep the image just after
   the source as display math keeps its formula: a block below it when the
   embed is alone on its line (after any list or quote marker), inline
   after it otherwise. This is Obsidian
@@ -935,11 +940,12 @@ Multi-root workspaces have one index per vault.
 ```ts
 interface VaultIndex {
   readonly root: Uri;
-  files(): readonly VaultFile[];                       // path, basename, extension, mtime, size
+  files(): readonly VaultFile[];                       // path, basename, extension, mtime, ctime, size
   metadata(path: string): NoteMetadata | undefined;    // §10.2
   resolveLink(linktext: string, sourcePath: string): VaultFile | undefined;
   resolveLinkCandidates(linktext: string, sourcePath: string): readonly VaultFile[];
   linkText(target: VaultFile, sourcePath: string): string;  // honours the new-link format
+  markdownPath(target: VaultFile, sourcePath: string): string;  // the same, for a Markdown link
   resolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   unresolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   backlinks(targetPath: string): readonly Backlink[];       // computed, not stored
@@ -951,13 +957,13 @@ interface VaultIndex {
 
 - Files: a flat path map plus `uniqueFileLookup` (lower-case basename →
   files), updated on create, delete and rename.
-- Metadata: `{ path → { mtime, size, hash } }` and `{ hash → NoteMetadata }`.
+- Metadata: `{ path → { mtime, ctime, size, hash } }` and `{ hash → NoteMetadata }`.
   An unchanged hash is not parsed again.
 - Parsing runs in `dist/workers/vault.cjs` (`worker_threads`), one file in
   flight, receiving the text as a transferable buffer. The host is never
   blocked for more than about 16 ms by indexing.
 - Persistence: JSON in `context.storageUri` (per workspace), written
-  atomically at most every 2 seconds. At start, files whose `mtime` and `size`
+  atomically at most every 2 seconds (30 for a note that was only edited). At start, files whose `mtime` and `size`
   match are not re-read. Orphaned metadata is collected periodically.
 - Link maps: `resolvedLinks` and `unresolvedLinks` per source. When a file is
   created, deleted or renamed, only sources whose link sets mention its name
@@ -1013,15 +1019,20 @@ folder coexist, a click opens the folder note and the index picks the
 sibling file. On a case-sensitive disk, the index can find `Index.md`
 while a click on the folder looks for `index.md` and reveals the folder.
 
-`linkText(target, source)` implements the new-link format: `shortest`
-(basename when unique, else path), `relative` or `absolute`, as in Obsidian's
-`fileToLinktext`. Suggestions and link updates use it.
+`linkText(target, source)` implements the new-link format for wikilinks:
+`shortest` (basename when unique, else path), `relative` or `absolute`, as in
+Obsidian's `fileToLinktext`. `markdownPath(target, source)` is its Markdown
+counterpart (`shared/link-path.ts`, which attachments and link updates use
+too): the path keeps `.md`, `absolute` starts with `/`, and a path that would
+be read as another file, as a URL or trimmed gets `./`, `../` or `/`. The
+destination is then percent-encoded by `@workshop/agents/link-destination`,
+only where a raw character would break the link.
 
 ### 12.4 Resources and containment (`resources` plugin)
 
 `NoteResources` keeps its containment checks: a resource must lie inside the
 vault root, `realpath` must not escape it on `file:` URIs, and on virtual file
-systems symbolic links are refused. It no longer searches; it asks
+systems symbolic links are refused. It does not search; it asks
 `vault.resolveLink`. Webview URLs carry `?v=<mtime>` to defeat caching, as now.
 
 ## 13. Plugin catalogue
@@ -1054,7 +1065,7 @@ corresponds to. "Source" names the module on the source branch.
 | `callouts` | callouts | on | livePreview, render | `render.ts` callouts, `render/disclosure.ts` |
 | `math` | MathJax | on | render, livePreview | `editor/math.ts`, `render/typeset.ts` |
 | `diagrams` | Mermaid | on | render | `render/typeset.ts` |
-| `codeBlocks` | highlighting, copy button, editable fences | on | render, livePreview | `code-source.ts`, `code-highlight.ts`, `code-selection.ts` |
+| `codeBlocks` | highlighting, copy button, editable fences | on | render, livePreview | `code-source.ts`, `block-colors.ts`, `code-highlight.ts`, `code-selection.ts` |
 | `footnotes` | footnotes, inline footnotes | on | livePreview, render | `footnote-widget.ts`, footnote parts of `hybrid-*` |
 | `tasks` | task checkboxes, also in embeds | on | render, livePreview, documents | `render/tasks.ts`, `TaskBox`, session `task` |
 | `tags` | tag rendering, tag search, **Tags** view | on | vault, livePreview, workbench | `TagWidget`, `host/tag-search.ts`, `shared/tag-tree.ts` |
@@ -1107,10 +1118,12 @@ Short specifications, beyond the source's tested behaviour:
   removes the in-webview outline panel and its
   **Toggle Outline** title action.
 - **backlinks** and **outgoingLinks**: native views in the VSCodian
-  activity-bar container (§25). Group by file, one trimmed context line per
-  reference, collapsed **Unlinked mentions** section (basename occurrences
-  outside links, computed on demand), and a status bar count for the active
-  note (inverting `resolvedLinks`). Both are on by default, as Obsidian's core
+  activity-bar container (§25). Backlinks groups by file with one trimmed
+  context line per reference and has a status bar count for the active note
+  (inverting `resolvedLinks`); Forward Links lists one row per destination and
+  `#…` part in the order of the note, read in Obsidian 1.16.2. Both have a
+  collapsed **Unlinked mentions** section (names and aliases of notes outside
+  links into the vault, computed on demand). Both are on by default, as Obsidian's core
   plugins are (owner decision, 2026-12-15); turning a switch off hides its
   view. Backlinks is one view that follows the note or PDF in front: for a PDF
   it lists the notes that link to it, each line naming the link's page and
@@ -1167,11 +1180,13 @@ the active editor. They work in the command palette, keybindings and menus.
 | `insertMathBlock` | `editor:insert-mathblock` | math | — |
 | `insertLink` | `editor:insert-link` | formatting | Mod+K |
 | `insertWikilink` | `editor:insert-wikilink` | links | — |
+| `editLink`, `copyLink` | `editor:edit-link`, `editor:copy-link` | links | — |
 | `insertEmbed` | `editor:insert-embed` | embeds | — |
 | `insertTable` | `editor:insert-table` | tables | — |
 | `insertHorizontalRule` | `editor:insert-horizontal-rule` | formatting | — |
 | `insertFootnote` | `editor:insert-footnote` | footnotes | — |
 | `insertCallout` | `editor:insert-callout` | callouts | — |
+| `changeCalloutType` | `editor:change-callout-type` | callouts | — |
 | `setHeading0`…`setHeading6` | `editor:set-heading-0`…`6` | formatting | Mod+Alt+0…6 (#310; 1.15.0 binds none by default) |
 | `toggleChecklist` | `editor:toggle-checklist-status` | tasks | Mod+L (as 1.15.0), not in Cursor, where the key opens the chat |
 | `cycleListChecklist` | `editor:cycle-list-checklist` | tasks | — (1.15.0 binds none) |
@@ -1206,8 +1221,7 @@ Rules:
   Mod+Enter and Mod+Alt+Enter are contributed (Mod+K and Mod+L not in
   Cursor), each scoped to the focused note. All but Mod+; are also handled in
   the editor's own keymap, which stops the event so VS Code does not run them
-  twice and which works in hosts without VS Code's keybindings; Find and
-  Replace are the editor's own keys. A second owner decision (2026-11-21)
+  twice; Find and Replace are the editor's own keys. A second owner decision (2026-11-21)
   gave Alt+Enter and Mod+Enter back to Obsidian's link commands: until then
   Alt+Enter was VSCodian's Page Preview key and Mod+Enter followed in place.
   The link keys act on the caret of the editor that has the focus, a table
@@ -1233,7 +1247,12 @@ Rules:
   Highlight (the colours) and Insert (`src/shared/editor-menus.ts`; a
   manifest's menu item names its submenu, and the generator contributes
   VS Code's `submenus`). Each command also contributes VS Code's
-  `shortTitle` (Bold); VS Code's context menus keep the title.
+  `shortTitle` (Bold); VS Code's context menus keep the title. A right-click
+  on a link or a drawn callout adds context keys (`links/menu-link.ts`,
+  `callouts/menu.ts`) that leave items out, as Obsidian does: Format on any
+  link; with nothing selected, on a link to a file or on a callout, what acts
+  at the caret (`WITHOUT_CARET_ITEMS`): Format, Insert, Paste and, through VS
+  Code's `preventDefaultContextMenuItems`, its Cut, Copy and Paste.
   Context-dependent items (tables, property chips) keep in-editor menus via
   the `menu` service and `editor/menu`.
 - Vim ex commands `:w`, `:q`, `:wq`, `:x`, `:u`, `:red` map to host actions
@@ -1279,6 +1298,7 @@ default (§25).
 | Use [[Wikilinks]] | `vscodian.markdown.links.useWikilinks` | `true` |
 | Automatically update internal links | `vscodian.markdown.linkUpdates.mode` (`prompt` \| `always` \| `never`; resource scope, and Always Update saves `always` for the renamed file's workspace folder) | `prompt` (Obsidian's `alwaysUpdateLinks: false`, which also asks; owner decision 2026-11-13: keep it) |
 | Default location for new notes | `vscodian.markdown.files.newNoteFolder` (empty = vault root, `.` = current folder, or a path) | empty |
+| Default template for new notes | `vscodian.markdown.files.newNoteTemplate` (a path from the vault root; empty = blank notes) | empty |
 | Default location for new attachments | `vscodian.markdown.files.attachmentFolder` (same forms, plus `./sub`) | empty |
 | Excluded files | `vscodian.markdown.vault.excludedFiles` (path prefixes and `/regex/` as in Obsidian; globs too when written in VS Code) | `[]` |
 | Delete attachments when deleting files | `vscodian.markdown.attachments.deleteUnlinkedAttachments` (`ask` \| `always` \| `never`) for notes deleted in VS Code; attachments only they linked, to the trash per `files.enableTrash` | `ask` |
@@ -1414,27 +1434,24 @@ The host `links` plugin owns one pipeline:
        (`#Heading`) moves in place whatever the key, except to the side:
        VS Code shows a note once in a group;
      - folders: §12.3;
-     - other files: `vscode.open`, so PDFs use PDF Workbench when it is the
+     - other files: `vscode.open`, so PDFs use VSCodian PDF when it is the
        default;
      - unresolved wikilinks: create the note in the new-note folder
-       (`vscodian.markdown.files.newNoteFolder`) and open it, as Obsidian
-       does.
+       (`vscodian.markdown.files.newNoteFolder`), with the text of the
+       new-note template (`vscodian.markdown.files.newNoteTemplate`), and
+       open it, as Obsidian does; a missing `.base` or `.canvas` is made as
+       that file, empty.
 
 ## 17. Copy Link for Agents (`agentBridge` plugin)
 
-Owner decision (2026-10-09): the Copy for Agent command, Mod+Alt+C, its
-title button and menu items are removed; plain Ctrl/Cmd+C copies text.
-The single remaining action was then renamed **Copy Link for Agent** (it
-was Ask Agent about Selection; its title is now Copy Link for Agents); it keeps producing the text below, copies
+Owner decision (2026-10-09): no separate command copies the text alone; plain
+Ctrl/Cmd+C does that. **Copy Link for Agents** produces the text below, copies
 it, and opens a chat only when the editor's own chat is the only agent or
-`copyLinkForAgent.target` forces one. Nothing was published, so the
-command and setting are `copyLinkForAgent` (formerly `copyForAgent`,
-`askAgentAboutSelection`, `askAgent.target`) with no migration, and the
-public API has no agent methods or service. Review fixes (round 1) settled the names
-shared with Agent PDF Viewer: plugin `agentBridge`, service class
-`AgentHandoff`, command `copyLinkForAgent`; the plugin setting is now
+`copyLinkForAgent.target` forces one. The public API has no agent methods or
+service. The names are shared with VSCodian PDF: plugin `agentBridge`, service
+class `AgentHandoff`, command `copyLinkForAgent`; the plugin setting is
 `vscodian.markdown.plugins.agentBridge.enabled`. The text format is shared with
-Agent PDF Viewer and specified in `docs/agent-handoff-format.md`.
+VSCodian PDF and specified in `docs/agent-handoff-format.md`.
 
 Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
 
@@ -1446,25 +1463,19 @@ Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
   reference uses the full URI. Lines are 1-based, from source offsets (a
   selection ending at column 0 excludes that line, as now).
 - Line numbers must match the file on disk. With unsaved changes, interactive
-  Copy Link for Agents offers **Save and Copy**, **Copy Text Only** or **Cancel**, as
-  PDF Workbench does.
+  Copy Link for Agents offers **Save and Copy**, **Copy Text Only** or **Cancel**.
 - The selection is captured from the webview with `editor.captureSelection`
   after a flush, and is rejected if the document version moved (as
   `captureActiveSelectionContext` does). A table cell selection maps to its
   source range.
+- Owner decision (2026-12-24): a passage over 1,000 characters is not quoted.
+  The reference alone is copied, with no setting; the agent reads the lines
+  it names (`docs/agent-handoff-format.md`, Long selections). Copy Text Only
+  has no reference, so it keeps the whole text.
 - Available from the editor context menu, the selection menu and the
   command palette.
 
-### 17.1 Bridge envelope
-
-Copy Link for Agents still copies the text above and may open a chat. A
-separate `bridge` plugin publishes a versioned JSON envelope
-(`docs/bridge-envelope.md`) for the same selection and does not open a
-chat. Agent PDF Viewer stays a second extension: `vscodeEmbedPdf.bridge.envelope`
-is called only when that command is registered. The envelope is a workbench
-protocol, not note metadata, and it is not a shared Back/Forward history.
-
-### 17.2 Copy Link for Notes (`editor` plugin)
+### 17.1 Copy Link for Notes (`editor` plugin)
 
 **Copy Link for Notes** (`vscodian.markdown.copyLinkForNotes`) is the sibling
 for pasting into a note rather than an agent chat. It lives in the core
@@ -1489,8 +1500,9 @@ so it adds nothing to startup or the webview.
 - The quote is `blockquote` from `@workshop/agents/handoff`, the same `> `
   quoting as the agent payload. The format is pure (`shared/note-link.ts`).
 - The path is `/` plus the note's path in its workspace folder (the nearest
-  one when folders nest), each segment percent-encoded with `encodeLinkPath`
-  so spaces and parentheses cannot end the link. A leading `/` is read from the
+  one when folders nest), percent-encoded with `encodeLinkPath`
+  (`@workshop/agents/link-destination`, the rule every written link follows) so
+  spaces and parentheses cannot end the link. A leading `/` is read from the
   vault root, which is the nearest `.obsidian` folder above the note or else
   the workspace folder. The link is exact when the vault root is the workspace
   folder; a `.obsidian` folder nested between the note and the workspace
@@ -1560,7 +1572,7 @@ export interface MarkdownWorkshopApi {
 
 `SelectionSnapshot` is frozen and host-held: `{ id, editorId, documentId,
 version, isDirty, sourceSha256?, from, to, startLine, endLine, text }`.
-Errors use PDF Workbench's codes (`EditorNotFound`, `InvalidArgument`,
+Errors use these codes (`EditorNotFound`, `InvalidArgument`,
 `PluginDisabled`, `StaleSelection`, `DocumentDirty`, `SourceChanged`,
 `Cancelled`, `DuplicateContribution`, …).
 
@@ -1593,8 +1605,7 @@ context.subscriptions.push(wiki);
 - They follow the same lifecycle, gating and error isolation. Enablement
   comes from `vscodian.markdown.plugins.external`.
 - IDs are namespaced under an installed owner extension; namespaces prevent
-  accidents but do not authenticate extensions sharing a host (same caveat as
-  PDF Workbench).
+  accidents but do not authenticate extensions sharing a host.
 
 ### 18.3 Markers
 
@@ -1620,7 +1631,7 @@ become an external plugin that resolves its anchors and sets markers.
 
 ### 18.4 Data-only webview contributions
 
-- **Selection and title actions**, as in PDF Workbench: plain labels and IDs;
+- **Selection and title actions**: plain labels and IDs;
   the callback runs in the host.
 - **Code block processors**: `ctx.codeBlocks.register({ language, render(source, context, token) })`
   returns `{ markdown }` or `{ html }`. The webview `codeBlocks` plugin claims
@@ -1732,8 +1743,8 @@ logic are tested on `EditorState` without a browser.
 checks that the editor boots, edits, saves and undoes, with later owner-approved
 targeted regressions. They are kept passing; new cases need explicit owner
 approval. The source branch's browser suites, fuzzers and native scenarios are
-not ported. Run the existing suites after `pnpm check`, in that order, before
-every push (`pnpm check:full`). Native tests are local only, not GitHub Actions.
+not ported. [AGENTS.md](../../AGENTS.md) says which suite runs when; GitHub
+Actions runs the native tests too.
 
 ### 21.3 Computer-use acceptance
 
@@ -1758,7 +1769,7 @@ running", and "visual parity not observed".
 
 ## 22. Build and toolchain
 
-Same toolchain as PDF Workbench: pnpm, TypeScript (strict,
+The toolchain: pnpm, TypeScript (strict,
 `noUncheckedIndexedAccess`), esbuild, ESLint flat config with
 `consistent-type-imports`, Playwright, `@vscode/vsce`. Prettier (default
 options) formats the code, and `pnpm check` runs `prettier --check` first.
@@ -1784,12 +1795,12 @@ exceptions from changing unnoticed.
   with host types, one compiling `**/webview.ts` and its imports with DOM.
 
 Keep the Prism esbuild plugin (`scripts/prism.mjs`). Generate
-`THIRD_PARTY_NOTICES.md` like PDF Workbench. `.vscodeignore` is an allowlist
+`THIRD_PARTY_NOTICES.md`. `.vscodeignore` is an allowlist
 of `dist/` outputs and the docs.
 
-## 23. Boundaries with LLM Wiki and PDF Workbench
+## 23. Boundaries with LLM Wiki and VSCodian PDF
 
-- No runtime dependency on either. Both are optional neighbours.
+- The Markdown package has no runtime dependency on either.
 - LLM Wiki keeps its editor and identifiers until a separate migration
   decision. If both are installed, users choose with **Reopen Editor With…** or
   `workbench.editorAssociations`.
@@ -1800,7 +1811,7 @@ of `dist/` outputs and the docs.
   knowledge graph, repository sync, learning notes, terminal bridge,
   markdownlint and link diagnostics, Git diff.
 - PDF links open with `vscode.open`. A `page` fragment is passed through as
-  `#page=N`; PDF Workbench reads it.
+  `#page=N`; VSCodian PDF reads it.
 
 ## 24. Problems in the source to fix while porting
 
@@ -1832,7 +1843,7 @@ of `dist/` outputs and the docs.
 
 ## 25. Open questions (recommended defaults in bold)
 
-1. **Name.** **VSCodian** (pairs with PDF Workbench). Changing it is a
+1. **Name.** **VSCodian**. Changing it is a
    find-and-replace across these documents and the manifest.
 2. **Default editor for `*.md`.** **`priority: "default"`** (2026-11-26, the
    owner's choice; it was `"option"` so as not to capture every README in code

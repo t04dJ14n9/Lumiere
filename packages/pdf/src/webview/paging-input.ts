@@ -6,23 +6,31 @@ import { useStageApi, type StageApi } from "./stage-capability";
 
 /** Elements that keep the arrow keys for themselves (text, numbers, menus). */
 const OWN_KEYS =
-  'input, textarea, select, [contenteditable], [role="slider"], [role="spinbutton"], [role="listbox"], [role="menu"], [role="combobox"], .view-menu, .side-panel';
+  'input, textarea, select, [contenteditable], [role="slider"], [role="spinbutton"], [role="listbox"], [role="menu"], [role="combobox"], .side-panel';
 
 export interface PagingInput {
   mode: ScrollMode;
   direction: ScrollDirection;
   /** Turn to the next (1) or previous (-1) page or spread; with `keepPlace`, at the same place in it. */
   step: (delta: 1 | -1, keepPlace?: boolean) => void;
+  /** Go to the first page (-1) or the last (1), as a jump Back returns from. */
+  goToEnd: (delta: 1 | -1) => void;
 }
+
+/** Elements Space presses. Not links: only Enter follows one. */
+const SPACE_KEYS = 'button, summary, [role="button"]';
 
 const MAC = /Mac|iPhone|iPad/u.test(navigator.userAgent);
 
 /**
- * Arrow and Page keys, wherever focus is in the viewer (right after opening,
+ * Arrow, Page, Space, Home and End keys, wherever focus is in the viewer (right after opening,
  * after a click on a page, or after a toolbar button or the View picker took
  * it): pan while there is room, else turn the page; see `keyMove`. Keys with a
  * modifier stay with VS Code and the extension's own shortcuts, except that
  * `arrowsKeepPlace` swaps plain and ⌥ Left/Right (see `swappedArrow`).
+ *
+ * Space is Page Down and Shift+Space Page Up, except on a button, which it
+ * presses.
  *
  * The Stage has no keyboard scrolling of its own, so this pans it by the
  * room its scroll metrics report.
@@ -36,18 +44,20 @@ export function usePagingKeys(input: PagingInput): void {
       const { input, stage } = latest.current;
       if (
         event.defaultPrevented ||
-        (event.target instanceof Element && event.target.closest(OWN_KEYS)) ||
+        isKeptByTarget(event) ||
         handledBeforePanning(event, input.step)
       ) {
         return;
       }
-      const move = keyMove(event.key, keyContext(stage, input));
+      const move = keyMove(pagingKey(event), keyContext(stage, input));
       if (!move) {
         return;
       }
       event.preventDefault();
       if (move.type === "page") {
         input.step(move.delta);
+      } else if (move.type === "end") {
+        input.goToEnd(move.delta);
       } else {
         stage.scrollBy({ left: move.x, top: move.y, behavior: "instant" });
       }
@@ -55,6 +65,24 @@ export function usePagingKeys(input: PagingInput): void {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
+}
+
+/** Whether the focused element does something of its own with the key. */
+function isKeptByTarget({ key, target }: KeyboardEvent): boolean {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+  return Boolean(
+    target.closest(OWN_KEYS) || (key === " " && target.closest(SPACE_KEYS)),
+  );
+}
+
+/** The key as `keyMove` knows it. */
+function pagingKey({ key, shiftKey }: KeyboardEvent): string {
+  if (key !== " ") {
+    return key;
+  }
+  return shiftKey ? "PageUp" : "PageDown";
 }
 
 /** What the viewer can do from where it stands: the room it has to scroll each way. */
@@ -92,8 +120,8 @@ function handledBeforePanning(
     step(swapped.delta, true);
     return true;
   }
+  const shifted = event.shiftKey && event.key !== " ";
   return (
-    !swapped &&
-    (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    !swapped && (event.altKey || event.ctrlKey || event.metaKey || shifted)
   );
 }

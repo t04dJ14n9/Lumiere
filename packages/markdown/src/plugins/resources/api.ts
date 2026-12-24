@@ -1,6 +1,7 @@
 import type { LinkSyntax } from "../../shared/vault-path";
 import type { DiffSide } from "../../shared/git";
 import type { BaseNoteEntry } from "../../markdown/bases";
+import type { FileScope } from "../../markdown/bases/file-scope";
 
 export type { BaseNoteEntry } from "../../markdown/bases";
 
@@ -41,6 +42,16 @@ export interface Resources {
    * `base` block), with that note as the base's `this`.
    */
   bases?(source?: string): Promise<BaseEntries>;
+  /**
+   * The vault's files that are not notes, at least those in `scope`: what a
+   * base that can list or look one up reads besides the notes.
+   */
+  baseFiles?(scope: FileScope): Promise<BaseNoteEntry[]>;
+  /**
+   * The picture `target` names in the file at the vault path `note`, as a
+   * base's row names it: a cover, an `image()` value or a picture in `html()`.
+   */
+  picture?(target: string, note: string): Promise<Resource>;
   peek?(
     target: string,
     source?: string,

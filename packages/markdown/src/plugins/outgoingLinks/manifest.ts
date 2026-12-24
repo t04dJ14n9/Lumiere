@@ -5,6 +5,7 @@ import { viewTitleWhen } from "../../shared/view-context";
 
 const VIEW_ID = contributionId("outgoingLinks");
 const EXTRA_CONTEXT_CONTEXT = `${VIEW_ID}.extraContext`;
+const SORT_DOCUMENT_CONTEXT = `${VIEW_ID}.sortByDocument`;
 const SORT_ALPHABETICAL_CONTEXT = `${VIEW_ID}.sortAlphabetical`;
 const SORT_ALPHABETICAL_REVERSE_CONTEXT = `${VIEW_ID}.sortAlphabeticalReverse`;
 const SORT_MODIFIED_CONTEXT = `${VIEW_ID}.sortByModifiedTime`;
@@ -12,14 +13,15 @@ const SORT_MODIFIED_REVERSE_CONTEXT = `${VIEW_ID}.sortByModifiedTimeReverse`;
 
 export const config = Schema.object({
   sortOrder: Schema.union([
+    "document",
     "alphabetical",
     "alphabeticalReverse",
     "byModifiedTime",
     "byModifiedTimeReverse",
   ])
-    .default("alphabetical")
+    .default("document")
     .description(
-      "Order of Links, Not created yet, and Unlinked mentions in the Forward links view (Obsidian sortOrder). Created-time sorts are omitted: the vault index has mtime only.",
+      "Order of Links and Unlinked mentions in the Forward links view. `document` is the order in the note, as in Obsidian, with links in properties first. The others sort by file name or modified time.",
     ),
   extraContext: Schema.boolean()
     .default(false)
@@ -32,7 +34,7 @@ export default defineManifest({
   id: "outgoingLinks",
   title: "Forward links",
   description:
-    "Forward links view: the notes and files the active note links to, and links not created yet.",
+    "Forward links view: what the active note links to, notes not created yet among them, and unlinked mentions.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["host"],
@@ -40,6 +42,11 @@ export default defineManifest({
   config,
   contributes: {
     commands: [
+      {
+        id: "outgoingLinks.sortByDocument",
+        title: "✓ Order in the note",
+        palette: false,
+      },
       {
         id: "outgoingLinks.sortByAlphabetical",
         title: "✓ File name (A to Z)",
@@ -72,6 +79,12 @@ export default defineManifest({
       },
     ],
     menus: [
+      {
+        command: "outgoingLinks.sortByDocument",
+        location: "view/title",
+        when: viewTitleWhen(VIEW_ID, SORT_DOCUMENT_CONTEXT),
+        group: "outgoingSort@1",
+      },
       {
         command: "outgoingLinks.sortByAlphabetical",
         location: "view/title",

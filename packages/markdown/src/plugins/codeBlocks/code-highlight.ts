@@ -1,3 +1,4 @@
+import { TreeFragment, type ChangedRange, type Tree } from "@lezer/common";
 import { highlightTree } from "@lezer/highlight";
 import Prism, { languageAliases, languageLoaders } from "prism-languages";
 import { createLanguageLoader } from "./language-loader";
@@ -65,11 +66,6 @@ function extractMarkdownFenceLanguages(source: string): string[] {
   return [...found];
 }
 
-export function isLezerLanguageLoaded(language: string): boolean {
-  const id = resolveLezerId(language);
-  return Boolean(id && loadedLezer.has(id));
-}
-
 export function highlight(element: HTMLElement): void {
   const language = /language-([\w-]+)/.exec(element.className)?.[1];
   if (!language) {
@@ -82,7 +78,7 @@ export function highlight(element: HTMLElement): void {
     if (spec) {
       element.innerHTML = renderRangesToHtml(
         source,
-        lezerTokenRanges(source, spec),
+        tokenRanges(source, language),
       );
     }
     return;
@@ -94,42 +90,166 @@ export function highlight(element: HTMLElement): void {
   }
 }
 
-/** Token offsets are UTF-16 offsets, matching the source document. */
+/** A block's code, parsed once and coloured a part at a time. */
+export interface HighlightedCode {
+  /**
+   * The tokens in `from..to`, as UTF-16 offsets into the code. A token that
+   * runs over an end of the range may be cut there.
+   */
+  tokens(from: number, to: number): CodeTokenRange[];
+  /** Whether an edited block can be parsed again only around the edit. */
+  readonly incremental: boolean;
+}
+
+/**
+ * `previous` is the same block before an edit: a Lezer language then parses
+ * again only around what changed.
+ */
+export function highlightSource(
+  source: string,
+  language: string,
+  previous?: HighlightedCode,
+): HighlightedCode {
+  const lezerId = resolveLezerId(language);
+  if (lezerId) {
+    const spec = loadedLezer.get(lezerId);
+    if (spec) {
+      return new ParsedCode(
+        source,
+        spec,
+        previous instanceof ParsedCode ? previous : undefined,
+      );
+    }
+    return prismHighlight([]);
+  }
+  const normalized = normalizeLanguageName(language);
+  const grammar = Prism.languages[language] ?? Prism.languages[normalized];
+  return prismHighlight(grammar ? prismTokenRanges(source, grammar) : []);
+}
+
 export function tokenRanges(
   source: string,
   language: string,
 ): CodeTokenRange[] {
-  if (!source) {
-    return [];
+  return source
+    ? highlightSource(source, language).tokens(0, source.length)
+    : [];
+}
+
+/** Prism reads the whole code at once, so its tokens are only picked from. */
+function prismHighlight(all: CodeTokenRange[]): HighlightedCode {
+  return {
+    incremental: false,
+    tokens: (from, to) =>
+      all.filter((token) => token.to > from && token.from < to),
+  };
+}
+
+class ParsedCode implements HighlightedCode {
+  readonly incremental = true;
+  private readonly tree: Tree;
+  /** A Markdown fence parsed before a language arrived has it uncoloured. */
+  private readonly parsers = loadedLezer.size;
+  /** The part last asked for: moving the caret asks for it again. */
+  private last?: { from: number; to: number; tokens: CodeTokenRange[] };
+
+  constructor(
+    private readonly source: string,
+    private readonly spec: LezerLanguageSpec,
+    previous?: ParsedCode,
+  ) {
+    const fragments =
+      previous?.spec === spec && previous.parsers === this.parsers
+        ? TreeFragment.applyChanges(TreeFragment.addTree(previous.tree), [
+            changedRange(previous.source, source),
+          ])
+        : undefined;
+    this.tree = spec.parser.parse(source, fragments);
   }
-  const lezerId = resolveLezerId(language);
-  if (lezerId) {
-    const spec = loadedLezer.get(lezerId);
-    return spec ? lezerTokenRanges(source, spec) : [];
+
+  tokens(from: number, to: number): CodeTokenRange[] {
+    if (this.last?.from !== from || this.last.to !== to) {
+      const part = { from, to };
+      const tokens = lezerTokenRanges(
+        this.source,
+        this.spec.id,
+        this.tree,
+        part,
+      );
+      this.last = { ...part, tokens };
+    }
+    return this.last.tokens;
   }
-  const normalized = normalizeLanguageName(language);
-  const grammar = Prism.languages[language] ?? Prism.languages[normalized];
-  return grammar ? prismTokenRanges(source, grammar) : [];
+}
+
+/** Long equal stretches are compared natively, this many characters at once. */
+const COMPARED = 1024;
+
+/** The one range that turns `before` into `after`. */
+function changedRange(before: string, after: string): ChangedRange {
+  const shorter = Math.min(before.length, after.length);
+  let start = 0;
+  while (
+    start + COMPARED <= shorter &&
+    before.slice(start, start + COMPARED) ===
+      after.slice(start, start + COMPARED)
+  ) {
+    start += COMPARED;
+  }
+  while (start < shorter && before[start] === after[start]) {
+    start++;
+  }
+  let end = 0;
+  while (
+    end + COMPARED <= shorter - start &&
+    before.slice(-end - COMPARED, before.length - end) ===
+      after.slice(-end - COMPARED, after.length - end)
+  ) {
+    end += COMPARED;
+  }
+  while (
+    end < shorter - start &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  ) {
+    end++;
+  }
+  return {
+    fromA: start,
+    toA: before.length - end,
+    fromB: start,
+    toB: after.length - end,
+  };
 }
 
 function lezerTokenRanges(
   source: string,
-  spec: LezerLanguageSpec,
+  languageId: string,
+  tree: Tree,
+  { from, to }: { from: number; to: number },
 ): CodeTokenRange[] {
-  const tree = spec.parser.parse(source);
   const baseRanges: CodeTokenRange[] = [];
-  highlightTree(tree, lezerTagHighlighter, (from, to, classes) => {
-    if (to > from) {
-      baseRanges.push({ from, to, classes: normalizeTokenClasses(classes) });
-    }
-  });
+  highlightTree(
+    tree,
+    lezerTagHighlighter,
+    (start, end, classes) => {
+      if (end > start) {
+        baseRanges.push({
+          from: start,
+          to: end,
+          classes: normalizeTokenClasses(classes),
+        });
+      }
+    },
+    from,
+    to,
+  );
   const { overrides, removeSpans } = collectAstOverrides(
     source,
-    spec.id,
+    languageId,
     tree,
-    prismTokenRanges,
+    { from, to, prismTokenize: prismTokenRanges },
   );
-  if (overrides.size === 0 && removeSpans.length === 0) {
+  if (overrides.length === 0 && removeSpans.length === 0) {
     return baseRanges;
   }
   const merged = new Map<string, CodeTokenRange>();
@@ -141,8 +261,18 @@ function lezerTokenRanges(
       merged.set(`${range.from}:${range.to}`, range);
     }
   }
-  for (const [key, range] of overrides) {
-    merged.set(key, range);
+  // Cut like the base ranges, so that an override still replaces the base
+  // range of the same node.
+  for (const override of overrides) {
+    const start = Math.max(from, override.from);
+    const end = Math.min(to, override.to);
+    if (start < end) {
+      merged.set(`${start}:${end}`, {
+        from: start,
+        to: end,
+        classes: override.classes,
+      });
+    }
   }
   return [...merged.values()].sort((a, b) => a.from - b.from || a.to - b.to);
 }

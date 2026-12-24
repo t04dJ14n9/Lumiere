@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  anchoredScrollLeft,
   imageBaseWidth,
   imageZoomStyle,
   zoomBarRoom,
@@ -118,56 +117,6 @@ test("the image follows the scaled base, independently of any extra toolbar room
     host: "calc(min(120px, 100%) * 0.25)",
     image: "min(30px, 100%)",
   });
-});
-
-test("zooming in keeps the point under the pointer in place", () => {
-  // 100 px from the left edge of a 400 px element that becomes 800 px wide.
-  assert.equal(
-    anchoredScrollLeft({
-      scrollLeft: 0,
-      pointerX: 100,
-      before: 400,
-      after: 800,
-    }),
-    100,
-  );
-  assert.equal(
-    anchoredScrollLeft({
-      scrollLeft: 50,
-      pointerX: 100,
-      before: 400,
-      after: 800,
-    }),
-    150,
-  );
-});
-
-test("zooming out scrolls back toward the start, and the browser holds it at 0", () => {
-  assert.equal(
-    anchoredScrollLeft({
-      scrollLeft: 300,
-      pointerX: 400,
-      before: 800,
-      after: 400,
-    }),
-    100,
-  );
-});
-
-test("a width that did not change, or has none, leaves the scroll alone", () => {
-  assert.equal(
-    anchoredScrollLeft({
-      scrollLeft: 42,
-      pointerX: 10,
-      before: 400,
-      after: 400,
-    }),
-    42,
-  );
-  assert.equal(
-    anchoredScrollLeft({ scrollLeft: 42, pointerX: 10, before: 0, after: 400 }),
-    42,
-  );
 });
 
 test("an image holds the zoom buttons from 100 px wide and 80 px high, where their bar wraps inside it", () => {

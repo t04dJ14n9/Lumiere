@@ -57,6 +57,7 @@ async function start(
   return {
     root,
     fake,
+    index,
     opened,
     lookups,
     view: fake.trees.get(VIEW_ID)!,
@@ -77,11 +78,7 @@ test("the Tags view lists the vault's tags and a click picks a note to open", as
     "Ideas (1)",
   ]);
   const [project] = await view.source.roots();
-  assert.equal(
-    project!.expanded,
-    false,
-    "hierarchical tag nodes start collapsed",
-  );
+  assert.equal(project!.expanded, true, "parent tags start open");
   assert.deepEqual(project!.command, {
     id: SEARCH_COMMAND,
     args: ["memory:///vault", "project"],
@@ -99,6 +96,27 @@ test("the Tags view lists the vault's tags and a click picks a note to open", as
   assert.deepEqual(opened, [{ uri: uriOf("A.md") }]);
   await root.dispose();
   assert.equal(view.disposed, true);
+});
+
+test("the Tags view refreshes when a file is deleted or renamed, not on a modify alone", async () => {
+  const { root, index, view } = await start({ "A.md": "#a", "B.md": "#b" });
+  assert.deepEqual(await render(view.source), ["a (1)", "b (1)"]);
+
+  // The index has lost a note, and nothing is parsed after it.
+  index.deleteFile("A.md");
+  root.emit("vault/changed", "memory:///vault", {
+    type: "modify",
+    path: "B.md",
+  });
+  await wait(400);
+  assert.deepEqual(await render(view.source), ["a (1)", "b (1)"]);
+  root.emit("vault/changed", "memory:///vault", {
+    type: "delete",
+    path: "A.md",
+  });
+  await wait(400);
+  assert.deepEqual(await render(view.source), ["b (1)"]);
+  await root.dispose();
 });
 
 test("a collapsed Tags view reads no vault until it is shown", async () => {
@@ -184,7 +202,7 @@ test("every use counts, case variants merge, and excluded files are left out", a
   ]);
   await nested.root.dispose();
 
-  const flat = await start(notes, {}, ["Hidden.md"]);
+  const flat = await start(notes, { "tags.viewNested": false }, ["Hidden.md"]);
   assert.deepEqual(await render(flat.view.source), [
     "project (4)",
     "Project/one (2)",
@@ -194,17 +212,24 @@ test("every use counts, case variants merge, and excluded files are left out", a
   await flat.root.dispose();
 });
 
-test("tags are a flat list, most used first, until the reader turns nesting on", async () => {
-  const { root, view } = await start({
+test("tags nest until the reader turns nesting off", async () => {
+  const notes = {
     "A.md": "#project/alpha and #Ideas",
     "B.md": "---\ntags: [project]\n---\nbody",
-  });
-  assert.deepEqual(await render(view.source), [
+  };
+  const unset = await start(notes);
+  assert.deepEqual(await render(unset.view.source), [
+    ["project (2)", ["alpha (1)"]],
+    "Ideas (1)",
+  ]);
+  await unset.root.dispose();
+  const flat = await start(notes, { "tags.viewNested": false });
+  assert.deepEqual(await render(flat.view.source), [
     "project (2)",
     "Ideas (1)",
     "project/alpha (1)",
   ]);
-  await root.dispose();
+  await flat.root.dispose();
 });
 
 test("the sort commands show the order that is on and cycle to the next, which re-sorts the view", async () => {
@@ -237,7 +262,7 @@ test("the sort commands show the order that is on and cycle to the next, which r
     "gamma (1)",
   ]);
   assert.deepEqual(onNow(), ["frequency"]);
-  assert.equal(contexts.get(NESTED_CONTEXT), false);
+  assert.equal(contexts.get(NESTED_CONTEXT), true);
 
   const expected = [
     ["frequencyReverse", ["gamma (1)", "beta (2)", "Delta (2)", "alpha (3)"]],

@@ -6,6 +6,8 @@ export interface OpenOptions {
   side?: boolean;
   tab?: boolean;
   source?: string;
+  /** Create This Note (see the protocol's `create`). */
+  create?: boolean;
 }
 
 export type OpenLink = (
@@ -40,7 +42,9 @@ export function linkClickHandlers(
         follow(link, event);
         return true;
       }
-      if (event.button !== 0 || !link?.hasAttribute("data-href")) {
+      const isNoteLink =
+        link?.hasAttribute("data-href") || isHtmlObjectLink(link);
+      if (event.button !== 0 || !link || !isNoteLink) {
         return false;
       }
       // Alt alone on a rendered link: Obsidian places one caret to edit.
@@ -122,7 +126,7 @@ export function isAltEditLinkClick(
     MouseEvent,
     "altKey" | "metaKey" | "ctrlKey" | "shiftKey" | "button"
   >,
-  link: { classList: { contains(name: string): boolean } },
+  link: LinkElement & { classList: { contains(name: string): boolean } },
 ): boolean {
   return (
     event.button === 0 &&
@@ -130,7 +134,7 @@ export function isAltEditLinkClick(
     !event.metaKey &&
     !event.ctrlKey &&
     !event.shiftKey &&
-    link.classList.contains("md-link-rendered")
+    (link.classList.contains("md-link-rendered") || isHtmlObjectLink(link))
   );
 }
 
@@ -139,21 +143,60 @@ function placeCaretToEditLink(
   link: HTMLElement,
   event: MouseEvent,
 ): void {
+  const object = link.closest<HTMLElement>(".md-html-object");
+  const at = object
+    ? drawnLinkPosition(view, object, link)
+    : clickedPosition(view, link, event);
+  selectRenderedSource(view, { from: at, to: at }, { settled: true });
+}
+
+function clickedPosition(
+  view: EditorView,
+  link: HTMLElement,
+  event: MouseEvent,
+): number {
   const coords = view.posAtCoords({ x: event.clientX, y: event.clientY });
-  const at = Math.max(
+  return Math.max(
     0,
     Math.min(
       view.state.doc.length,
       coords ?? view.posAtDOM(link, Math.floor(link.childNodes.length / 2)),
     ),
   );
-  selectRenderedSource(view, { from: at, to: at }, { settled: true });
 }
 
-function isWikiLink(link: HTMLElement): boolean {
-  return (
-    link.dataset.wiki === "true" || link.classList.contains("internal-link")
+/**
+ * Where the text of a link written as a tag starts in the note: the drawn
+ * element has no positions inside it, only its source.
+ */
+function drawnLinkPosition(
+  view: EditorView,
+  object: HTMLElement,
+  link: HTMLElement,
+): number {
+  const start = view.posAtDOM(object);
+  const nth = [...object.querySelectorAll("a")].indexOf(
+    link as HTMLAnchorElement,
   );
+  return start + insideLinkTag(view.state.sliceDoc(start), nth);
+}
+
+/** The offset just after the `nth` opening `<a>` tag of `source`, or 0. */
+export function insideLinkTag(source: string, nth: number): number {
+  const tags = source.matchAll(/<a(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'">])*>/giu);
+  let seen = 0;
+  for (const tag of tags) {
+    if (seen === nth) {
+      return tag.index + tag[0].length;
+    }
+    seen += 1;
+  }
+  return 0;
+}
+
+export function isWikiLink(link: HTMLElement): boolean {
+  const { wiki } = link.dataset;
+  return wiki ? wiki === "true" : link.classList.contains("internal-link");
 }
 
 /**
@@ -175,7 +218,7 @@ export function placeOfClick(
 
 const LINK = "a, [data-href]";
 
-function clickedLink(event: MouseEvent): HTMLElement | null {
+export function clickedLink(event: MouseEvent): HTMLElement | null {
   if (!(event.target instanceof Element)) {
     return null;
   }
@@ -208,13 +251,26 @@ export function holds(
   return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
 }
 
+/** An `<a>` of an element Live Preview draws in a line of the note. */
+function isHtmlObjectLink(link: LinkElement | null | undefined): boolean {
+  return Boolean(link?.closest?.(".md-html-object"));
+}
+
+type LinkElement = { tagName?: string; closest?(selector: string): unknown };
+
 /**
  * Follow when Ctrl (Linux) or Cmd (macOS) is held, or on a plain click inside
- * a rendered HTML `<a>` link (table cells, callouts, note embeds, page preview).
+ * a rendered HTML `<a>` link (table cells, callouts, note embeds, page
+ * preview). One drawn in a line of the note shows its source instead, like
+ * every link there, but Enter on it, a click nobody counted, follows it.
  */
 export function allowsLinkClick(
-  event: Pick<MouseEvent, "metaKey" | "ctrlKey">,
-  link?: { tagName?: string },
+  event: Pick<MouseEvent, "metaKey" | "ctrlKey"> & { detail?: number },
+  link?: LinkElement,
 ): boolean {
-  return event.metaKey || event.ctrlKey || link?.tagName === "A";
+  return (
+    event.metaKey ||
+    event.ctrlKey ||
+    (link?.tagName === "A" && (event.detail === 0 || !isHtmlObjectLink(link)))
+  );
 }

@@ -243,7 +243,6 @@ test("F22: a commit subject or author past the protocol's limits still blames", 
     repoGeneration: 0,
     blame: {
       commit: "a".repeat(40),
-      shortCommit: "aaaaaaa",
       authorName: "n".repeat(300),
       authorEmail: "ada@example.com",
       authorDate: 1,

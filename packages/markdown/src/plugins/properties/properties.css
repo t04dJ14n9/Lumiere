@@ -19,7 +19,34 @@
   margin-block-end: 2rem;
   font-family: var(--ui-font);
   font-size: 0.875em;
-  line-height: 1.5;
+  /* 22px at 14px: every single-line row is one line and 4px above and below. */
+  line-height: 1.5714286;
+  --property-row: calc(1.5714286em + 8px);
+  --property-foreground: var(--vscode-editor-foreground, #888);
+  --property-background: var(--vscode-editor-background, transparent);
+  /* Names and "Empty" stay quieter than values: VS Code's light theme gives
+     descriptions the text's own colour. */
+  --muted: color-mix(
+    in srgb,
+    var(--property-foreground) 72%,
+    var(--property-background)
+  );
+  --property-focus: var(--vscode-focusBorder, var(--accent));
+  --property-hover-fill: color-mix(
+    in srgb,
+    var(--property-foreground) 5%,
+    transparent
+  );
+  --property-code-fill: color-mix(
+    in srgb,
+    var(--property-foreground) 4%,
+    var(--property-background)
+  );
+  --property-code-more: color-mix(
+    in srgb,
+    var(--property-foreground) 14%,
+    var(--property-background)
+  );
   /* A longer value scrolls inside its row, so the body stays near the top.
      Keep in step with PROPERTY_VALUE_MAX_HEIGHT, which the estimates use. */
   --property-value-max-height: 140px;
@@ -35,9 +62,11 @@
 .metadata-properties-heading {
   display: flex;
   align-items: center;
+  width: fit-content;
   gap: 6px;
   position: relative;
   margin-bottom: 8px;
+  padding-inline-start: 4px;
   /* Parent is already 0.875em; keep title at that size (not 0.875²). */
   font-size: 1em;
   font-weight: 600;
@@ -47,6 +76,7 @@
 .collapse-indicator.collapse-icon {
   position: absolute;
   left: -20px;
+  z-index: 201; /* over the fold gutter, which covers what reaches past the sheet */
   display: flex;
   color: var(--muted);
 }
@@ -58,50 +88,112 @@
 .is-collapsed .collapse-indicator.collapse-icon svg {
   transform: none;
 }
+@media (hover: hover) {
+  .properties:not(.is-collapsed)
+    .metadata-properties-heading:not(:hover, :focus-visible)
+    .collapse-indicator {
+    opacity: 0;
+  }
+}
 [data-properties-heading]:focus-visible {
   outline: 2px solid var(--vscode-focusBorder, var(--accent));
   outline-offset: 3px;
   border-radius: 3px;
 }
+/*
+ * One grid for all rows, so the name column is as wide as the longest name
+ * needs, up to a limit.
+ */
 .metadata-properties {
-  display: flex;
-  flex-direction: column;
-  gap: 3px; /* Obsidian --metadata-gap */
+  display: grid;
+  grid-template-columns: fit-content(min(40%, 16em)) minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
 }
 .property-row {
+  position: relative;
   display: grid;
-  /* Long names get room without squeezing values out of a narrow editor. */
-  grid-template-columns: minmax(0, min(40%, 18em)) minmax(0, 1fr) auto;
-  gap: 8px;
+  column-gap: 12px;
   align-items: start;
-  min-height: 1.75em;
-  padding: 0;
+  min-height: var(--property-row);
+  /* Room for the focus ring: the gutter covers what reaches past the sheet. */
+  padding: 0 4px;
   box-sizing: border-box;
   border-radius: 6px; /* Obsidian --metadata-property-radius */
 }
+.metadata-properties > .property-row {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
 .property-row[data-property-selected] {
   background: var(--vscode-editor-selectionBackground, #65529266);
-  border-radius: 6px;
+}
+.property-row:focus-visible {
+  outline: none;
+}
+/* Drawn over the row, or a filled value would hide it. */
+.property-row:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--property-focus);
+  border-radius: inherit;
+  pointer-events: none;
 }
 .metadata-property-key {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-rows: var(--property-row) 0;
+  column-gap: 8px;
   align-items: center;
-  gap: 8px;
   color: var(--muted);
   min-width: 0;
 }
-/* Obsidian hover 1px ring / focus-within 2px ring (VS Code theme tokens). */
+/* The column's width: an input does not size itself by its text. */
+.metadata-property-key::after {
+  content: attr(data-property-label);
+  grid-area: 2 / 2;
+  /* Room for a new row's "Property name", so adding one moves nothing. */
+  min-width: 7.5em;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+}
+.metadata-property-key .property-key {
+  width: 0;
+  min-width: calc(100% + 8px);
+  height: var(--property-row);
+  margin-inline: -4px;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.metadata-property-icon {
+  opacity: 0.75;
+}
 @media (hover: hover) {
-  .property-row:hover {
-    box-shadow: 0 0 0 1px var(--vscode-widget-border, rgba(127, 127, 127, 0.35));
+  .property-row:hover .metadata-property-key {
+    color: var(--property-foreground);
+  }
+  .property-row:hover .metadata-property-value:not(:has(.date-field)) {
+    background: var(--property-hover-fill);
+    outline: 1px dashed var(--vscode-contrastActiveBorder, transparent);
+    outline-offset: -1px;
   }
 }
-.property-row:focus-within,
-.property-row:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--vscode-focusBorder, var(--accent));
-  border-radius: 6px;
+/* One ring, on what is being edited; a date shows its segment alone. */
+.metadata-property-value:has(
+  :is(
+    input:not([type="checkbox"]),
+    [contenteditable="true"]:not(.date-segment)
+  ):focus
+),
+.metadata-property-value .property-code:focus-within {
+  box-shadow: inset 0 0 0 1px var(--property-focus);
+}
+.metadata-property-value input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--property-focus);
+  outline-offset: 2px;
 }
 .property-key,
 .metadata-property-value input[data-property-input],
@@ -125,18 +217,70 @@
 .property-chip-input {
   padding: 4px 8px;
 }
+.metadata-property-value input[data-property-input] {
+  display: block;
+  height: var(--property-row);
+}
 /*
- * WebKit on the iPad centres a date's value in its field, far from the
- * other values; they all start at the left, as in Obsidian.
+ * A date is its segments as text (date-field.ts): no box of its own, the
+ * focused segment highlighted and no caret, as in Obsidian.
  */
-.metadata-property-value
-  input[data-property-input]::-webkit-date-and-time-value {
-  text-align: start;
+.date-field {
+  display: inline-block;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  white-space: pre-wrap;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+  --property-faint: color-mix(
+    in srgb,
+    var(--property-foreground) 55%,
+    var(--property-background)
+  );
+}
+.date-segment {
+  white-space: pre;
+  outline: 0 solid var(--vscode-contrastActiveBorder, transparent);
+  caret-color: transparent;
+}
+.date-segment::selection {
+  background: transparent;
+}
+.date-separator,
+.date-segment.is-placeholder,
+.date-unfilled {
+  --date-ink: var(--property-faint);
+  color: var(--date-ink);
+}
+.date-segment:focus,
+.date-field.is-all-selected :is(.date-segment, .date-separator) {
+  background: var(--vscode-editor-selectionBackground, #65529266);
+  /* Only high contrast themes give the highlight a text colour of its own. */
+  color: var(
+    --vscode-editor-selectionForeground,
+    var(--date-ink, currentColor)
+  );
+  outline-width: 1px;
+}
+.date-segment:focus .date-unfilled {
+  color: var(--vscode-editor-selectionForeground, var(--date-ink));
+}
+@media (forced-colors: active) {
+  .date-segment:focus,
+  .date-segment:focus .date-unfilled,
+  .date-field.is-all-selected :is(.date-segment, .date-separator) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 .metadata-property-value {
+  position: relative;
   min-width: 0;
-  min-height: 1.75em;
+  min-height: var(--property-row);
   align-self: stretch;
+  border-radius: 6px;
 }
 .property-key {
   overflow: hidden;
@@ -170,12 +314,14 @@
   pointer-events: none;
 }
 .property-key:focus,
-.metadata-property-value input:focus,
+.metadata-property-value input:not([type="checkbox"]):focus,
 .metadata-input-longtext:focus,
 .multi-select-input:focus,
 .property-chip-input:focus {
   outline: none;
-  box-shadow: 0 1px var(--accent);
+}
+.property-key:focus {
+  box-shadow: 0 0 0 1px var(--property-focus);
 }
 .property-row button[data-property-type],
 .metadata-property-link-flair {
@@ -183,6 +329,7 @@
   align-items: center;
   padding: 0;
   border: 0;
+  border-radius: 3px;
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -224,8 +371,19 @@
   color: var(--muted);
   font: inherit;
   cursor: pointer;
-  padding: 4px 0;
+  padding: 4px;
   margin-top: 8px;
+  opacity: 0.8;
+}
+.properties button[data-property-add]:focus-visible {
+  opacity: 1;
+  outline: 1px solid var(--property-focus);
+}
+@media (hover: hover) {
+  .properties button[data-property-add]:hover {
+    opacity: 1;
+    color: var(--property-foreground);
+  }
 }
 .properties button[data-property-add] .property-icon {
   width: 14px;
@@ -245,45 +403,75 @@
   flex-shrink: 0;
 }
 .metadata-property-warning-icon {
+  position: absolute;
+  inset-inline-end: 8px;
   display: flex;
   align-items: center;
-  min-height: 21px;
+  min-height: var(--property-row);
+  cursor: pointer;
 }
-.metadata-input-checkbox {
-  margin: 2px 0;
+.property-row:has(> .metadata-property-warning-icon:not([hidden]))
+  > .metadata-property-value {
+  padding-inline-end: 24px;
+}
+.metadata-property-value .metadata-input-checkbox {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 8px;
+  accent-color: var(--accent);
+}
+/* A dash: the property has no value, which is not the same as false. */
+.metadata-property-value
+  input[type="checkbox"][data-indeterminate="true"]:not(:checked) {
+  background-image: linear-gradient(var(--muted), var(--muted));
+  background-size: 8px 2px;
 }
 .property-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px; /* Obsidian --size-2-3 on multi-select-container */
+  /* Five rows of pills fill the height limit exactly. */
+  gap: 5.5px 10px;
   align-items: center;
-  /* 2px around for the pills' focus ring, which scrolling would clip. */
-  max-height: calc(var(--property-value-max-height) + 4px);
+  align-content: flex-start;
+  min-height: var(--property-row);
+  max-height: var(--property-value-max-height);
   overflow-y: auto;
-  padding: 2px;
-  margin: -2px;
+  /* The text's left edge, and room for the pills' focus ring. */
+  padding: 4px 8px;
 }
-/* Obsidian .multi-select-pill (REA app.css): transparent fill, border, 2em radius. */
+/* As in Obsidian: a list's items are plain text, each with its ×. */
 .property-list .multi-select-pill {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   position: relative;
   max-width: calc(100% - 6px - 1ch);
+  min-height: 22px;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--vscode-widget-border, var(--line));
+  border: 1px solid transparent;
   border-radius: 2em; /* --pill-radius */
+  font-size: inherit;
   line-height: 1.5;
-  color: var(--muted); /* --pill-color */
-  background: transparent; /* --pill-background */
+  color: var(--property-foreground);
+  background: transparent;
   box-sizing: border-box;
   cursor: default;
 }
+/* Tags are pills, coloured like the tags in the text. */
+.property-list.is-tags {
+  column-gap: 6px;
+}
+.property-list.is-tags .multi-select-pill {
+  border-color: var(--vscode-contrastBorder, transparent);
+  font-size: calc(13em / 14);
+  color: var(--tag-color);
+  background: var(--tag-background);
+}
 @media (hover: hover) {
-  .property-list .multi-select-pill:hover {
-    border-color: var(--vscode-focusBorder, var(--accent));
-    color: var(--vscode-editor-foreground, inherit);
+  .property-list.is-tags .multi-select-pill:hover {
+    background: var(--tag-background-hover);
   }
 }
 .property-list .multi-select-pill:focus-visible {
@@ -301,11 +489,23 @@
     inset 0 0 0 1px var(--vscode-focusBorder, var(--accent));
 }
 .property-list .multi-select-pill-content {
-  margin-inline-start: 0.65em; /* --pill-padding-x */
+  min-width: 1em;
   overflow: hidden;
   word-break: break-word;
 }
+.property-list.is-tags .multi-select-pill-content {
+  margin-inline-start: 0.65em; /* --tag-padding-x */
+}
+.property-list.is-tags .multi-select-pill > :last-child {
+  margin-inline-end: 0.65em;
+}
+.property-list .multi-select-pill .metadata-link {
+  padding: 0;
+}
 .property-list .md-tag {
+  border: 0;
+  line-height: inherit;
+  color: inherit;
   background: transparent;
   font-size: inherit;
   padding: 0;
@@ -319,7 +519,6 @@
 .property-list button[data-property-remove] {
   display: inline-flex;
   align-items: center;
-  margin-inline-end: 0.65em;
   padding: 0 2px;
   border: 0;
   border-radius: 3px;
@@ -335,15 +534,24 @@
   }
 }
 .property-list .multi-select-input {
+  min-height: 22px;
+  padding-block: 0;
+  padding-inline: 0;
   flex: 1;
   min-width: 40px;
   width: 40px;
 }
-.property-empty {
-  color: var(--muted);
+/* The add field waits at the end of the pills: it never takes its own line. */
+.property-list .multi-select-input:empty:not(:focus, [data-placeholder]) {
+  flex: 1 1 2px;
+  width: 2px;
+  min-width: 2px;
+  margin-inline-start: -8px;
 }
-.property-text {
-  white-space: pre-wrap;
+.property-empty {
+  display: block;
+  padding: 4px 8px;
+  color: var(--muted);
 }
 .property-name-suggestions {
   position: absolute;
@@ -364,28 +572,15 @@
   padding: 4px 8px;
   cursor: pointer;
 }
+.property-suggestion-detail {
+  margin-left: 8px;
+  opacity: 0.6;
+}
 .property-name-suggestions [aria-selected="true"] {
   background: var(--vscode-list-activeSelectionBackground, var(--code));
   color: var(--vscode-list-activeSelectionForeground, inherit);
-}
-.property-object {
-  max-width: 100%;
-}
-.property-object > summary {
-  cursor: pointer;
-  color: var(--muted);
-}
-.property-object dl {
-  margin: 4px 0 0 8px;
-}
-.property-object dl > div {
-  padding: 2px 0;
-}
-.property-object dt {
-  font-size: 0.85em;
-}
-.property-object dd {
-  margin-left: 8px;
+  outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
 }
 /* List/tags/aliases pills use .multi-select-pill above; bare chip is unused in sheet HTML. */
 .property-chip {
@@ -423,38 +618,101 @@
   top: 2px;
   inset-inline-end: 4px;
 }
-.metadata-input-yaml {
-  max-height: var(--property-value-max-height);
-  overflow: auto;
-  white-space: pre-wrap;
-  font-family: var(--vscode-editor-font-family, monospace);
-  font-size: 0.92em;
-  min-height: 2.5em;
-  width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
-  border: 1px solid var(--line, transparent);
-  background: transparent;
-  color: inherit;
-  padding: 4px 8px; /* match --metadata-input-padding */
-}
-/* VSCodian shows pretty-printed JSON, scrolling. Obsidian uses a one-line ellipsis. */
+/*
+ * Code: a JSON value as shown, and a JSON or YAML field. One rule for both, so
+ * opening the editor changes nothing but the caret. 6 lines of 22px fill the
+ * height limit. VSCodian shows pretty-printed JSON; Obsidian, one line.
+ */
+.metadata-property-value .property-code,
 .metadata-property-value .mod-unknown {
   display: block;
   box-sizing: border-box;
   max-height: var(--property-value-max-height);
   overflow-y: auto;
-  color: var(
-    --vscode-editorWarning-foreground,
-    var(--vscode-list-warningForeground, #cca700)
-  );
   padding: 4px 8px;
-  font-size: inherit;
   min-width: 0;
+  border-radius: 6px;
+  color: var(--property-foreground);
+  /* The first two layers move with the text and cover the soft edges, so an
+     edge shows only while there is more in its direction. */
+  background:
+    linear-gradient(var(--property-code-fill) 60%, transparent) top / 100% 18px
+      no-repeat local,
+    linear-gradient(transparent, var(--property-code-fill) 40%) bottom / 100%
+      18px no-repeat local,
+    linear-gradient(var(--property-code-more), transparent) top / 100% 8px
+      no-repeat scroll,
+    linear-gradient(transparent, var(--property-code-more)) bottom / 100% 10px
+      no-repeat scroll,
+    var(--property-code-fill);
+  box-shadow: inset 0 0 0 1px var(--vscode-contrastBorder, transparent);
+  font-family: var(--code-font);
+  font-size: calc(13em / 14);
+  line-height: calc(22em / 13);
+  tab-size: 2;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  cursor: text;
 }
-
+/* The colours and the textarea share one cell; the box scrolls them both. */
+.metadata-property-value .property-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+}
+.property-code:has(> textarea[hidden]) {
+  display: none !important;
+}
+.property-code > * {
+  grid-area: 1 / 1;
+}
+.metadata-property-value .property-code > textarea.metadata-input-yaml {
+  height: 0;
+  min-height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  caret-color: var(
+    --vscode-editorCursor-foreground,
+    var(--property-foreground)
+  );
+  font: inherit;
+  letter-spacing: inherit;
+  tab-size: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+  box-shadow: none;
+}
+/* The selection's tint over the coloured text, which stays readable. */
+.property-code > textarea::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--property-focus) 35%, transparent);
+}
+.metadata-property-value .property-code[data-property-invalid] {
+  box-shadow: inset 0 0 0 1px var(--vscode-errorForeground, #e88);
+}
+.property-code-problem {
+  margin: 0;
+  padding: 2px 8px 4px;
+  color: var(--vscode-errorForeground, #e88);
+  font-size: calc(13em / 14);
+  overflow-wrap: anywhere;
+}
+.property-show-source {
+  display: block;
+  height: 30px;
+  padding: 0;
+  font: inherit;
+  color: var(--vscode-textLink-foreground, inherit);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
 .property-list [data-property-list-more] {
   display: inline-block;
   margin: 2px 0;

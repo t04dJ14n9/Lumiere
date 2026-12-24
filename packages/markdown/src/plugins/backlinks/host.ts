@@ -48,7 +48,7 @@ function activeTarget(editor: ActiveEditor): {
 }
 
 /**
- * The count of notes that link to the target. A note's count shows only
+ * The count of links to a note, or of notes that link to a PDF. A note's shows only
  * beside VSCodian's editor, as the view does, not beside a text editor of it;
  * a PDF has no text editor, so its count shows beside any tab of it.
  */
@@ -69,7 +69,7 @@ function showCount(
     count === 1 ? t("{0} backlink", count) : t("{0} backlinks", count),
     source.targetKind === "pdf"
       ? t("Notes that link to this PDF")
-      : t("Notes that link to this note"),
+      : t("Links to this note"),
     "vscodian.markdown.backlinks.focus",
   );
 }
@@ -106,10 +106,23 @@ function wireRefresh(
   };
   ctx.effect(() => () => clearTimeout(timer));
   ctx.effect(() => ctx.activeEditor.onNoteChanged(schedule));
+  ctx.effect(() => ctx.settings.onChange(schedule));
   ctx.effect(() => ctx.on("vault/resolved", schedule));
+  // A file deleted or renamed can leave nothing to parse, and so no
+  // `vault/resolved`.
+  ctx.effect(() =>
+    ctx.on("vault/changed", (_root, change) => {
+      if (change.type !== "modify") {
+        schedule();
+      }
+    }),
+  );
   ctx.effect(() =>
     ctx.hostCommands.register(OPEN_COMMAND, (uri, offset) =>
-      ctx.vaults.open(String(uri), { offset: Number(offset) }),
+      ctx.vaults.open(
+        String(uri),
+        offset === undefined ? {} : { offset: Number(offset) },
+      ),
     ),
   );
   return { refresh, schedule };
@@ -142,9 +155,6 @@ function wireSortMenus(ctx: BacklinksCtx, schedule: () => void) {
       setSort(NEXT_SORT.byModifiedTimeReverse),
     ),
   );
-  // Do not call settings.onChange — leave-no-trace fakes keep a single
-  // listener for feature enablement. Sort context syncs on refresh /
-  // sort commands instead.
   ctx.effect(() => () => {
     void (async () => {
       for (const key of [
@@ -205,9 +215,6 @@ function wireExtraContext(ctx: BacklinksCtx, refresh: () => Promise<void>) {
       setExtraContext(false),
     ),
   );
-  // Do not call settings.onChange here — leave-no-trace fakes keep a
-  // single listener for feature enablement. Context syncs on refresh /
-  // enable-disable commands instead.
   seedExtraContext(ctx);
   ctx.effect(() => () => clearExtraContext(ctx));
 }
@@ -228,8 +235,12 @@ export const backlinksHost: Plugin = {
       () => wantsExtraContext(ctx.settings),
       ctx.pdfLinkFragments,
     );
-    const tree = ctx.views.tree(VIEW_ID, source, { publishReady: true });
+    const tree = ctx.views.tree(VIEW_ID, source, {
+      publishReady: true,
+      showCollapseAll: true,
+    });
     const status = ctx.views.status("vscodian.markdown.backlinks", 100);
+    source.onUnlinkedCounted = () => tree.refresh();
     ctx.effect(() => () => tree.dispose());
     ctx.effect(() => () => status.dispose());
     const { refresh, schedule } = wireRefresh(ctx, source, tree, status);

@@ -5,6 +5,7 @@ import type { Infer } from "@workshop/core";
 import { config } from "./manifest";
 import { fontVariables, platformOf } from "./font";
 import type { Platform } from "./font";
+import { rightToLeftText } from "./right-to-left";
 const defaults = Object.freeze(config.parse({}));
 /** The platform, for VS Code's default font family list. */
 function platform(): Platform {
@@ -26,6 +27,7 @@ export function settingsExtensions(options: Partial<Infer<typeof config>>) {
       // The stylesheet centres a 700 px measure when this class is present.
       ...(value.readableLineLength ? { class: "is-readable-line-width" } : {}),
     }),
+    value.rightToLeft ? rightToLeftText : [],
     // Note text follows the editor font settings for Markdown files. As a
     // theme, a change makes CodeMirror measure line heights again, so line
     // numbers and the height map follow (an attribute change does not).

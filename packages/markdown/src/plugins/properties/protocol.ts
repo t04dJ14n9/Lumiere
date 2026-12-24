@@ -14,6 +14,12 @@ export const protocol = defineProtocol("properties", {
       params: Schema.object({}),
       result: Schema.array(Schema.string().max(255)).max(50_000),
     },
+    values: {
+      params: Schema.object({ key: Schema.string().max(255) }),
+      result: Schema.array(Schema.string().max(8192)).max(50_000),
+    },
+    /** What empty properties take from the vault; never stored as types. */
+    inferred: { params: Schema.object({}), result: types },
     collapsed: { params: Schema.object({}), result: Schema.boolean() },
     setCollapsed: {
       params: Schema.object({ collapsed: Schema.boolean() }),
@@ -33,6 +39,7 @@ export const protocol = defineProtocol("properties", {
   },
   notifications: {
     types: types,
+    inferred: types,
     collapsed: Schema.boolean(),
     snippets: snippets,
     /** From the editor: a command was refused, and the host says so to the user. */

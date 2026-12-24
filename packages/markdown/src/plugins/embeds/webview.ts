@@ -32,8 +32,8 @@ import {
 } from "./clicks";
 import { imageSelection } from "./image-selection";
 import { EmbedPasses } from "./pass-images";
-import { decorateImage } from "./image-reveal";
-import { IMAGE_AFTER_SOURCE } from "./image-anchor";
+import { decorateEmbed } from "./image-reveal";
+import { AFTER_SOURCE } from "./image-anchor";
 import type { RenderService } from "../render/api";
 import type { InlineClick } from "../../webview/ui/inline-widget";
 import type { BlockEditing } from "../../webview/ui/markdown-widget";
@@ -41,6 +41,7 @@ import { writtenHeight } from "./image-size";
 import { embedsHtml, htmlEmbedBlockFile } from "./html-embed-source";
 import { convertHtmlEmbedBlocks } from "./html-embed-block";
 import { registerBaseBlocks } from "./base-block";
+import type {} from "../properties/api";
 import { redrawBlocksDrawnBeforeEmbeds } from "./blocks-drawn-before";
 import { HTML_MEDIA_PATH } from "./html-media";
 export const embedsWebview: Plugin = {
@@ -198,6 +199,9 @@ function registerEmbedRenderers(
       kind: "embed",
       nodes: ["Paragraph"],
       editing: "reveal",
+      // As in Obsidian, the caret on a note, PDF or media embed shows its
+      // source and keeps the embed below it.
+      editingPreview: { sourceClass: "md-embed-source" },
       match(node, state) {
         const source = soleEmbed(node, state);
         return source !== undefined && !embedsImage(source);
@@ -207,13 +211,14 @@ function registerEmbedRenderers(
   );
   registerHtmlEmbedBlock(ctx);
   // Obsidian 1.12 and earlier (owner request 2026-11-21): the caret on an
-  // image shows its source, with or without focus (`image-reveal.ts`), the
-  // image kept below it, as display math keeps its formula.
+  // image shows its source (`image-reveal.ts`), the image kept below it, as
+  // display math keeps its formula.
   ctx.effect(() =>
     ctx.livePreview.block({
       kind: "embed",
       nodes: ["Paragraph"],
       editing: "reveal",
+      revealsOnlyAtCaret: true,
       editingPreview: { sourceClass: "md-image-source" },
       actions: { selector: ".image-embed", prepare: prepareImage },
       match(node, state) {
@@ -239,28 +244,23 @@ function registerInlineEmbeds(
       reuseAfterEdit: true,
       decorate(node, cx) {
         const source = cx.state.sliceDoc(node.from, node.to);
-        const image = (isAfterSource = false) =>
-          new EmbedInline(source, ctx.render, {
-            click: inlineEmbedClick(source),
-            isAfterSource,
-            claimedHeight,
-          });
-        if (embedsImage(source)) {
-          decorateImage(cx, node, {
-            image,
-            isInRevealedBlock: (state, range) =>
-              isInRevealedImageBlock(ctx, state, range),
-          });
-        } else if (!cx.revealed(node.from, node.to)) {
-          cx.replace(node.from, node.to, image());
-        }
+        decorateEmbed(cx, node, {
+          widget: (isAfterSource) =>
+            new EmbedInline(source, ctx.render, {
+              click: inlineEmbedClick(source),
+              isAfterSource,
+              claimedHeight,
+            }),
+          isInRevealedBlock: (state, range) =>
+            isInRevealedEmbedBlock(ctx, state, range),
+        });
       },
     }),
   );
 }
 
-/** Whether an embed's image is drawn below its revealed block's source. */
-function isInRevealedImageBlock(
+/** Whether an embed is drawn below its revealed block's source. */
+function isInRevealedEmbedBlock(
   ctx: Context,
   state: EditorState,
   range: { from: number; to: number },
@@ -318,6 +318,31 @@ class EmbedInline extends MarkdownInline {
       super.eq(other)
     );
   }
+  /**
+   * A note, PDF or media file keeps its DOM as its source shows and hides,
+   * so it does not load again or lose its page.
+   */
+  override updateDOM(
+    dom: HTMLElement,
+    _view: EditorView,
+    from: MarkdownInline,
+  ): boolean {
+    if (
+      embedsImage(this.source) ||
+      !(from instanceof EmbedInline) ||
+      from.claimedHeight !== this.claimedHeight ||
+      !super.eq(from)
+    ) {
+      return false;
+    }
+    dom.classList.toggle(AFTER_SOURCE, this.isAfterSource);
+    return true;
+  }
+  protected override sourceStart(view: EditorView, dom: HTMLElement): number {
+    const at = view.posAtDOM(dom);
+    // Read from the DOM: a kept one is clicked through the widget that made it.
+    return dom.classList.contains(AFTER_SOURCE) ? at - this.source.length : at;
+  }
   override get estimatedHeight(): number {
     return embedEstimatedHeight(this.source, () => this.claimedHeight);
   }
@@ -332,7 +357,7 @@ class EmbedInline extends MarkdownInline {
   override toDOM(view: EditorView): HTMLElement {
     const node = super.toDOM(view);
     if (this.isAfterSource) {
-      node.classList.add(IMAGE_AFTER_SOURCE);
+      node.classList.add(AFTER_SOURCE);
     }
     if (writtenHeight(this.source) !== undefined || embedsHtml(this.source)) {
       const height = this.estimatedHeight;
@@ -412,6 +437,7 @@ function registerEmbedContent(
           })
           .catch((error) => ctx.logger.warn("Open embed failed", error));
       },
+      dates: () => ctx.bail("properties/datePreferences"),
     });
     passes.set(pass.container, embeds);
     const cleanup = () => {

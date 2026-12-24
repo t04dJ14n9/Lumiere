@@ -45,12 +45,3 @@ export function buildMwIdeContextPacket(
     input.caps ?? DEFAULT_CAPS,
   );
 }
-
-export function assertMwPacket(packet: IdeContextPacket): void {
-  if (packet.product !== "markdownWorkshop") {
-    throw new Error("expected markdownWorkshop packet");
-  }
-  if ("pdf" in packet && (packet as { pdf?: unknown }).pdf !== undefined) {
-    throw new Error("MW packet must not carry pdf slice");
-  }
-}

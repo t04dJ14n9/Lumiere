@@ -102,5 +102,6 @@ test("block IDs exclude opaque syntax and standalone IDs target preceding blocks
     "one",
     "two",
   ]);
-  assert.deepEqual(metadata("---\nalias: only\n---").aliases, ["only"]);
+  // Obsidian reads only the plural names.
+  assert.deepEqual(metadata("---\nalias: only\n---").aliases, []);
 });

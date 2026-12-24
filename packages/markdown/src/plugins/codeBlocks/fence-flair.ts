@@ -1,7 +1,8 @@
 import type { EditorState } from "@codemirror/state";
 import { revealRanges } from "../../webview/ui/pointer-selection";
-import { WidgetType } from "@codemirror/view";
-import type { SyntaxNodeRef } from "@lezer/common";
+import { WidgetType, type EditorView } from "@codemirror/view";
+import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
+import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
 import { languageLabel } from "./code-label";
 import { t } from "@workshop/l10n";
 
@@ -18,19 +19,49 @@ export function fenceRevealed(
   );
 }
 
+/**
+ * Where the fence's code is. In a list item or quote the parser gives one
+ * `CodeText` per line, leaving the markup before each line out.
+ */
+export function codeSegments(fence: SyntaxNodeRef) {
+  return fence.node.getChildren("CodeText");
+}
+
+/** The word after the opening fence that names the language. */
+export function fenceLanguage(
+  state: EditorState,
+  node: SyntaxNodeRef,
+): string | undefined {
+  const info = node.node.getChild("CodeInfo");
+  return (
+    (info && /^[\w-]+/.exec(state.sliceDoc(info.from, info.to))?.[0]) ||
+    undefined
+  );
+}
+
 /** The fence's language word and its code text. */
 export function fenceInfo(
   state: EditorState,
   node: SyntaxNodeRef,
 ): { language: string | undefined; code: string } {
-  const info = node.node.getChild("CodeInfo");
-  const text = node.node.getChild("CodeText");
   return {
-    language:
-      (info && /^[\w-]+/.exec(state.sliceDoc(info.from, info.to))?.[0]) ||
-      undefined,
-    code: text ? state.sliceDoc(text.from, text.to) : "",
+    language: fenceLanguage(state, node),
+    code: codeSegments(node)
+      .map((text) => state.sliceDoc(text.from, text.to))
+      .join(""),
   };
+}
+
+/** The code of the fence whose opening line holds `position`, as it is now. */
+export function fenceCodeAt(state: EditorState, position: number): string {
+  // A very long fence may run past what has been parsed so far.
+  const tree =
+    ensureSyntaxTree(state, state.doc.length, 1_000) ?? syntaxTree(state);
+  let node: SyntaxNode | null = tree.resolveInner(position, -1);
+  while (node && node.name !== "FencedCode") {
+    node = node.parent;
+  }
+  return node ? fenceInfo(state, node).code : "";
 }
 
 /**
@@ -41,15 +72,14 @@ export function fenceInfo(
 export class FenceFlair extends WidgetType {
   constructor(
     readonly language: string | undefined,
-    readonly code: string,
     private readonly copy: (text: string, button: HTMLButtonElement) => void,
   ) {
     super();
   }
   override eq(other: FenceFlair): boolean {
-    return other.language === this.language && other.code === this.code;
+    return other.language === this.language;
   }
-  override toDOM(): HTMLElement {
+  override toDOM(view: EditorView): HTMLElement {
     const flair = document.createElement("span");
     flair.className = "md-code-flair";
     flair.append("\u200b");
@@ -68,7 +98,7 @@ export class FenceFlair extends WidgetType {
     button.addEventListener("mousedown", (event) => event.preventDefault());
     button.addEventListener("click", (event) => {
       event.preventDefault();
-      this.copy(this.code, button);
+      this.copy(fenceCodeAt(view.state, view.posAtDOM(flair)), button);
     });
     flair.append(button);
     return flair;

@@ -3,10 +3,10 @@ import type { RenderBlock } from "./api";
 import { markdownBlockEstimatedHeight } from "../../webview/ui/markdown-block-height";
 
 /**
- * Below-fold stand-in for a Live Preview block widget. Keeps CodeMirror's
- * height map honest via `estimatedHeight` / minHeight without running
- * Mermaid, MathJax, embed fetches or table DOM until the block scrolls near
- * the viewport.
+ * Stand-in for a Live Preview block widget whose renderer has not loaded yet
+ * (`pending-blocks.ts`). Keeps CodeMirror's height map honest via
+ * `estimatedHeight` / minHeight without running Mermaid, MathJax, embed
+ * fetches or table DOM.
  */
 export class DeferredBlockWidget extends WidgetType {
   constructor(readonly block: RenderBlock) {
@@ -51,33 +51,4 @@ function deferredBlockHeight(block: RenderBlock): number {
     return 24 + Math.max(1, rows) * row;
   }
   return markdownBlockEstimatedHeight(block.source);
-}
-
-/**
- * Characters of source kept warm beyond `visibleRanges`. About two short
- * screens of prose; enough that a wheel tick mounts real widgets before the
- * user stares at a deferred shell.
- */
-export const VIEWPORT_BLOCK_MARGIN = 5000;
-
-export function expandVisibleRanges(
-  visible: readonly { from: number; to: number }[],
-  docLength: number,
-  margin = VIEWPORT_BLOCK_MARGIN,
-): { from: number; to: number }[] {
-  if (visible.length === 0) {
-    return [{ from: 0, to: Math.min(docLength, margin * 2) }];
-  }
-  return visible.map((range) => ({
-    from: Math.max(0, range.from - margin),
-    to: Math.min(docLength, range.to + margin),
-  }));
-}
-
-export function rangesIntersect(
-  from: number,
-  to: number,
-  ranges: readonly { from: number; to: number }[],
-): boolean {
-  return ranges.some((range) => from < range.to && to > range.from);
 }

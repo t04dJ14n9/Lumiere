@@ -21,7 +21,9 @@ export function loadHook(
     "utf8",
   );
   const output = ts.transpileModule(source, {
+    fileName: file,
     compilerOptions: {
+      jsx: ts.JsxEmit.ReactJSX,
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
     },

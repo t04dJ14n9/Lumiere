@@ -6,10 +6,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type Prism from "prismjs";
 import type * as highlighter from "../../src/plugins/codeBlocks/code-highlight";
+import type { loadedLezer } from "../../src/plugins/codeBlocks/lezer-languages";
 
 export interface PrismFixture {
   Prism: typeof Prism;
   highlighter?: typeof highlighter;
+  loadedLezer?: typeof loadedLezer;
 }
 
 /** Isolated globals keep the eager reference from preloading the lazy fixture. */
@@ -17,7 +19,7 @@ export async function prismFixture(lazy: boolean) {
   const pluginUrl = pathToFileURL(`${process.cwd()}/scripts/prism.mjs`).href;
   const { prismPlugin } = (await import(pluginUrl)) as { prismPlugin: Plugin };
   const contents = lazy
-    ? 'export { default as Prism } from "prism-languages"; export * as highlighter from "./src/plugins/codeBlocks/code-highlight";'
+    ? 'export { default as Prism } from "prism-languages"; export * as highlighter from "./src/plugins/codeBlocks/code-highlight"; export { loadedLezer } from "./src/plugins/codeBlocks/lezer-languages";'
     : 'export { default as Prism } from "prism-all-languages";';
   const result = await build({
     stdin: { contents, resolveDir: process.cwd() },

@@ -29,6 +29,7 @@ import { registerViewPersistence } from "./persistence";
 import { createViewState } from "./view-state";
 import { indentationDom, indentationKeymap } from "./indent-capture";
 import { lineStartKeymap } from "./line-start";
+import { propertiesKeymap } from "../../markdown/move-lines";
 import { findExtension, openFind } from "./find";
 import { keepFindKey } from "./find-keys";
 import { keepSelectAllInEditor } from "./select-all";
@@ -45,8 +46,9 @@ import { caretExtension } from "./caret-view";
 import { menuSelectionContext } from "./menu-context";
 import { reportWebviewFocus } from "./focus-report";
 import { selectionDragScroll } from "./drag-scroll";
+import { multipleCarets } from "./multiple-carets";
 import { focusOpensKeyboard } from "../../webview/ui/soft-keyboard";
-import { chromeInsetMargins } from "../../webview/ui/chrome-inset";
+import { caretPlaced, gutterKeepsFocus } from "../../webview/ui/editor-focus";
 import {
   placeOpeningSelection,
   type OpeningSelection,
@@ -67,14 +69,6 @@ interface EditorConfig {
   /** Search match to show on the first paint, before a later reveal. */
   openingSelection?: OpeningSelection;
 }
-/** More than one caret, as in Obsidian and VS Code; Alt-click adds one. */
-const multipleCarets = [
-  EditorState.allowMultipleSelections.of(true),
-  EditorView.clickAddsSelectionRange.of(
-    (event) => event.altKey && !event.metaKey && !event.ctrlKey,
-  ),
-];
-
 export const editorWebview: Plugin<EditorConfig> = {
   name: "editor",
   inject: { required: ["document", "markdown", "rpc"] },
@@ -207,6 +201,9 @@ function createEditorView(
       doc: config.text,
       extensions: [
         pluginExtensions.of([]),
+        // Here, not with Live Preview: the caret is placed in either mode.
+        caretPlaced,
+        gutterKeepsFocus,
         settings.of(
           settingsExtensions(editorConfig.parse(config.editor ?? {})),
         ),
@@ -236,7 +233,6 @@ function createEditorView(
           }),
         }),
         menuSelectionContext,
-        chromeInsetMargins,
         Prec.lowest(EditorView.contentAttributes.of({ spellcheck: "false" })),
         // BH-040/047: Tab/Shift+Tab and Mod-[/] via DOM so Vim cannot swallow indent.
         indentationDom(),
@@ -244,6 +240,7 @@ function createEditorView(
           keymap.of([
             ...indentationKeymap,
             ...lineStartKeymap,
+            ...propertiesKeymap,
             ...defaultKeymap,
           ]),
         ),

@@ -1,6 +1,6 @@
 # VSCodian
 
-[![CI](https://github.com/t04dJ14n9/vscode-markdown-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/vscode-markdown-workbench/actions/workflows/ci.yml)
+[![CI](https://github.com/t04dJ14n9/VSCodian/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/VSCodian/actions/workflows/ci.yml)
 
 Obsidian's editing experience for Markdown in VS Code and Cursor: Live
 Preview that reveals syntax at the caret, wikilinks resolved the way
@@ -48,7 +48,8 @@ profile as described in [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md#buil
   (`vscodian.markdown.plugins.<id>.enabled`); **Show Plugin Status** lists
   every plugin and why one failed or is waiting.
 - **Copy Link for Agents** (right-click a selection) copies the passage
-  and its `@Note.md#a-b` line link for your agent. It opens a chat only
+  and its `@Note.md#a-b` line link for your agent, or the link alone when the
+  passage is longer than 1,000 characters. It opens a chat only
   when the editor's own chat is the only agent, or when
   `vscodian.markdown.copyLinkForAgent.target` picks one. Plain Ctrl/Cmd+C
   copies text.
@@ -58,9 +59,6 @@ profile as described in [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md#buil
   for pasting into another note. It only copies, and shows even when the
   agent bridge plugin or the Obsidian preset is off. The note must be inside
   a workspace folder.
-- **Copy Bridge Envelope** copies the
-  versioned JSON selection (`docs/bridge-envelope.md`). Agent PDF Viewer
-  is optional.
 - **Attachments** save dropped, pasted, and HTML-paste images into
   `files.attachmentFolder` under `YYYY-MM-DD HH.mm.ext` names with
   Markdown or WikiLink embeds from the Links settings.
@@ -77,7 +75,7 @@ profile as described in [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md#buil
   it, live. `vscodian.markdown.editor.lineHeight` (1 to 3, default 1.5,
   Obsidian's) is the line height as a multiple of that size, so lines scale
   with it too. The font family, weight, letter spacing and ligatures still
-  follow `editor.*` for Markdown files; `editor.lineHeight` no longer applies.
+  follow `editor.*` for Markdown files; `editor.lineHeight` does not apply.
 - `vscodian.markdown.editor.dragScrollSpeed` makes mouse text-selection
   auto-scroll faster near the note's edges. It is a multiplier from 1 to 10
   (default 4); 1 restores CodeMirror's original speed. Changes apply live in
@@ -110,7 +108,9 @@ text tab, for notes the workspace association routes here; it does the
 same for a note switched into Cursor's own Markdown editor. Some tools
 (Claude Code `open_file`) replace a VSCodian tab in place with the text
 editor; that path is **not** reclaimed unless you opt in with
-`vscodian.markdown.editor.reclaimInPlaceTextEditor: true` (default off).
+`vscodian.markdown.editor.reclaimInPlaceTextEditor: true` (default off). It
+only applies while reclaim is on, so in VS Code also set
+`reclaimTextEditor` to `on`.
 Explicit native choice stays: **Open as Text**, **Toggle Text Editor**,
 and **Reopen Editor With… › Text Editor** when they set the bypass /
 reader-text keep, plus Cursor Edit/Chat handoff, until its last text tab
@@ -144,26 +144,22 @@ pnpm install
 pnpm check          # format, lint, types, unit tests, generated contributions
 pnpm test:browser   # webview smoke tests in Chromium
 pnpm test:vscode    # native suite in an isolated VS Code profile (CI runs it too)
-pnpm check:full     # check, test:browser and test:vscode, in that order
+pnpm check:full     # check, test:browser, test:quality and test:vscode, in that order
 pnpm package        # VSIX; checks THIRD_PARTY_NOTICES.md is current
 ```
 
-**Before every push run `pnpm check` and `pnpm test:browser`. Before merging a
-pull request, and before pushing a change to editor integration, run the full
-local check, `pnpm check:full`**, which adds `pnpm test:vscode` (on Linux it
-opens VS Code on a private Xvfb display of its own; see AGENTS.md). GitHub Actions
-does not run the real-VS Code specs (`test/vscode`): they were flaky under
-load. AGENTS.md says what counts as editor integration.
+Which of these run before a push and before a merge is in
+[AGENTS.md](../../AGENTS.md). On Linux `pnpm test:vscode` opens VS Code on a
+private Xvfb display of its own.
 
-Read [AGENTS.md](AGENTS.md) before changing code. [DESIGN.md](DESIGN.md)
-describes the architecture, [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
-records each phase, and [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md)
+Read [AGENTS.md](../../AGENTS.md) before changing code. [DESIGN.md](DESIGN.md)
+describes the architecture, and [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md)
 is the owner's acceptance plan. Obsidian is a behaviour reference only; no
 Obsidian code, CSS or assets are used.
 
 ## CI and quality gates
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull
+[`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs on every pull
 request and on pushes to `main`. Each job, and how to run it locally:
 
 | Job | What it proves | Locally |
@@ -176,17 +172,16 @@ request and on pushes to `main`. Each job, and how to run it locally:
 | `secret-scan` | gitleaks finds no secrets in the git history | `gitleaks git --redact .` |
 | `audit (advisory)` | `pnpm audit --prod`; a warning, never a failure | `pnpm audit --prod` |
 
-The real-VS Code specs (`pnpm test:vscode`) are not a CI job: run them locally
-before merging (see Develop). Cursor cannot run in CI either, so test it by
-hand with
+CI's `vscode` jobs run the real-VS Code specs (`pnpm test:vscode`) in a pinned
+VS Code release. Cursor cannot run in CI, so test it by hand with
 `VSCODE_EXECUTABLE=<cursor executable> pnpm test:vscode`. CI never
 uses API keys or other secrets. Dependabot proposes grouped npm and
 GitHub Actions updates weekly.
 
 Pushing a tag `v<version>` that matches `package.json` runs
-[`release.yml`](.github/workflows/release.yml). It checks that the tag's
-commit is on `main`, runs `pnpm test:browser` and `pnpm test:quality` on it,
-then `pnpm check`, Marketplace Trusted Publishing, and a GitHub Release
+[`release.yml`](../../.github/workflows/release.yml). It checks that the tag's
+commit is on `main`, runs `pnpm test:browser`, `pnpm test:quality` and the
+real-VS Code suites on it, then `pnpm check`, Marketplace Trusted Publishing, and a GitHub Release
 with the VSIX attached. The version's `CHANGELOG.md` heading picks the
 channel: `(pre-release, …)` packages with `pnpm package:pre-release` and
 publishes a pre-release (a GitHub pre-release too), any other heading
@@ -200,7 +195,7 @@ hosted Actions minutes are unavailable.
 ## License
 
 MIT. Bundled packages and their licenses are listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ### Precise jumps within a note
 

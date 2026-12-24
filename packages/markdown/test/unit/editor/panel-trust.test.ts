@@ -8,7 +8,7 @@ import type {
   Documents,
   DocumentSession,
 } from "../../../src/plugins/document/api";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 
 function openPanel(startsTrusted: boolean) {
   const pages: string[] = [];
@@ -18,6 +18,7 @@ function openPanel(startsTrusted: boolean) {
     id: "panel",
     column: undefined,
     document: fakeDocument({ uri: "file:///notes/a.md", getText: () => "" }),
+    ...quietShell,
     cspSource: "test",
     get trusted() {
       return workspace.trusted;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fixture } from "./fixture";
+import { configureL10n } from "@workshop/l10n";
 import { pluginStatusItems } from "../../../src/host/api/management";
 import type {
   PluginDescriptor,
@@ -143,5 +144,25 @@ test("management and association commands work in every preset", async () => {
     );
     assert.ok(menu, command);
     assert.equal("when" in menu, false, command);
+  }
+});
+
+test("plugin status shows each plugin's title and description in the display language", () => {
+  configureL10n({ Tables: "表格", "Edit tables.": "编辑表格。" }, "zh-cn");
+  try {
+    const [item] = pluginStatusItems(
+      [
+        {
+          ...descriptor("tables", "feature"),
+          title: "Tables",
+          description: "Edit tables.",
+        },
+      ],
+      [state("tables", "active")],
+    );
+    assert.equal(item!.label, "$(pass) 表格");
+    assert.equal(item!.detail, "编辑表格。");
+  } finally {
+    configureL10n(undefined);
   }
 });

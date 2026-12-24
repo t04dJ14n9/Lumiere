@@ -4,6 +4,7 @@ import type { ListedFile, SnapshotStore } from "./api";
 export interface CachedFile {
   uri: string;
   mtime: number;
+  ctime?: number;
   size: number;
   /** Absent for files that are not parsed (attachments). */
   hash?: string;
@@ -16,10 +17,14 @@ export interface CachedFile {
  * no closing line is no frontmatter, so the note's headings and links count.
  * 6: a CRLF note is read as its LF text, so its footnotes and tables count.
  * 7: a wikilink without an alias shows `Note > Heading` (displayText).
+ * 8: `Tags` is the tags property too, image alt text holds no tags, a heading
+ * keeps its line's own text where that differs (`written`), each file records
+ * when it was created, and the property links are the values that are wholly
+ * one wikilink or internal Markdown link.
  * The digest pinned in snapshot-version.test.ts fails when the parser's output
  * changes.
  */
-export const SNAPSHOT_VERSION = 7;
+export const SNAPSHOT_VERSION = 8;
 /** Metadata is split by hash into this many files, each parsed on its own turn. */
 const SHARD_COUNT = 128;
 const SHARDS = Array.from({ length: SHARD_COUNT }, (_, shard) => String(shard));

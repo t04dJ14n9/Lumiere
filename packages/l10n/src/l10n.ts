@@ -58,6 +58,14 @@ export function t(message: string, ...args: L10nArg[]): string {
   });
 }
 
+/**
+ * `t` for a text written where it cannot be translated: a plugin manifest's
+ * title or description. `scripts/l10n.ts` collects those from the manifests.
+ */
+export function translateDeclared(text: string): string {
+  return t(text);
+}
+
 /** The name of the page's `<meta>` element that carries the bundle. */
 const META_NAME = "vscodian-l10n";
 

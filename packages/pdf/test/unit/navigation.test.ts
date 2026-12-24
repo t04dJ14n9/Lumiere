@@ -76,8 +76,8 @@ interface Nav {
 }
 
 class Element {
-  private readonly region: "viewport" | "input" | "button";
-  constructor(region: "viewport" | "input" | "button") {
+  private readonly region: "viewport" | "input" | "button" | "a";
+  constructor(region: "viewport" | "input" | "button" | "a") {
     this.region = region;
   }
   closest(selector: string): Element | null {
@@ -391,4 +391,20 @@ test("real navigation input distinguishes reader movement from search controls",
   view.emit("keydown", new KeyboardEvent("PageDown", new Element("button")));
   assert.equal(intent.current(), 6);
   assert.equal(intent.readerRevision(), 4);
+});
+
+test("Space is the reader's own movement on a link, and not on a button", () => {
+  const view = harness(fakeStage().stage);
+  const { intent } = view.render();
+  // Named in the selector, the element is what `closest` finds.
+  const focused = (tag: "a" | "button") =>
+    Object.assign(new Element(tag), {
+      closest(this: Element, selector: string) {
+        return selector.split(", ").includes(tag) ? this : null;
+      },
+    });
+  view.emit("keydown", new KeyboardEvent(" ", focused("button")));
+  assert.equal(intent.readerRevision(), 0);
+  view.emit("keydown", new KeyboardEvent(" ", focused("a")));
+  assert.equal(intent.readerRevision(), 1);
 });

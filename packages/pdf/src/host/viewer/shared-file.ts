@@ -7,9 +7,8 @@ import type { PdfFiles } from "../../shared/host";
 const RELOAD_DELAY_MS = 150;
 
 /**
- * The most a PDF may weigh for the viewer to open it, unless the host says
- * otherwise (`PdfFiles.maxBytes`). The viewer is sent the whole file and
- * EmbedPDF opens it from memory (it cannot load by range: see
+ * The most a PDF may weigh for the viewer to open it. The viewer is sent the
+ * whole file and EmbedPDF opens it from memory (it cannot load by range: see
  * docs/large-pdfs.md), so the extension host, the message and the webview
  * each hold a copy: past this, opening the file risks the webview rather
  * than only being slow.
@@ -109,15 +108,14 @@ export class SharedPdfFile {
 
   private async readNow(): Promise<FileRead> {
     const name = this.files.displayPath(this.uri);
-    const limit = this.files.maxBytes ?? MAX_PDF_BYTES;
     try {
-      const size = await this.files.size?.(this.uri);
-      if (size !== undefined && size > limit) {
-        return { error: tooLarge(name, limit) };
+      if ((await this.files.size(this.uri)) > MAX_PDF_BYTES) {
+        return { error: tooLarge(name) };
       }
       const bytes = await this.files.read(this.uri);
-      if (bytes.byteLength > limit) {
-        return { error: tooLarge(name, limit) };
+      // The file may have grown since its size was asked.
+      if (bytes.byteLength > MAX_PDF_BYTES) {
+        return { error: tooLarge(name) };
       }
       return {
         bytes: {
@@ -153,16 +151,10 @@ export function sharedPdfFile(files: PdfFiles, uri: string): SharedPdfFile {
   return file;
 }
 
-function tooLarge(name: string, limit: number): string {
-  return limit % 2 ** 20 === 0
-    ? t(
-        "{0} is larger than {1} MB, the most VSCodian PDF opens.",
-        name,
-        limit / 2 ** 20,
-      )
-    : t(
-        "{0} is larger than {1} bytes, the most VSCodian PDF opens.",
-        name,
-        limit,
-      );
+function tooLarge(name: string): string {
+  return t(
+    "{0} is larger than {1} MB, the most VSCodian PDF opens.",
+    name,
+    MAX_PDF_BYTES / 2 ** 20,
+  );
 }

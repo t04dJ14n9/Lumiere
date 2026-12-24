@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { noteReference } from "@workshop/agents/handoff";
 
-test("a saved note gets the @path#lines reference Markdown Workbench writes", () => {
+test("a saved note gets the @path#lines reference VSCodian Markdown writes", () => {
   assert.equal(noteReference("notes/a.md", 12, 18, false), "@notes/a.md#12-18");
   assert.equal(noteReference("notes/a.md", 4, 4, false), "@notes/a.md#4");
   assert.equal(

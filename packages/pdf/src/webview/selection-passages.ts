@@ -1,8 +1,12 @@
-import type { PageRef, PageTextSnapshot } from "@embedpdf/engine";
+import type { PageRef, PageTextSnapshot, TextLayout } from "@embedpdf/engine";
 import { boundaryTextOffset } from "@embedpdf/engine-core/runtime";
 import type { TextRange } from "@embedpdf/plugin-selection/contract";
+import type { PageRect } from "../shared/geometry";
 import { passageFragment } from "../shared/note-link-passage";
+import type { TextFragmentQuery } from "../shared/pdf-backlink-resolve";
+import { regionRuns } from "../shared/region-text";
 import { MAX_PASSAGE_PAGES, type PagePassage } from "../shared/selection";
+import { charBounds } from "../shared/text-boxes";
 
 /** A selected page: the engine's identity for it, and its 1-based number. */
 export interface SelectedPageRef {
@@ -38,6 +42,41 @@ export async function readPassages(
     }),
   );
   return found.flat();
+}
+
+/**
+ * The same for a text mark, from the first character under its lines to the
+ * last; undefined where `readPassages` would leave a page out.
+ */
+export async function readLinesPassage(
+  text: {
+    textOf(page: PageRef): Promise<PageTextSnapshot>;
+    layoutOf(page: PageRef): Promise<TextLayout>;
+  },
+  page: PageRef,
+  lines: readonly PageRect[],
+): Promise<TextFragmentQuery | undefined> {
+  try {
+    const bounds = charBounds(await text.layoutOf(page));
+    const runs = lines.flatMap((line) => regionRuns(bounds, line));
+    if (runs.length === 0) {
+      return undefined;
+    }
+    const range: TextRange = {
+      start: { page, index: Math.min(...runs.map((run) => run.charIndex)) },
+      end: {
+        page,
+        index: Math.max(...runs.map((run) => run.charIndex + run.charCount)),
+      },
+    };
+    const snapshot = await text.textOf(page);
+    return passageFragment(
+      snapshot.text,
+      textOffsetsOnPage(snapshot, range, page),
+    );
+  } catch {
+    return undefined;
+  }
 }
 
 /**

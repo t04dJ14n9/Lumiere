@@ -6,10 +6,9 @@ export function insertFootnote(state: EditorState): TransactionSpec & {
   reference: number;
 } {
   const number = nextFootnoteNumber(state);
-  // As in Obsidian 1.14: the reference goes before the selection, which
-  // stays as it is (a caret after the reference), and the definition at the
-  // end of the note, edited in a popover (`definition-popover.ts`).
-  const { to, empty } = state.selection.main;
+  // As in Obsidian 1.16.2: the reference goes after the selected text with
+  // the caret after it, and the definition at the end of the note, edited in
+  // a popover (`definition-popover.ts`).
   const insertion = referenceInsertion(state);
   const marker = `[^${number}]`;
   const end = state.doc.length;
@@ -26,10 +25,7 @@ export function insertFootnote(state: EditorState): TransactionSpec & {
       { from: insertion.from, insert: insertion.prefix + marker },
       { from: end, insert: `${definition}\n` },
     ],
-    selection:
-      empty || insertion.prefix.length > 0
-        ? { anchor: reference }
-        : { anchor: reference, head: to + marker.length },
+    selection: { anchor: reference },
     userEvent: "input.footnote",
     label: String(number),
     reference,
@@ -65,7 +61,8 @@ function nextFootnoteNumber(state: EditorState): number {
 }
 
 function referenceInsertion(state: EditorState) {
-  const line = state.doc.lineAt(state.selection.main.from);
+  const { to } = state.selection.main;
+  const line = state.doc.lineAt(to);
   let headingEnd: number | undefined;
   // A reference before an ATX marker or on a Setext underline destroys the
   // heading. Use the parsed block so code containing `#` is left alone.
@@ -81,6 +78,6 @@ function referenceInsertion(state: EditorState) {
     },
   });
   return headingEnd === undefined
-    ? { from: state.selection.main.from, prefix: "" }
+    ? { from: to, prefix: "" }
     : { from: headingEnd, prefix: "\n\n" };
 }

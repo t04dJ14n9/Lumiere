@@ -3,7 +3,8 @@ import { bindPropertyChips, itemOccurrence } from "./chips";
 import { frontmatter, type PropertyScalar } from "../../markdown/properties";
 import type { PropertyContext } from "./context";
 import { bindListInput } from "./list-input";
-import { listValues, normalizeListInput } from "./list-values";
+import { bindValueSuggestions } from "./value-suggestions";
+import { listValues, normalizeListInput, refusesRepeats } from "./list-values";
 import {
   inputText,
   setInputText,
@@ -87,7 +88,6 @@ function retainedLists(container: HTMLElement): Map<HTMLElement, () => void> {
 /** One list reconciles every edit with the latest header rather than its rendered snapshot. */
 class PropertyList {
   private readonly input: HTMLElement;
-  private committing = false;
   constructor(private readonly options: ListOptions) {
     this.input = options.list.querySelector<HTMLElement>(
       "[data-property-list-input]",
@@ -104,11 +104,25 @@ class PropertyList {
     return listValues(this.current()?.values?.[this.options.key]);
   }
 
+  private repeats(values: readonly PropertyScalar[], value: string): boolean {
+    return refusesRepeats(this.options.key) && values.includes(value);
+  }
+
   bind(): () => void {
     const { container, list, key, original, editor, openMenu, copy } =
       this.options;
     this.bindRemoveButtons();
     this.bindListMore();
+    const valueLookup = editor?.valueLookup;
+    const lookup =
+      valueLookup &&
+      (() => valueLookup(key, (this.values() ?? []).map(String)));
+    if (lookup) {
+      bindValueSuggestions(this.input, {
+        lookup,
+        commit: () => this.commit(true),
+      });
+    }
     const close = bindPropertyChips({
       container,
       list,
@@ -124,12 +138,12 @@ class PropertyList {
         refresh: () => editor?.refresh?.(),
         copy: (text) => copy?.(text),
         action: (action) => editor?.action?.(action),
+        ...(lookup && { lookup }),
       },
     });
     bindListInput(list, this.input, {
       commit: (refocus) => this.commit(refocus),
       save: () => editor?.action?.("save"),
-      leave: () => editor?.focusBody?.(),
     });
     return close;
   }
@@ -175,7 +189,8 @@ class PropertyList {
   }
 
   private commit(refocus = false): boolean {
-    if (this.committing || !this.options.editor) {
+    // A redraw can blur the input while its list is being written.
+    if (this.input.dataset.propertyCommitting || !this.options.editor) {
       return true;
     }
     const value = this.pendingValue(this.input);
@@ -183,7 +198,7 @@ class PropertyList {
     if (value === undefined || !latest) {
       return false;
     }
-    if (!value || latest.includes(value)) {
+    if (!value || this.repeats(latest, value)) {
       // Every flush asks each input to commit: an empty one has nothing to
       // clear, and rebuilding the sheet for it made opening a note with
       // many list properties quadratic.
@@ -194,12 +209,12 @@ class PropertyList {
       this.options.editor.refresh?.();
       return true;
     }
-    this.committing = true;
-    try {
-      return this.update([...latest, value], refocus);
-    } finally {
-      this.committing = false;
+    if (!this.update([...latest, value], refocus)) {
+      return false;
     }
+    // Or a later flush of this input would add the item again.
+    setInputText(this.input, "");
+    return true;
   }
 
   private remove(index: number, previous = false): void {
@@ -221,10 +236,15 @@ class PropertyList {
       return;
     }
     const next = latest.filter((_value, index) => index !== at);
-    if (pending && !next.includes(pending)) {
+    if (pending && !this.repeats(next, pending)) {
       next.push(pending);
     }
-    if (this.update(next, !previous) && previous) {
+    if (!this.update(next, !previous)) {
+      return;
+    }
+    // The row is kept when the list ends up as it was.
+    setInputText(this.input, "");
+    if (previous) {
       this.focusPrevious(at);
     }
   }

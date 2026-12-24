@@ -39,26 +39,6 @@ export function sourceUnresolved(): Extension {
   );
 }
 
-/** Unresolved link ranges in `from`–`to` (for tests). */
-export function unresolvedSourceMarks(
-  state: EditorView["state"],
-  from: number,
-  to: number,
-): { from: number; to: number; href: string }[] {
-  const found: { from: number; to: number; href: string }[] = [];
-  markdownTree(state).iterate({
-    from,
-    to,
-    enter(node) {
-      const link = linkHref(state, node);
-      if (link !== undefined && isUnresolved(state, link.href, link.wiki)) {
-        found.push({ from: node.from, to: node.to, href: link.href });
-      }
-    },
-  });
-  return found;
-}
-
 function build(view: EditorView): DecorationSet {
   const { state } = view;
   const builder = new RangeSetBuilder<ReturnType<typeof Decoration.mark>>();

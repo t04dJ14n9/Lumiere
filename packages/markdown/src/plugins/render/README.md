@@ -7,7 +7,10 @@ Obsidian's Markdown renderer and post-processors.
 
 Each render creates a pass, runs preprocessing, renders and sanitizes Markdown,
 constrains remote content according to workspace trust, offers fences to plugins,
-then runs post-processing and requests measurement. A raw HTML `<img>` whose
+then runs post-processing and requests measurement. A caller may hand over HTML
+(`html`) instead of Markdown, as Live Preview does for an element written in a
+line: it takes the same sanitizing and constraints, with no Markdown read in it.
+A raw HTML `<img>` whose
 `src` is a path (`figures/a.png`, `/wiki/a.png`) becomes the placeholder a
 Markdown image renders as, so Embeds resolves it from the note's folder; a
 raw `<video>`, `<audio>` or `<source>` path, and a `<video>` `poster`, move to `data-resource-src` and `data-resource-poster` on the same
@@ -28,7 +31,9 @@ plugin disposal disposes all remaining passes.
 - `pass.ts`: pass identity, source context and disposal lifecycle.
 - `security.ts`: trusted iframe and untrusted remote-source restrictions,
   applied in an inert template before the rendered HTML enters the page (an
-  iframe's `sandbox` only binds loads that start after it is set).
+  iframe's `sandbox` only binds loads that start after it is set); there an
+  author's `aria-label` also becomes the hover text when there is no `title`
+  (not on buttons and fields, which name VSCodian's own controls).
 - `remote-style.ts`: removes inline declarations that load remote URLs in Restricted Mode.
 - `security.test.ts`: iframes are sandboxed, and untrusted ones removed,
   before insertion.
@@ -43,7 +48,8 @@ plugin disposal disposes all remaining passes.
 
 ## Services, events and settings
 
-Injects `markdown` and `editor`; provides `render`. Dispatches `render/preProcess` and
+Injects `markdown` and `editor`; provides `render` (`into` for Markdown,
+`insertHtml` for HTML that is not, both sanitized alike). Dispatches `render/preProcess` and
 `render/postProcess` serially, and `render/fence` with bail semantics. No commands
 or independent user settings. It declares `render/claimedHeight` (bail): Embeds
 asks which plugin draws a remote image link as a frame of its own and how tall

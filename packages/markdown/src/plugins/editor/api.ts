@@ -96,8 +96,8 @@ export function followNoteReadOnly(
 }
 export interface CaretModeSource {
   mode(view: EditorView): CaretMode;
-  /** Vim caret look; omit for VSCodeVim-shaped modes (legacy). */
-  profile?(view: EditorView): VimCaretProfile;
+  /** Vim caret look. */
+  profile(view: EditorView): VimCaretProfile;
   watch?(view: EditorView, refresh: () => void): () => void;
 }
 export interface MenuItem {
@@ -106,6 +106,8 @@ export interface MenuItem {
   children?: readonly MenuItem[];
   disabled?: boolean;
   checked?: boolean;
+  /** A press on it leaves the focus, and so an open table cell, as it is. */
+  keepsFocus?: boolean;
 }
 export interface Menu {
   open(

@@ -6,6 +6,8 @@ export interface MenuItem {
   children?: readonly MenuItem[];
   disabled?: boolean;
   checked?: boolean;
+  /** A press on it leaves the focus, and so an open table cell, as it is. */
+  keepsFocus?: boolean;
 }
 interface MenuOptions {
   owner: HTMLElement;
@@ -234,6 +236,9 @@ function menuButton(item: MenuItem): HTMLButtonElement {
   button.setAttribute("aria-label", item.label);
   button.tabIndex = -1;
   button.disabled = item.disabled ?? false;
+  if (item.keepsFocus) {
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+  }
   if (item.checked !== undefined) {
     button.setAttribute("role", "menuitemradio");
     button.setAttribute("aria-checked", String(item.checked));

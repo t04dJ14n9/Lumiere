@@ -10,13 +10,11 @@ import {
   exceedsDiffLimits,
 } from "../../../src/shared/diff";
 import { createRoot } from "@workshop/core";
-import { createRenderer } from "../../../src/markdown/html";
 import { barTooltip, kindFor } from "../../../src/plugins/gitGutter/gutter";
 import {
   computeHunks,
   hunkAt,
   hunkField,
-  resolveHunk,
   revertChange,
   setHunks,
 } from "../../../src/plugins/gitGutter/hunks";
@@ -26,7 +24,6 @@ import {
   endLifetime,
   peekContext,
   peekedHunk,
-  peekMarkdown,
   peekState,
   peekTargetAt,
   setPeek,
@@ -115,18 +112,6 @@ test("kindFor: one bar per block, changes outrank removals", () => {
   const end = computeHunks("x\ny", Text.of(["x"]));
   assert.equal(kindFor(end, 0, 1, 1), "deleted-end");
   assert.equal(hunkAt(end, 0, 1)?.kind, "deleted");
-});
-
-test("peekMarkdown renders changed words tinted on each side", () => {
-  const { before: old, after: now } = peekMarkdown(
-    "Report it monthly.",
-    "Report it per region.",
-  );
-  const render = createRenderer();
-  const html = (md: string) =>
-    render.renderMarkdown(md, { sanitize: (value) => value });
-  assert.match(html(old), /<del class="mw-gd-del">monthly<\/del>/);
-  assert.match(html(now), /<ins class="mw-gd-ins">per region<\/ins>/);
 });
 
 function fakeGit(
@@ -269,50 +254,6 @@ test("F22: the Revert lock keeps its owner; closing the owner frees it", async (
   }
 });
 
-/** Revert as the model does it: resolve the held hunk against a fresh diff. */
-function revertHeld(state: EditorState, baseline: string, held: DocHunk) {
-  const target = resolveHunk(computeHunks(baseline, state.doc), held);
-  return target
-    ? state.update({ changes: revertChange(state, target) }).state
-    : state;
-}
-
-test("B1: a hunk held from before an earlier edit still reverts its own lines", () => {
-  const baseline = "a\n\nold\n";
-  let state = EditorState.create({ doc: "b\n\nnew\n", extensions: hunkField });
-  state = state.update({
-    effects: setHunks.of(computeHunks(baseline, state.doc)),
-  }).state;
-  const held = state.field(hunkField).hunks[1]!;
-  assert.deepEqual([held.from, held.to], [3, 6]);
-  // b → bb: the second hunk moves to [4, 7); same line, text, index and count.
-  state = state.update({ changes: { from: 0, insert: "b" } }).state;
-  assert.equal(revertHeld(state, baseline, held).doc.toString(), "bb\n\nold\n");
-  // After the recompute too.
-  state = state.update({
-    effects: setHunks.of(computeHunks(baseline, state.doc)),
-  }).state;
-  assert.equal(revertHeld(state, baseline, held).doc.toString(), "bb\n\nold\n");
-});
-
-test("B2: reverting a change that has disappeared leaves the text alone", () => {
-  const baseline = "a\nz";
-  let state = EditorState.create({ doc: "a\nnew\nz", extensions: hunkField });
-  state = state.update({
-    effects: setHunks.of(computeHunks(baseline, state.doc)),
-  }).state;
-  // Delete "new\n" before the recompute: the mapped hunk is still "added", empty.
-  state = state.update({ changes: { from: 2, to: 6 } }).state;
-  const mapped = state.field(hunkField).hunks[0]!;
-  assert.deepEqual([mapped.kind, mapped.from, mapped.to], ["added", 2, 2]);
-  assert.equal(revertHeld(state, baseline, mapped).doc.toString(), "a\nz");
-  // A line join next to a removal anchor: only the real change is reverted.
-  const joined = EditorState.create({ doc: "a\nb c\n" });
-  const hunks = computeHunks("a\nb\nc\n", joined.doc);
-  const after = revertHeld(joined, "a\nb\nc\n", hunks[0]!);
-  assert.equal(after.doc.toString(), "a\nb\nc\n");
-});
-
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((r) => (resolve = r));
@@ -383,7 +324,7 @@ test("N1: the peek shows the whole table, fence or frontmatter the change sits i
   for (const [baseline, now, old] of cases) {
     const s = state(now);
     const [hunk] = computeHunks(baseline, s.doc);
-    const context = peekContext(s, hunk!);
+    const context = peekContext(s, [hunk!], hunk!);
     assert.match(context.old, old);
     assert.equal(context.now, now.slice(0, context.now.length));
     // Revert stays narrow: only the changed line.
@@ -392,22 +333,6 @@ test("N1: the peek shows the whole table, fence or frontmatter the change sits i
       baseline,
     );
   }
-});
-
-test("R2-B1: a held addition never retargets a different, larger fresh hunk", () => {
-  const baseline = "A";
-  let state = EditorState.create({ doc: "X\nA\nY", extensions: hunkField });
-  state = state.update({
-    effects: setHunks.of(computeHunks(baseline, state.doc)),
-  }).state;
-  const y = state.field(hunkField).hunks[1]!;
-  assert.deepEqual([y.kind, y.from, y.to, y.oldLine], ["added", 4, 5, 2]);
-  // Append "\nA" before the recompute: the fresh diff is one [0,5) addition.
-  state = state.update({ changes: { from: 5, insert: "\nA" } }).state;
-  const mapped = state.field(hunkField).hunks[1]!;
-  const after = revertHeld(state, baseline, mapped).doc.toString();
-  assert.ok(after.startsWith("X\n"), `X was deleted: ${JSON.stringify(after)}`);
-  assert.ok(["X\nA\nY\nA", "X\nA"].includes(after), after);
 });
 
 test("barTooltip names each gutter color", () => {

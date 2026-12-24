@@ -143,7 +143,7 @@ test("Copy Link for Agents is clipboard @ locator and quote; no agent chat", asy
   await page.keyboard.press("F1");
   await page
     .locator(".quick-input-widget input:visible")
-    .fill(">PDF: Copy for Agent");
+    .fill(">VSCodian PDF: Copy for Agent");
   await expect(
     page.locator(".quick-input-list .monaco-list-row", {
       hasText: "Copy for Agent",
@@ -151,7 +151,7 @@ test("Copy Link for Agents is clipboard @ locator and quote; no agent chat", asy
   ).toHaveCount(0);
   await page
     .locator(".quick-input-widget input:visible")
-    .fill(">PDF: Ask Agent");
+    .fill(">VSCodian PDF: Ask Agent");
   await expect(
     page.locator(".quick-input-list .monaco-list-row", {
       hasText: "Ask Agent",
@@ -160,12 +160,11 @@ test("Copy Link for Agents is clipboard @ locator and quote; no agent chat", asy
   await page.keyboard.press("Escape");
 });
 
-test("PDF: Open Location opens a pasted link at its page and flashes its box", async ({
+test("VSCodian PDF: Open Location opens a pasted link at its page and flashes its box", async ({
   workbench: page,
 }) => {
-  await command(page, "PDF: Open Location…");
+  await command(page, "VSCodian PDF: Open Location…");
   const input = page.locator(".quick-input-widget input:visible");
-  // Legacy viewrect still opens; new Copy link prefers #:~:text=.
   await input.fill(`[outline.pdf · p.5](${PDF}#page=5&viewrect=72,83,134,21)`);
   await input.press("Enter");
   const viewer = await pdfViewer(page);
@@ -208,7 +207,7 @@ test("the agent bridge is off by default, and its setting starts and stops it", 
   expect(announced()).toBe(0);
 
   // Copy MCP Setup offers to turn it on.
-  await command(page, "PDF: Copy MCP Setup for Claude Code / Codex…");
+  await command(page, "VSCodian PDF: Copy MCP Setup for Claude Code / Codex…");
   const offer = page
     .locator(".notification-toast")
     .filter({ hasText: "The agent bridge is off." });

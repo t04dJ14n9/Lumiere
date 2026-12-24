@@ -14,7 +14,8 @@ edits, repository changes and working-file events until disposal. Blocks align
 in one grid and render as fragments with reference definitions supplied through
 parser context. Each side resolves images through the existing contained
 resource pipeline; Git sides read revision bytes. Unavailable images show their
-source text. External links use the native webview opener, including configured HTTPS openers. Links to existing files resolve from the clicked side’s working file.
+source text. A comparison that already has a panel reveals it instead of opening
+another. External links use the native webview opener, including configured HTTPS openers. Links to existing files resolve from the clicked side’s working file.
 
 ## Files
 
@@ -53,3 +54,5 @@ must resolve through the current vault index and containment checks. Assets
 missing from that index or an unavailable Git revision show a source fallback.
 Resource roots contain only the extension bundle and the compared notes' vaults;
 the image CSP allows their webview URLs and revision data URLs.
+In the comparison, an internal link whose address is longer than 8,192
+characters does nothing when clicked.

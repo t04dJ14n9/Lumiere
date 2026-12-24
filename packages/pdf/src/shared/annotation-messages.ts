@@ -32,6 +32,18 @@ export type AnnotationViewerMessage =
       remove: string[];
       text: string | null;
     }
+  /**
+   * A note still being typed for the annotation `id` of the file kept for
+   * `sha256`; null when there is nothing to keep any more. The host writes it
+   * only if the page goes before a save with that annotation arrives.
+   */
+  | {
+      type: "annotationNoteDraft";
+      load: number;
+      sha256: string;
+      id: string;
+      text: string | null;
+    }
   /** The PDF with its annotations, for a new file (Export Annotated Copy). */
   | { type: "annotationExport"; load: number; data: ArrayBuffer }
   /** An annotation that is part of the PDF changed: only saving into it keeps that. */
@@ -128,6 +140,23 @@ export const ANNOTATION_VIEWER_PARSERS: {
           remove: message.remove,
         }
       : undefined,
+  annotationNoteDraft: (message) => {
+    const { load, sha256, id, text } = message;
+    return isLoad(load) &&
+      isSha256(sha256) &&
+      validIds([id]) &&
+      (text === null ||
+        (typeof text === "string" &&
+          text.length <= MAX_ANNOTATION_STORE_LENGTH))
+      ? {
+          type: "annotationNoteDraft",
+          load,
+          sha256,
+          id: id as string,
+          text,
+        }
+      : undefined;
+  },
   annotationExport: (message) => {
     const data = asStandaloneArrayBuffer(message.data);
     return isLoad(message.load) &&

@@ -86,7 +86,7 @@ function tool(viewer: Frame): Promise<string> {
 }
 
 async function setToolbarMode(page: Page, label: RegExp): Promise<void> {
-  await command(page, "PDF: Choose Toolbar Location…");
+  await command(page, "VSCodian PDF: Choose Toolbar Location…");
   await expect(quickInputTitled(page, /^PDF Viewer Controls/u)).toBeVisible();
   await page
     .locator(".quick-input-list .monaco-list-row")
@@ -190,13 +190,13 @@ test("editor title actions zoom, fit and switch the selection tool", async ({
   await page.keyboard.press("F1");
   await page
     .locator(".quick-input-widget input:visible")
-    .fill(">PDF: Select Region Tool");
+    .fill(">VSCodian PDF: Select Region Tool");
   // Match the command's own label: VS Code adds a "similar commands" row
   // whose text carries the query.
   await expect(
     page
       .locator(".quick-input-list .monaco-list-row")
-      .getByText("PDF: Select Region Tool", { exact: true }),
+      .getByText("VSCodian PDF: Select Region Tool", { exact: true }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
 
@@ -271,7 +271,7 @@ test("the toolbar setting takes the controls off the status bar and back, live",
     await expect(statusBarEntry(page, PAGE_STATUS)).toHaveCount(0);
     await expect(zoomStatus(page)).toHaveCount(0);
     // The commands still work.
-    await command(page, "PDF: Fit Page");
+    await command(page, "VSCodian PDF: Fit Page");
     await expect
       .poll(() =>
         viewer.evaluate(() => {

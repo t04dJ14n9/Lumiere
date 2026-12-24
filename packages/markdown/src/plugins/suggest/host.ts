@@ -5,6 +5,7 @@ import type {} from "../vault/api";
 import type {} from "../../shared/pdf-outlines";
 import { protocol, type Suggestion } from "./protocol";
 import { SuggestionIndex } from "./sources";
+import { noMatch } from "./insertion";
 import { SourceCoordinates } from "../../shared/document/coordinates";
 import { t } from "@workshop/l10n";
 export const suggestHost: Plugin<{ panel: PanelShell }> = {
@@ -50,12 +51,14 @@ export const suggestHost: Plugin<{ panel: PanelShell }> = {
         if (token.cancelled) {
           return [];
         }
-        return index.query(
-          source,
-          request,
+        const useWikilinks =
+          request.wikilinks === true ||
           ctx.settings.forNote(panel.document).features?.links?.config
-            .useWikilinks !== false,
-        );
+            .useWikilinks !== false;
+        const items = index.query(source, request, useWikilinks);
+        return items.length
+          ? items
+          : noMatch({ vault: ctx.vault, source, request, useWikilinks });
       }),
     );
   },

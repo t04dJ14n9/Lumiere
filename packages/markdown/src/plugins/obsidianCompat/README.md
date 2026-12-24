@@ -1,6 +1,6 @@
 # Obsidian Compatibility
 
-Uses a vault's Obsidian property types, fifteen Files, Links and editor policies and
+Uses a vault's Obsidian property types, sixteen Files, Links and editor policies and
 its Templates options in VSCodian, like Obsidian's vault configuration. This is a host-only
 feature, enabled by default in the Obsidian preset.
 
@@ -71,6 +71,7 @@ owning their settings. Supported `app.json` mappings, in rank order:
 | `newLinkFormat` | `links.newLinkFormat` |
 | `attachmentFolderPath` | `files.attachmentFolder` (`/` → empty) |
 | `newFileLocation` + `newFileFolderPath` | `files.newNoteFolder` (root → empty, current → `.`, folder → path) |
+| `newFileTemplate` | `files.newNoteTemplate` |
 | `userIgnoreFilters` | `vault.excludedFiles` (matched as Obsidian does, with no globs: `*` in an `app.json` entry is plain text) |
 | `propertiesInDocument` | `properties.display` |
 | `livePreview` | `editor.defaultMode` (true → livePreview, false → source) |

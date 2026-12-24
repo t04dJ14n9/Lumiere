@@ -90,8 +90,9 @@ async function providerWorkspace(
 
 test("a persistent provider recovers an abandoned lock", async (t) => {
   const { file, replace } = await providerWorkspace(t);
-  await fs.writeFile(file + ".lock", "");
-  await fs.utimes(file + ".lock", new Date(0), new Date(0));
+  // Taken at time 0, so its lease is long over.
+  const owner = "0-1-00-00000000-0000-0000-0000-000000000000";
+  await fs.mkdir(join(file + ".lock", owner), { recursive: true });
   assert.equal(await replace(undefined, "new"), false);
   assert.equal(await replace(undefined, "new"), true);
   assert.equal(await fs.readFile(file, "utf8"), "new");

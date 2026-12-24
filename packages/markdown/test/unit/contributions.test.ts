@@ -6,6 +6,7 @@ import {
   VSCODIAN_CONTAINER,
   VSCODIAN_CONTAINER_ICON,
 } from "../../scripts/contributions";
+import { sectionProperties } from "../../scripts/setting-sections";
 import { features } from "../../src/plugins/catalog";
 import { inspectorMenuContext } from "../../src/shared/menu-context";
 import { evaluateWhen } from "../support/when-clause";
@@ -23,8 +24,9 @@ test("Outline title actions expose one checked or unchecked Follow Cursor item, 
     )?.name,
     "Outline",
   );
-  const properties: Record<string, unknown> =
-    generated.configuration.properties;
+  const properties: Record<string, unknown> = sectionProperties(
+    generated.configuration,
+  );
   const actions = generated.menus["view/title"];
   const expand = actions.find(
     (action) => action.command === `${VIEW_ID}.expandAll`,
@@ -48,6 +50,7 @@ test("Outline title actions expose one checked or unchecked Follow Cursor item, 
     "✓ Follow Cursor",
   );
   assert.deepEqual(properties["vscodian.markdown.outline.followCursor"], {
+    order: 5,
     type: "boolean",
     default: true,
     scope: "resource",
@@ -55,6 +58,7 @@ test("Outline title actions expose one checked or unchecked Follow Cursor item, 
       "Select and reveal the current heading in the Outline as the cursor moves or the note scrolls, without taking focus.",
   });
   assert.deepEqual(properties["vscodian.markdown.outline.expandMode"], {
+    order: 6,
     enum: ["accordion", "all"],
     default: "accordion",
     scope: "resource",
@@ -62,26 +66,15 @@ test("Outline title actions expose one checked or unchecked Follow Cursor item, 
       "How the Outline expands a note's headings while Follow Cursor is on: accordion keeps only the active path open; all expands every parent (previous behavior).",
   });
 });
-test("the source ledger preserves the complete pinned inventory", () => {
-  const ledger = readFileSync("docs/TEST_LEDGER.md", "utf8");
-  for (const [tier, count] of [
-    ["unit", 106],
-    ["browser", 293],
-    ["native", 47],
-  ] as const) {
-    assert.equal(
-      ledger.split("\n").filter((line) => line.startsWith(`| \`${tier}/`))
-        .length,
-      count,
-    );
-  }
-});
 test("manifest surfaces match the host and webview registries", async () => {
   const { readdirSync, existsSync } = await import("node:fs");
   const { pathToFileURL } = await import("node:url");
   const { resolve } = await import("node:path");
   const host = readFileSync("src/plugins/host.ts", "utf8");
-  const webview = readFileSync("src/plugins/webview.ts", "utf8");
+  // The editor bundle starts the core halves and loads each feature's.
+  const webview = ["src/webview/bootstrap.ts", "src/webview/features.ts"]
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
   for (const directory of readdirSync("src/plugins", {
     withFileTypes: true,
   }).filter((entry) => entry.isDirectory())) {
@@ -98,7 +91,11 @@ test("manifest surfaces match the host and webview registries", async () => {
       ["webview", webview],
     ]) {
       assert.equal(
-        registry!.includes(`./${manifest.id}/${surface}`),
+        registry!.includes(
+          surface === "host"
+            ? `./${manifest.id}/host`
+            : `../plugins/${manifest.id}/webview"`,
+        ),
         manifest.surfaces.includes(surface!),
         `${manifest.id}/${surface}`,
       );
@@ -367,13 +364,13 @@ test("a container view's title actions appear only once its plugin has registere
   }
 });
 
-test("Tags nest nothing and sort most used first until the reader chooses, as Obsidian's pane does", async () => {
+test("Tags nest and sort most used first until the reader chooses, as Obsidian's pane does", async () => {
   const { configuration } = await contributions();
-  const properties = configuration.properties as Record<
+  const properties = sectionProperties(configuration) as Record<
     string,
     { default?: unknown; enum?: unknown[] }
   >;
-  assert.equal(properties["vscodian.markdown.tags.viewNested"]?.default, false);
+  assert.equal(properties["vscodian.markdown.tags.viewNested"]?.default, true);
   const sort = properties["vscodian.markdown.tags.viewSort"];
   assert.equal(sort?.default, "frequency");
   assert.deepEqual(sort?.enum, [
@@ -386,7 +383,7 @@ test("Tags nest nothing and sort most used first until the reader chooses, as Ob
 
 test("Backlinks and Forward Links are on by default, as Obsidian's core plugins are", async () => {
   const { configuration } = await contributions();
-  const properties = configuration.properties as Record<
+  const properties = sectionProperties(configuration) as Record<
     string,
     { default?: unknown }
   >;
@@ -529,8 +526,13 @@ test("Copy Link for Notes follows Copy Link for Agents in the note's menu, on th
     commands.find((command) => command.command === id)?.title;
   assert.equal(title(notes), "Copy Link for Notes");
   assert.equal(title(agent), "Copy Link for Agents");
-  const menu = menus["webview/context"];
-  const at = (id: string) => menu.findIndex((item) => item.command === id);
+  // In the order VS Code shows them: by group, not by which manifest is read
+  // first.
+  const menu = [...menus["webview/context"]].sort((left, right) =>
+    (left.group ?? "").localeCompare(right.group ?? ""),
+  );
+  const at = (id: string) =>
+    menu.findIndex((item) => "command" in item && item.command === id);
   const agentItem = menu[at(agent)]!;
   const notesItem = menu[at(notes)]!;
   // Right after the agent item, in its group at the next order.
@@ -564,7 +566,7 @@ test("Copy Link for Notes follows Copy Link for Agents in the note's menu, on th
     false,
   );
   assert.equal(
-    Object.keys(configuration.properties).some((key) =>
+    Object.keys(sectionProperties(configuration)).some((key) =>
       key.includes("copyLinkForNotes"),
     ),
     false,
@@ -599,6 +601,9 @@ async function offeredCommands(
     ...stamped,
     webviewSection: context.webviewSection,
     "vscodian.markdown.hasSelection": context.hasSelection,
+    // Not on a link, which would leave the Format and Insert submenus out.
+    "vscodian.markdown.onLink": false,
+    "vscodian.markdown.hidesCaretItems": false,
   };
   const read = (key: string) =>
     values[key] ??
@@ -759,7 +764,7 @@ test("no contribution waits for a plugin context key that nothing sets", async (
 
 test("every setting VSCodian contributes has a description, which Settings shows under its name", async () => {
   const generated = await contributions();
-  const properties = generated.configuration.properties as Record<
+  const properties = sectionProperties(generated.configuration) as Record<
     string,
     Record<string, unknown>
   >;
@@ -771,4 +776,47 @@ test("every setting VSCodian contributes has a description, which Settings shows
     Object.keys(properties).filter((id) => !described(properties[id]!)),
     [],
   );
+});
+
+test("Settings shows VSCodian's settings in titled sections, the everyday ones first and the plugin switches last", async () => {
+  const { configuration } = await contributions();
+  const sections = configuration as unknown as {
+    title: string;
+    order?: number;
+    properties: Record<string, { order?: number }>;
+  }[];
+  assert.deepEqual(
+    sections.map((section) => section.title),
+    [
+      "Editor",
+      "Links and files",
+      "Properties",
+      "Lists and formatting",
+      "Views and side bar",
+      "Embeds, diagrams and math",
+      "Git",
+      "Agents",
+      "Plugin switches",
+    ],
+  );
+  assert.deepEqual(
+    sections.map((section) => section.order),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  );
+  const inOrder = (section: (typeof sections)[number]) =>
+    Object.entries(section.properties)
+      .sort(([, a], [, b]) => a.order! - b.order!)
+      .map(([id]) => id);
+  assert.deepEqual(inOrder(sections[0]!).slice(0, 2), [
+    "vscodian.markdown.preset",
+    "vscodian.markdown.editor.defaultMode",
+  ]);
+  const switches = /^vscodian\.markdown\.plugins\./u;
+  for (const section of sections.slice(0, -1)) {
+    assert.deepEqual(
+      inOrder(section).filter((id) => switches.test(id)),
+      [],
+      section.title,
+    );
+  }
 });

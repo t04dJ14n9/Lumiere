@@ -12,7 +12,7 @@ import { openSettingsEditor } from "../../settings-editor";
 type Item = vscode.QuickPickItem & { entry?: SettingEntry };
 
 /**
- * PDF: Change Setting…: every contributed setting in one list, grouped, with its
+ * VSCodian PDF: Change Setting…: every contributed setting in one list, grouped, with its
  * current value; picking one edits it by its type. Values are read and written
  * under the keys of the Settings editor (see `PdfSettings.update`).
  */
@@ -36,7 +36,7 @@ export async function changeSetting(settings: PdfSettings): Promise<void> {
     });
   }
   const picked = await vscode.window.showQuickPick(items, {
-    title: t("PDF: Change Setting"),
+    title: t("VSCodian PDF: Change Setting"),
     placeHolder: t("Choose a setting to change"),
     matchOnDescription: true,
     matchOnDetail: true,

@@ -81,8 +81,8 @@ export class Session implements DocumentSession {
   private mayHold(): boolean {
     return this.document.isDirty && !this.saving && this.document.tabs === 1;
   }
-  async save(): Promise<boolean> {
-    const ok = await saveDocument(this.document, this.host);
+  async save(write?: () => Promise<boolean>): Promise<boolean> {
+    const ok = await saveDocument(this.document, this.host, write);
     if (ok) {
       this.markSaved(this.document.getText());
     }
@@ -278,13 +278,12 @@ export class Session implements DocumentSession {
       return; // keep UndoGroups
     }
     // The document changed under unsaved edits, and its text is the whole
-    // truth: a formatter, an agent or another extension edited the live buffer
-    // (VS Code), or a host that owns its files merged an outside rewrite of
-    // the file into the unsaved text (`mergeDiskChange`). Either way the
-    // unsaved text is already in it, so merging here again would undo the
-    // other change wherever the two overlap. VS Code never reloads a dirty
-    // note from disk (it reports a conflict on save), so a rewrite of the file
-    // never reaches this branch there. The groups do not know this edit, so grouping starts afresh.
+    // truth: a formatter, an agent or another extension edited the live buffer.
+    // The unsaved text is already in it, so merging here would undo the other
+    // change wherever the two overlap. VS Code never reloads a dirty note from
+    // disk (it reports a conflict on save), so a rewrite of the file never
+    // reaches this branch. The groups do not know this edit, so grouping
+    // starts afresh.
     delete this.saveEcho;
     this.groups.clear();
     this.authority.record(hostDocument, undefined, native);

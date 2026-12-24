@@ -112,6 +112,8 @@ export interface DiffSide {
 }
 
 export interface DiffPanel {
+  /** Bring the panel's tab to the front. */
+  reveal(): void;
   update(left: DiffSide, right: DiffSide): void;
   onDispose(listener: () => void): Disposer;
   dispose(): void;

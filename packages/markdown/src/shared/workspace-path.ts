@@ -99,35 +99,6 @@ export function workspaceFolderOf(
   return holding.sort((left, right) => right.length - left.length)[0] ?? "";
 }
 
-/** Portable relative link from one project file to another. */
-export function relativePosix(fromFile: string, toFile: string): string {
-  const from = fromFile.split("/").slice(0, -1);
-  const to = toFile.split("/");
-  let shared = 0;
-  while (
-    shared < from.length &&
-    shared < to.length &&
-    from[shared] === to[shared]
-  ) {
-    shared += 1;
-  }
-  const parts = [
-    ...Array(from.length - shared).fill(".."),
-    ...to.slice(shared),
-  ];
-  return parts.length === 0 ? "." : parts.join("/");
-}
-
-/** Encode each segment so spaces and parentheses stay inside a Markdown link. */
-export function encodeLinkPath(relative: string): string {
-  return relative
-    .split("/")
-    .map((segment) =>
-      encodeURIComponent(segment).replaceAll("(", "%28").replaceAll(")", "%29"),
-    )
-    .join("/");
-}
-
 export function baseName(pathOrUri: string): string {
   const parsed = pathOrUri.includes("://") ? parseUri(pathOrUri) : undefined;
   const path = parsed ? (decodePath(parsed.pathname) ?? pathOrUri) : pathOrUri;
@@ -166,10 +137,6 @@ function decodePath(pathname: string): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-export function isInsidePath(parent: string, child: string): boolean {
-  return child === parent || child.startsWith(`${parent}/`);
 }
 
 /**

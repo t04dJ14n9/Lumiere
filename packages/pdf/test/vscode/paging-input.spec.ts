@@ -40,10 +40,10 @@ async function openFresh(page: Page): Promise<Frame> {
   const viewer = await pdfViewer(page);
   await expect(viewer.locator(".page img").first()).toBeVisible();
   for (const label of [
-    "PDF: Continuous Scrolling",
-    "PDF: Single Page",
-    "PDF: Vertical Scrolling",
-    "PDF: Fit Width",
+    "VSCodian PDF: Continuous Scrolling",
+    "VSCodian PDF: Single Page",
+    "VSCodian PDF: Vertical Scrolling",
+    "VSCodian PDF: Fit Width",
   ]) {
     await command(page, label);
   }
@@ -127,7 +127,7 @@ test("after a command the viewer takes the keyboard even when VS Code drops its 
       }
     };
   });
-  await command(page, "PDF: Fit Page");
+  await command(page, "VSCodian PDF: Fit Page");
   await press(page, viewer, "ArrowRight");
   await expect(pageEntry(page, 2)).toBeVisible();
 });
@@ -136,22 +136,22 @@ test("the arrows turn pages in page-by-page single, two-page and cover layouts, 
   workbench: page,
 }) => {
   const viewer = await openFresh(page);
-  await command(page, "PDF: Fit Page");
-  await command(page, "PDF: Page-by-page Scrolling");
+  await command(page, "VSCodian PDF: Fit Page");
+  await command(page, "VSCodian PDF: Page-by-page Scrolling");
   await expect.poll(() => shown(viewer)).toEqual([0]);
   await press(page, viewer, "ArrowRight");
   await expect.poll(() => shown(viewer)).toEqual([1]);
   await press(page, viewer, "ArrowLeft");
   await expect.poll(() => shown(viewer)).toEqual([0]);
 
-  await command(page, "PDF: Two Pages (1–2, 3–4)");
+  await command(page, "VSCodian PDF: Two Pages (1–2, 3–4)");
   await expect.poll(() => shown(viewer)).toEqual([0, 1]);
   await press(page, viewer, "ArrowRight");
   await expect.poll(() => shown(viewer)).toEqual([2, 3]);
   await press(page, viewer, "PageUp");
   await expect.poll(() => shown(viewer)).toEqual([0, 1]);
 
-  await command(page, "PDF: Two Pages with Cover (1, 2–3)");
+  await command(page, "VSCodian PDF: Two Pages with Cover (1, 2–3)");
   await expect.poll(() => shown(viewer)).toEqual([0]);
   await press(page, viewer, "ArrowRight");
   await expect.poll(() => shown(viewer)).toEqual([1, 2]);
@@ -173,27 +173,27 @@ test("the arrows turn pages in page-by-page single, two-page and cover layouts, 
   await press(page, viewer, "ArrowLeft");
   await expect.poll(() => shown(viewer)).toEqual([1, 2]);
 
-  await command(page, "PDF: Single Page");
-  await command(page, "PDF: Horizontal Scrolling");
+  await command(page, "VSCodian PDF: Single Page");
+  await command(page, "VSCodian PDF: Horizontal Scrolling");
   await focusViewer(page, viewer);
   const start = (await shown(viewer))[0]!;
   await press(page, viewer, "ArrowRight");
   await expect
     .poll(async () => (await shown(viewer))[0])
     .toBeGreaterThan(start);
-  await command(page, "PDF: Vertical Scrolling");
-  await command(page, "PDF: Continuous Scrolling");
+  await command(page, "VSCodian PDF: Vertical Scrolling");
+  await command(page, "VSCodian PDF: Continuous Scrolling");
 });
 
 test("zoomed in, the arrows pan; wheel and two-finger flicks travel across pages and turn one page in page-by-page mode", async ({
   workbench: page,
 }) => {
   const viewer = await openFresh(page);
-  await command(page, "PDF: Actual Size (100%)");
+  await command(page, "VSCodian PDF: Actual Size (100%)");
   await focusViewer(page, viewer);
   const top = () => scrolledDown(viewer);
   // Two pages side by side are wider than the editor even at the top zoom.
-  await command(page, "PDF: Two Pages (1–2, 3–4)");
+  await command(page, "VSCodian PDF: Two Pages (1–2, 3–4)");
   await focusViewer(page, viewer);
   for (let i = 0; i < 14; i++) {
     await page.keyboard.press("ControlOrMeta+Equal");
@@ -229,10 +229,10 @@ test("zoomed in, the arrows pan; wheel and two-finger flicks travel across pages
   await press(page, viewer, `${alt}+ArrowLeft`);
   await expect.poll(() => pageLeft(viewer, 0)).toBe(edge);
 
-  await command(page, "PDF: Single Page");
+  await command(page, "VSCodian PDF: Single Page");
 
   // Continuous: a thousand-pixel notch and a multi-page flick carry on across pages.
-  await command(page, "PDF: Actual Size (100%)");
+  await command(page, "VSCodian PDF: Actual Size (100%)");
   await waitForScrollToStop(viewer);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const start = await top();
@@ -247,8 +247,8 @@ test("zoomed in, the arrows pan; wheel and two-finger flicks travel across pages
     .toBeGreaterThan(flickStart + flick.reduce((a, b) => a + b) - 5);
 
   // Page-by-page: a long flick turns exactly one page.
-  await command(page, "PDF: Fit Page");
-  await command(page, "PDF: Page-by-page Scrolling");
+  await command(page, "VSCodian PDF: Fit Page");
+  await command(page, "VSCodian PDF: Page-by-page Scrolling");
   await expect(viewer.locator(".viewer")).toHaveAttribute(
     "data-scroll-mode",
     "paged",
@@ -274,5 +274,5 @@ test("zoomed in, the arrows pan; wheel and two-finger flicks travel across pages
   await expect.poll(() => shown(viewer)).toEqual([first + 1]);
   await page.waitForTimeout(500);
   expect(await shown(viewer)).toEqual([first + 1]);
-  await command(page, "PDF: Continuous Scrolling");
+  await command(page, "VSCodian PDF: Continuous Scrolling");
 });

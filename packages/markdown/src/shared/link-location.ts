@@ -5,7 +5,12 @@
  * cannot drift apart.
  */
 
-import { folderOf, joinClamped, joinVaultPath } from "./vault-path";
+import {
+  folderOf,
+  isMarkdownPath,
+  joinClamped,
+  joinVaultPath,
+} from "./vault-path";
 
 /** A folder a link path can be joined onto. */
 export type LinkFolder = "vault" | "source";
@@ -97,24 +102,6 @@ export function linkCandidatePaths(link: string, sourcePath: string): string[] {
 }
 
 /**
- * The first direct path that holds a file. This excludes the optional
- * indexed fallback that navigation can try after direct disk lookups.
- */
-export function fileAtLinkLocation<File>(
-  files: { file(path: string): File | undefined },
-  link: string,
-  source: string,
-): File | undefined {
-  for (const path of linkCandidatePaths(link, source)) {
-    const file = files.file(path);
-    if (file) {
-      return file;
-    }
-  }
-  return undefined;
-}
-
-/**
  * Where a note is made for a link that names no existing file. Creating
  * never falls back to another folder, and a foldered path that is neither
  * explicitly relative nor rooted is made at the vault root. A bare file name
@@ -132,6 +119,20 @@ export function creationLocation(link: string): {
     relative: link,
     folder: EXPLICITLY_RELATIVE.test(link) ? "source" : "vault",
   };
+}
+
+/**
+ * What to ask navigation for when the index has no file for `link` and a click
+ * is to make one: the note, base or canvas itself, so that a folder of the
+ * link's name is not taken for it. A link that only names a folder (`./`, `/`)
+ * stays as it is.
+ */
+export function missingNoteFile(link: string): string {
+  const name = link.replace(/\/+$/u, "");
+  if (!name || isDirectoryLink(name) || isMarkdownPath(name)) {
+    return link;
+  }
+  return /\.(?:base|canvas)$/iu.test(name) ? name : `${name}.md`;
 }
 
 /**

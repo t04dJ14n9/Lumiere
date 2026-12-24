@@ -378,3 +378,15 @@ test("prepareNativeMirror acquires a lease without showing a native editor", asy
   }
   assert.equal(f.leases.has(note), false);
 });
+
+test("handoff mirrors a selection that spans CRLF line breaks", async () => {
+  const f = fixture("one\r\ntwo\r\nthree", 3);
+  // Offsets count the CRs; the editor's text has none.
+  const result = await handOffSelection(f.surface, note, {
+    from: 5,
+    to: 13,
+    text: "two\nthr",
+    version: 3,
+  });
+  assert.equal(result.ok, true);
+});

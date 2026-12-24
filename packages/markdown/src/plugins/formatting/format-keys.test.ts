@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withDom } from "../../../test/support/jsdom-globals";
 import { formatActionFor, keepFormatKeys, type FormatKey } from "./format-keys";
 
 const key = (overrides: Partial<FormatKey> = {}): FormatKey => ({
@@ -166,4 +167,94 @@ test("missing document is a no-op dispose", () => {
     assert.fail("must not format without a document");
   });
   stop();
+});
+
+test("note-editing chords typed in a native field stop before VS Code's keybindings", () => {
+  let listener: EventListener | undefined;
+  const doc = {
+    defaultView: { navigator: { platform: "Linux x86_64" } },
+    addEventListener(_type: string, added: EventListener) {
+      listener = added;
+    },
+    removeEventListener() {},
+  } as unknown as Document;
+  keepFormatKeys(
+    doc,
+    () => assert.fail("a native field formats nothing"),
+    () => true,
+  );
+  const fire = (init: Partial<KeyboardEvent>) => {
+    let stopped = false;
+    listener!({
+      ...key(),
+      keyCode: 0,
+      preventDefault: () => assert.fail("the field keeps its own behaviour"),
+      stopPropagation: () => {
+        stopped = true;
+      },
+      ...init,
+    } as unknown as Event);
+    return stopped;
+  };
+  for (const chord of ["b", "i", "k", "l", "/"]) {
+    assert.equal(fire({ key: chord }), true, chord);
+  }
+  assert.equal(fire({ key: "и", keyCode: 66 }), true);
+  for (let level = 0; level <= 6; level++) {
+    assert.equal(fire({ key: String(level), altKey: true }), true);
+  }
+  // Keys VS Code or the note still needs from a field.
+  for (const chord of [
+    { key: "e" },
+    { key: "s" },
+    { key: "p", shiftKey: true },
+    { key: "l", shiftKey: true },
+    { key: "b", altKey: true },
+    { key: "7", altKey: true },
+    { key: "b", ctrlKey: false },
+  ]) {
+    assert.equal(fire(chord), false, JSON.stringify(chord));
+  }
+});
+
+test("a checkbox is no text field: its chords still reach the note's commands", () => {
+  let listener: EventListener | undefined;
+  const doc = {
+    defaultView: { navigator: { platform: "Linux x86_64" } },
+    addEventListener(_type: string, added: EventListener) {
+      listener = added;
+    },
+    removeEventListener() {},
+  } as unknown as Document;
+  keepFormatKeys(doc, () => assert.fail("the capture handler leaves it alone"));
+  let stopped = false;
+  listener!({
+    ...key(),
+    target: { tagName: "INPUT", type: "checkbox" },
+    stopPropagation: () => {
+      stopped = true;
+    },
+  } as unknown as Event);
+  assert.equal(stopped, false);
+});
+
+test("note-editing chords on a drawn element's control stop before VS Code's keybindings", () => {
+  withDom(
+    `<div class="cm-line"><span class="md-inline-render"><a href="x">web</a></span></div>`,
+    (window) => {
+      let reachedWindow = 0;
+      let formatted = 0;
+      window.addEventListener("keydown", () => (reachedWindow += 1));
+      const stop = keepFormatKeys(window.document, () => (formatted += 1));
+      window.document.querySelector("a")!.dispatchEvent(
+        new window.KeyboardEvent("keydown", {
+          key: "b",
+          ctrlKey: true,
+          bubbles: true,
+        }),
+      );
+      stop();
+      assert.deepEqual([formatted, reachedWindow], [0, 0]);
+    },
+  );
 });

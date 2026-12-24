@@ -80,7 +80,7 @@ test("Ctrl/Cmd+F opens a find bar with a match count and replace", async ({
   await expect
     .poll(() => page.evaluate(() => window.harness.text))
     .toBe("one 2\nthree 2\n");
-  await expect(count).toHaveText("No results");
+  await expect(count).toHaveText("0 / 0");
   await page.keyboard.press("Escape");
   await expect(page.locator(".mw-find")).toHaveCount(0);
   await page.keyboard.insertText("!");

@@ -88,6 +88,7 @@ export async function compatFixture(options: CompatOptions = {}) {
       linkFormat: "shortest",
     }),
     settled: async () => {},
+    listed: async () => {},
     pathOf: (uri) =>
       uri.startsWith(`${root}/`) ? uri.slice(root.length + 1) : undefined,
   }));
@@ -103,6 +104,7 @@ export async function compatFixture(options: CompatOptions = {}) {
       return vault;
     },
     all: () => vaults,
+    rootOf: async () => vaults[0]?.index.root,
     async hasRootMarker(uri: string) {
       markerQueries.push(uri);
       return markedRoots.some((root) => uri.startsWith(`${root}/`));

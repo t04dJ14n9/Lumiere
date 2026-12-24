@@ -18,6 +18,7 @@ import { CellProjection } from "./projection";
 import { TableSelection } from "./selection";
 import { TableKeyboard } from "./keyboard";
 import { TableClipboard } from "./clipboard";
+import { bindTableEvents } from "./table-events";
 import { TableToolbar } from "./toolbar";
 import { TableHandles } from "./handles";
 import { ColumnResize } from "./column-resize";
@@ -26,7 +27,7 @@ import { TableStickyHScroll } from "./sticky-hscroll";
 import { bindTableFocus } from "./focus-lifetime";
 import { followDiagonalWheel } from "./diagonal-wheel";
 import { withShownText } from "./sort-keys";
-import { moveOperation } from "./commands";
+import { lineRemoval, moveOperation } from "./commands";
 
 /** Wires table interactions and reconciles snapshots from the outer document. */
 export class TableController {
@@ -34,7 +35,7 @@ export class TableController {
   private readonly projection: CellProjection;
   private selected!: TableSelection;
   private keyboard!: TableKeyboard;
-  private clipboard!: TableClipboard;
+  clipboard!: TableClipboard;
   private toolbar!: TableToolbar;
   private readonly handles: TableHandles;
   private readonly columnResize: ColumnResize;
@@ -53,9 +54,15 @@ export class TableController {
     const wired = this.wireCollaborators(environment);
     this.selected = wired.selected;
     this.clipboard = wired.clipboard;
+    this.clipboard.removeLines = (range, back) => this.removeLines(range, back);
     this.toolbar = wired.toolbar;
     this.keyboard = wired.keyboard;
-    this.registerEvents();
+    bindTableEvents({
+      grid: this.grid,
+      signal: this.events.signal,
+      clear: () => this.clearActiveTable(),
+      ...wired,
+    });
     followDiagonalWheel(
       this.grid.scroll,
       () => this.grid.outer.scrollDOM,
@@ -129,6 +136,8 @@ export class TableController {
       highlight: () => this.selected.highlight(),
       move: (row, column) => this.keyboard.move(row, column),
       arrow: (step, extend) => this.keyboard.arrow(step, extend),
+      paste: (event) => this.clipboard.pasting.paste(event),
+      noteMotion: (step, command) => this.keyboard.leaveFor(step, command),
     });
   }
 
@@ -156,6 +165,9 @@ export class TableController {
   enter(direction: -1 | 1): boolean {
     return this.keyboard.enter(direction);
   }
+  enterCorner(direction: -1 | 1): boolean {
+    return this.keyboard.enterCorner(direction);
+  }
   enterSourcePosition(head: number): boolean {
     if (this.active || this.range || !this.grid.root.isConnected) {
       return false;
@@ -174,40 +186,6 @@ export class TableController {
   }
   selection(): { from: number; to: number } | undefined {
     return this.selected.sourceRange();
-  }
-
-  private registerEvents(): void {
-    const { root, outer } = this.grid;
-    outer.dom.addEventListener(
-      "pointerdown",
-      (event) => {
-        if (
-          root.isConnected &&
-          event.target instanceof Node &&
-          !root.contains(event.target)
-        ) {
-          this.clearActiveTable();
-        }
-      },
-      { capture: true, signal: this.events.signal },
-    );
-    root.addEventListener("pointerdown", (event) =>
-      this.selected.pointerDown(event),
-    );
-    root.addEventListener("copy", (event) => this.clipboard.copy(event, false));
-    root.addEventListener("cut", (event) => this.clipboard.copy(event, true));
-    root.addEventListener("paste", (event) => this.clipboard.paste(event));
-    root.addEventListener("contextmenu", (event) =>
-      this.toolbar.contextMenu(event),
-    );
-    root.addEventListener(
-      "keydown",
-      (event) => {
-        this.clipboard.keyDown(event);
-        this.keyboard.keyDown(event);
-      },
-      { signal: this.events.signal },
-    );
   }
 
   private createHandles(): TableHandles {
@@ -270,7 +248,7 @@ export class TableController {
     if (this.requested) {
       const next = this.requested;
       delete this.requested;
-      this.projection.open(next, "all");
+      this.projection.open(next, 0);
     } else if (keepFocus) {
       this.projection.retainFocus();
     }
@@ -366,6 +344,29 @@ export class TableController {
     this.clearActiveTable(false);
   }
 
+  private removeLines(range: CellRange, back: boolean): boolean {
+    const removal = lineRemoval(this.grid.model, range, back);
+    if (removal?.edge) {
+      this.removeEdgeRows(removal.operation, removal.edge);
+    } else if (removal) {
+      void this.execute(removal.operation, removal.focus);
+    }
+    return !!removal;
+  }
+
+  /**
+   * Rows removed from the top or the bottom leave an empty line there, outside
+   * the table, with the caret on it, as in Obsidian.
+   */
+  private removeEdgeRows(operation: TableOperation, edge: -1 | 1): void {
+    const table = operateTable(this.grid.model, operation);
+    this.close();
+    delete this.selected.range;
+    if (this.grid.replaceBesideLine(table, edge)) {
+      this.leaveTable();
+    }
+  }
+
   execute(
     operation: TableOperation,
     focus: CellPosition,
@@ -388,7 +389,8 @@ export class TableController {
     }
     // A palette command can reach a table that has scrolled out of view; a
     // sort renders its keys first, and the note may turn read-only meanwhile.
-    if (this.grid.locate() === undefined || this.grid.outer.state.readOnly) {
+    const from = this.grid.locate();
+    if (from === undefined || this.grid.outer.state.readOnly) {
       return;
     }
     const next = parsedTable(table);
@@ -406,8 +408,16 @@ export class TableController {
     this.columnResize.remap(operation);
     this.grid.replace(table);
     if (!next) {
-      this.grid.outer.focus();
+      this.leaveTable();
     }
+  }
+
+  /** The table is gone, or left for the line beside it: the note takes over. */
+  private leaveTable(): void {
+    const outer = this.grid.outer;
+    activeTables.delete(outer);
+    outer.state.facet(tableSelectionChanges)(false);
+    outer.focus();
   }
 
   destroy(): void {

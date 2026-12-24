@@ -165,6 +165,7 @@ test("table menus preserve axis bounds, command focus and action order", () => {
       calls.push(marker);
     },
     clear: () => {},
+    remove() {},
     execute: (operation, focus) => {
       calls.push({ operation, focus });
     },
@@ -181,6 +182,7 @@ test("table menus preserve axis bounds, command focus and action order", () => {
       "Align left",
       "Align center",
       "Align right",
+      "Align default",
       "Duplicate column",
       "Delete column",
       "Sort by column (A to Z)",
@@ -230,6 +232,7 @@ test("a column menu adds columns aligned as the selection's edge columns", () =>
     selectAll: () => {},
     format: () => {},
     clear: () => {},
+    remove() {},
     execute: (operation) => {
       operations.push(operation);
     },
@@ -263,6 +266,7 @@ test("cell menu includes all row operations, disabled boundary moves and working
       calls.push(marker);
     },
     clear: () => {},
+    remove() {},
     execute: (operation, focus) => {
       calls.push({ operation, focus });
     },

@@ -1,90 +1,74 @@
-import type { EditorState } from "@codemirror/state";
-import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
+import { Facet } from "@codemirror/state";
+import type { SyntaxNodeRef } from "@lezer/common";
+import type { RenderService } from "../render/api";
 import type { InlineContext } from "./api";
+import { htmlElementAt, objectSpan, type HtmlElement } from "./html-elements";
+import { HtmlObject } from "./html-widget";
 
-/** Inline HTML elements Live Preview draws in place, as Obsidian does. */
-const STYLED_TAGS = new Set([
-  "kbd",
-  "u",
-  "ins",
-  "s",
-  "del",
-  "mark",
-  "sub",
-  "sup",
-  "b",
-  "strong",
-  "i",
-  "em",
-  "small",
-  "span",
-]);
+/** What draws an element as an object; without one it stays as source. */
+export const htmlRenderer = Facet.define<
+  RenderService,
+  RenderService | undefined
+>({ combine: (values) => values[0] });
 
 /**
- * The element name of an opening tag such as `<kbd>` or `<kbd class="x">`.
- * Attributes are allowed (Obsidian Live Preview still styles the content and
- * hides both tags); self-closing and end tags are rejected.
+ * Whether HTML stays as source, focused or not, as in Obsidian: elements that
+ * would load or run something, or only describe a page, are never drawn.
  */
-function openingName(tag: string): string | undefined {
-  // Self-closing forms (`<br/>`, `<kbd />`) are not openers for a pair.
-  if (/\/\s*>$/u.test(tag)) {
-    return undefined;
-  }
-  const name = /^<([a-z]+)(?:\s[^>]*)?>$/i.exec(tag)?.[1]?.toLowerCase();
-  return name && STYLED_TAGS.has(name) ? name : undefined;
+export function isLiteralHtml(source: string): boolean {
+  return /^\s*<(?:embed|link|meta|object|script|style|webview)(?=[\s/>]|$)/i.test(
+    source,
+  );
 }
 
 /**
- * A `<kbd>…</kbd>`-style pair in a paragraph (attributes on the opener
- * allowed): its content takes the element's look and both tags hide until
- * the caret is in the pair.
+ * Draws the element that starts at `node`. A styled one hides its tags and
+ * paints the text between them until the caret is in it; an object stands for
+ * the whole element. Returns the span nothing inside of which is to be read
+ * as Markdown, drawn or shown.
  */
 export function decorateInlineHtml(
   node: SyntaxNodeRef,
   cx: InlineContext,
-): void {
-  if (node.name !== "HTMLTag") {
-    return;
+): { from: number; to: number } | undefined {
+  const element = htmlElementAt(cx.state, node);
+  if (!element) {
+    return undefined;
   }
-  const end = inlineHtmlEnd(node.node, cx.state);
-  if (end === undefined) {
-    return;
+  if (element.drawing === "styled") {
+    decorateStyled(element, cx);
+    return undefined;
   }
-  const name = openingName(cx.state.sliceDoc(node.from, node.to))!;
-  const closingFrom = end - name.length - 3;
-  cx.mark(node.to, closingFrom, `md-html md-html-${name}`);
-  if (!cx.revealed(node.from, end)) {
-    cx.hide(node.from, node.to);
-    cx.hide(closingFrom, end);
+  const render = cx.state.facet(htmlRenderer);
+  if (element.drawing === "source") {
+    return element;
   }
+  if (!render) {
+    return undefined;
+  }
+  const span = objectSpan(cx.state, element);
+  // One over several lines is drawn from a state field: a view plugin may not
+  // replace a line break (html-multiline.ts).
+  const isOneLine = cx.state.doc.lineAt(span.from).to >= span.to;
+  if (isOneLine && !cx.revealed(span.from, span.to)) {
+    const source = cx.state.sliceDoc(span.from, span.to);
+    const widget = new HtmlObject(cx.state, { source, element, render });
+    cx.replace(span.from, span.to, widget);
+  }
+  return span;
 }
 
-/** Lezer exposes HTML tags as siblings; pair them for decoration and reveal. */
-export function inlineHtmlEnd(
-  node: SyntaxNode,
-  state: EditorState,
-): number | undefined {
-  if (node.name !== "HTMLTag") {
-    return undefined;
+function decorateStyled(element: HtmlElement, cx: InlineContext): void {
+  const { from, to, openTo, name, style } = element;
+  const closeFrom = element.closeFrom!;
+  cx.mark(
+    openTo,
+    closeFrom,
+    `md-html md-html-${name}`,
+    style ? { style } : undefined,
+  );
+  if (!cx.revealed(from, to)) {
+    cx.hide(from, openTo);
+    cx.hide(closeFrom, to);
   }
-  const name = openingName(state.sliceDoc(node.from, node.to));
-  if (!name) {
-    return undefined;
-  }
-  let depth = 1;
-  for (let next = node.nextSibling; next; next = next.nextSibling) {
-    if (next.name !== "HTMLTag") {
-      continue;
-    }
-    const tag = state.sliceDoc(next.from, next.to).toLowerCase();
-    if (openingName(tag) === name) {
-      depth++;
-    } else if (tag === `</${name}>`) {
-      depth--;
-      if (depth === 0) {
-        return next.to;
-      }
-    }
-  }
-  return undefined;
 }

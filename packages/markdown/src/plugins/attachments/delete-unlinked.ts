@@ -1,7 +1,7 @@
 import type { Context } from "@workshop/core";
 import type { AfterDelete } from "../../shared/host";
 import type { Vault, VaultFile, Vaults } from "../vault/api";
-import { unlinkedAttachments } from "./unlinked";
+import { onlyLinkedFrom, unlinkedAttachments } from "./unlinked";
 import { t } from "@workshop/l10n";
 
 const SETTING = "attachments.deleteUnlinkedAttachments";
@@ -28,7 +28,8 @@ interface Plan {
   mode: string;
   resource: string;
   vault: Vault;
-  notes: readonly string[];
+  /** Each deleted note as the index listed it while it existed. */
+  notes: ReadonlyMap<string, VaultFile | undefined>;
   files: readonly VaultFile[];
 }
 
@@ -106,14 +107,19 @@ async function planGroup(
   if (files.length === 0) {
     return undefined;
   }
+  const plan: Plan = {
+    mode,
+    resource,
+    vault,
+    notes: new Map(notes.map((note) => [note, vault.index.file(note)])),
+    files,
+  };
   return () =>
-    offerDeletion(ctx, { mode, resource, vault, notes, files }).catch(
-      (error: unknown) => {
-        ctx.dialogs.error(
-          t("Could not delete the attachments: {0}", messageOf(error)),
-        );
-      },
-    );
+    offerDeletion(ctx, plan).catch((error: unknown) => {
+      ctx.dialogs.error(
+        t("Could not delete the attachments: {0}", messageOf(error)),
+      );
+    });
 }
 
 /**
@@ -176,19 +182,25 @@ async function offerDeletion(ctx: Context, plan: Plan): Promise<void> {
 }
 
 /**
- * The planned files that are still freed. The question may have been open
- * while a note began to link one, or a note's links became unknown, so the
- * whole rule runs again on the index as it is now.
+ * The planned files that are still freed. While the question was open a note
+ * may have begun to link one, or a deleted note been restored. The deleted
+ * notes' own links are gone from the index by now, so the plan is checked, not
+ * made again.
  */
 async function stillFreed(plan: Plan): Promise<readonly VaultFile[]> {
   const { index } = plan.vault;
   if (!(await isSettled(plan.vault)) || !index.isComplete) {
     return [];
   }
-  const freedNow = new Set(
-    unlinkedAttachments(index, plan.notes).map((file) => file.uri),
+  // A restored note is listed anew, so its links count again.
+  const gone = [...plan.notes].filter(([path, deleted]) => {
+    const listed = index.file(path);
+    return listed === undefined || listed === deleted;
+  });
+  const present = plan.files.filter(
+    (file) => index.file(file.path)?.uri === file.uri,
   );
-  return plan.files.filter((file) => freedNow.has(file.uri));
+  return onlyLinkedFrom(index, present, new Set(gone.map(([path]) => path)));
 }
 
 /** One file to the trash; a failure is reported and the others still go. */

@@ -203,10 +203,8 @@ export function flowRects(range: Range): DOMRect[] {
     return enclosing ? atomRects(enclosing) : [];
   }
   const ctx: Flow = { range, part: doc.createRange(), cache, rects, root };
+  const childrenInRange = rangeChildren(range);
   const visit = (node: Node): void => {
-    if (!range.intersectsNode(node)) {
-      return;
-    }
     if (node.nodeType === Node.TEXT_NODE) {
       pushTextRects(node, ctx);
       return;
@@ -214,12 +212,42 @@ export function flowRects(range: Range): DOMRect[] {
     if (!(node instanceof Element) || skipElement(node, ctx)) {
       return;
     }
-    for (let child = node.firstChild; child; child = child.nextSibling) {
+    const [first, end] = childrenInRange(node);
+    for (let child = first; child && child !== end; child = child.nextSibling) {
       visit(child);
     }
   };
   visit(root);
   return rects;
+}
+
+/**
+ * The children of a node in `range` that are in it too, as the first and the
+ * one after the last. Found from the two boundaries: `intersectsNode` counts a
+ * node's preceding siblings, which made a long line's measure quadratic.
+ */
+function rangeChildren(range: Range) {
+  // Per ancestor of each boundary, the child that leads to it.
+  const path = (container: Node) => {
+    const children = new Map<Node, Node>();
+    for (let node = container; node.parentNode; node = node.parentNode) {
+      children.set(node.parentNode, node);
+    }
+    return children;
+  };
+  const starts = path(range.startContainer);
+  const ends = path(range.endContainer);
+  return (node: Node): [Node | null, Node | null] => {
+    const first =
+      node === range.startContainer
+        ? (node.childNodes[range.startOffset] ?? null)
+        : (starts.get(node) ?? node.firstChild);
+    const end =
+      node === range.endContainer
+        ? (node.childNodes[range.endOffset] ?? null)
+        : (ends.get(node)?.nextSibling ?? null);
+    return [first, end];
+  };
 }
 
 interface Flow {

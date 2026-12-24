@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   creationLocation,
-  fileAtLinkLocation,
   followsNewNoteFolder,
   linkCandidatePaths,
   linkLocation,
@@ -127,11 +126,8 @@ test("the file a click opens is the first place in order that holds it", () => {
     "papers/b.pdf",
     "notes/c.pdf",
   ]);
-  const files = {
-    file: (path: string) => (paths.has(path) ? path : undefined),
-  };
   const open = (link: string, source = "notes/n.md") =>
-    fileAtLinkLocation(files, link, source);
+    linkCandidatePaths(link, source).find((path) => paths.has(path));
   // A bare name is the note's neighbour before the vault root's file.
   assert.equal(open("a.pdf"), "notes/a.pdf");
   assert.equal(open("a.pdf", "other/n.md"), "a.pdf");

@@ -10,12 +10,12 @@ export const config = Schema.object({
   dateFormat: Schema.string()
     .default("YYYY-MM-DD")
     .description(
-      "Format of {{date}} in templates and of Insert Current Date. Tokens: YYYY, MM, DD, HH, mm and ss.",
+      "Format of {{date}} in templates and of Insert Current Date, as a Moment.js format such as YYYY-MM-DD, dddd or LL.",
     ),
   timeFormat: Schema.string()
     .default("HH:mm")
     .description(
-      "Format of {{time}} in templates and of Insert Current Time. Tokens: YYYY, MM, DD, HH, mm and ss.",
+      "Format of {{time}} in templates and of Insert Current Time, as a Moment.js format such as HH:mm or LT.",
     ),
 });
 

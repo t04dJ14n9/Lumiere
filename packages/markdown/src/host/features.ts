@@ -14,7 +14,7 @@ import {
   searchHost,
   cursorBridgePanelHost,
   lookUpHost,
-  vimPanelHost,
+  calloutsHost,
 } from "../plugins/host";
 
 type PanelHost = Plugin<{ panel: PanelShell }>;
@@ -27,7 +27,6 @@ const CRITICAL_PANEL_HOSTS: readonly PanelHost[] = [
   foldingHost,
   tagsHost,
   cursorBridgePanelHost,
-  vimPanelHost,
 ];
 
 /**
@@ -41,6 +40,7 @@ const DEFERRED_PANEL_HOSTS: readonly PanelHost[] = [
   suggestHost,
   searchHost,
   lookUpHost,
+  calloutsHost,
 ];
 
 /** Panel-owned feature hosts follow the same resource-scoped switch as the webview. */

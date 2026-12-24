@@ -1,4 +1,5 @@
 import type { BlockContext, MarkdownConfig } from "@lezer/markdown";
+import { entersElement } from "./html-pairs";
 
 /**
  * Whether a line (from its first non-space character) opens display math.
@@ -126,7 +127,7 @@ export const math: MarkdownConfig = {
         }
         const width = cx.char(pos + 1) === DOLLAR ? 2 : 1;
         const end = inlineMathEnd((at) => cx.char(at), pos, cx.end);
-        if (end < 0) {
+        if (end < 0 || entersElement(cx, pos, end)) {
           return -1;
         }
         return cx.addElement(

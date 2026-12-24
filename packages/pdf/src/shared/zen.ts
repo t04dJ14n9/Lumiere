@@ -1,14 +1,3 @@
-import type { ToolbarMode } from "./toolbar-settings";
-
-/**
- * The toolbar mode the viewer shows. Zen no longer forces a floating overlay
- * bar: VS Code hides the status bar in zen, so PDF controls are command /
- * palette only until zen ends. The setting itself is never changed.
- */
-export function zenToolbarMode(mode: ToolbarMode, _zen: boolean): ToolbarMode {
-  return mode;
-}
-
 /**
  * Whether the window has just left full-screen zen: it was as big as the screen
  * while zen was on, and no longer is. A windowed zen (`zenMode.fullScreen` off)

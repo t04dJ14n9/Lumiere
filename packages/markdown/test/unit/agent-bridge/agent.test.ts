@@ -178,3 +178,73 @@ test("Copy Link for Agent stops repeating the Codex attachment once the plugin s
   assert.deepEqual(ran, commands, "no attachment after the plugin stopped");
   await f.pair.dispose();
 });
+
+test("a long passage is copied as its link alone, and the notice says so", async () => {
+  const f = fixture(`${"字".repeat(1001)}\r\nend`);
+  const told: string[] = [];
+  f.host.dialogs.inform = (message) => {
+    told.push(message);
+  };
+  f.state.to = 1005;
+  assert.equal(await f.agent.copy("panel"), true);
+  assert.equal(f.copied.pop(), "@Note.md#1-2\n");
+  assert.equal(told.pop(), "Link copied: paste it into your agent's chat.");
+  // Copy Text Only has no link to stand for the text, so keeps all of it.
+  f.state.dirty = true;
+  f.state.choice = "Copy Text Only";
+  assert.equal(await f.agent.copy("panel"), true);
+  assert.equal(f.copied.pop(), `${"字".repeat(1001)}\nend`);
+  await f.pair.dispose();
+});
+test("every chat that gets the passage gets the link alone when it is long", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const f = fixture("a".repeat(1001));
+  f.state.to = 1001;
+  const sent: unknown[] = [];
+  const files: string[] = [];
+  const told: string[] = [];
+  f.host.dialogs.inform = (message) => {
+    told.push(message);
+  };
+  f.host.agentHost.writeScratchFile = async (_name, text) => {
+    files.push(text);
+    return "file:///tmp/Note.md-1.md";
+  };
+  f.host.hostCommands.execute = async (_id, ...args) => {
+    sent.push(...args);
+    return undefined;
+  };
+  const copyWith = async (target: "chat" | "claudeCode" | "codex") => {
+    f.host.agentHost.environment = async () => ({
+      target,
+      agentExtensions: new Set(),
+      commands: new Set([
+        "workbench.action.chat.open",
+        "claude-vscode.editor.open",
+        "chatgpt.openSidebar",
+        "chatgpt.addFileToThread",
+      ]),
+      hasChatParticipant: true,
+      chatDisabled: false,
+    });
+    assert.equal(await f.agent.copy("panel"), true);
+  };
+  await copyWith("chat");
+  assert.deepEqual(sent.pop(), {
+    query: "@Note.md#1\n\n\n",
+    isPartialQuery: true,
+  });
+  await copyWith("claudeCode");
+  assert.equal(sent.pop(), "@Note.md#1\n\n\n");
+  await copyWith("codex");
+  assert.deepEqual(files, [
+    "@Note.md#1\n\n\nNote file: file:///vault/Note.md (lines 1-1)\n",
+  ]);
+  assert.equal(
+    told.pop(),
+    "Link copied and attached in Codex: type your question.",
+  );
+  assert.deepEqual(f.copied, ["@Note.md#1\n"]);
+  f.agent.dispose();
+  await f.pair.dispose();
+});

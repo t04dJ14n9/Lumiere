@@ -4,7 +4,6 @@ import { EditorState, Transaction } from "@codemirror/state";
 import type { TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { Session } from "../../../src/plugins/document/session";
-import { mergeDiskChange } from "../../../src/shared/document/merge";
 import { protocol } from "../../../src/plugins/document/protocol";
 import { ViewConnection } from "../../../src/plugins/document/view-connection";
 import { fakeDocument, fakeHost } from "../../support/vscode-fake";
@@ -88,7 +87,7 @@ test("an edit on one panel arrives on the other panel of the same note", async (
   await b.pair.dispose();
 });
 
-test("an outside rewrite merged into unsaved text reaches both panels and rebases typing not yet sent", async () => {
+test("another extension's edit of unsaved text reaches both panels and rebases typing not yet sent", async () => {
   let text = "a\nb\nc";
   const doc = fakeDocument({
     getText: () => text,
@@ -115,19 +114,13 @@ test("an outside rewrite merged into unsaved text reaches both panels and rebase
   await settle();
   assert.equal(text, "A\nb\nc");
 
-  // Typing on A that the host has not received when the file changes.
+  // Typing on A that the host has not received when the document changes.
   a.view.dispatch({ changes: { from: 5, insert: "!" } });
-  // What the host does when another program rewrites the file: merge the
-  // unsaved text into it, then report the merged text as the document's.
-  text = mergeDiskChange({
-    saved: "a\nb\nc",
-    buffer: text,
-    disk: "a\nb\nC",
-  });
+  text = "A\nb\nC";
   session.changed();
   await settle();
 
-  // The outside change and A's typing both end up everywhere, once.
+  // The other edit and A's typing both end up everywhere, once.
   for (const converged of [
     text,
     session.text,

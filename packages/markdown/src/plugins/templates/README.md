@@ -11,9 +11,9 @@ The command reads the active VSCodian editor's vault and its
 `templates.*` settings (seeded from the vault's `.obsidian/templates.json`
 by `obsidianCompat`), lists the Markdown files under the folder from the
 vault index, and asks for one. It expands the chosen text with the shared
-`expandTemplate` (`src/markdown/templates.ts`), then, inside the panel's
-document action, flushes the webview, captures its selection, maps it to
-source offsets and replaces it through `hostDocuments.apply`. The caret is
+`expandTemplateWithReport` (`src/markdown/templates.ts`), then, inside the
+panel's document action, flushes the webview, captures its selection, maps it
+to source offsets and replaces it through `hostDocuments.apply`. The caret is
 then moved after the inserted text.
 
 A template with properties is merged as in Obsidian
@@ -43,7 +43,9 @@ patterns in local time, written by `src/markdown/moment-format.ts` (shared
 with Bases): years (`YYYY`, `YY`, `Y`, and `YYY`, which Moment reads as
 `YY` then `Y`), quarters, months (`M`, `MM`, `MMM`, `MMMM`, `Mo`), days
 (`D`, `DD`, `Do`, `DDD`, `DDDD`), weekdays (`d`, `dd`, `ddd`, `dddd`, `E`),
-ISO weeks (`W`, `WW`, `GGGG`, `GGGGG`), hours (`H`, `HH`, `h`, `hh`, `k`),
+ISO weeks (`W`, `WW`, `GGGG`, `GGGGG`), weeks that start on Sunday with week 1
+holding January 1 (`w`, `ww`, `wo`, `gg`, `gggg`, `e`), eras and their years
+(`N`, `y`), hours (`H`, `HH`, `h`, `hh`, `k`),
 `mm`, `ss`, fractions, `A`/`a`, offsets (`Z`, `ZZ`), `X`/`x`, the English
 long formats (`L`, `LL`, `LT`, …), `[literal text]` and `\` before a token
 to write it literally.
@@ -68,11 +70,20 @@ to write it literally.
 
 ## Limits and differences from Obsidian
 
-- Names are English whatever Obsidian's language. Locale weeks (`w`, `ww`,
-  `gggg`), eras (`N`, `y`), time zone names (`z`) and six-digit years are
-  not written: they are inserted as written and a message names them. A
-  Bases embed whose `format("…")` uses one says so above the view.
-  `templates.json` formats carry over whatever their tokens.
+- The template every new note starts with is not this plugin's: it is the
+  `files.newNoteTemplate` setting (links README), which works with Templates
+  off and fills in only the date and time, in the display language, its weeks
+  included (`src/markdown/moment-locale.ts`).
+- Templates write names and weeks in English whatever Obsidian's language (a
+  base's `format()` writes them in the display language, as a new note's
+  template does). Time zone names (`z`) and years of five or six digits
+  (`YYYYY`, `YYYYYY`) are not written: Insert Template, Insert Current Date and
+  Insert Current Time insert them as written and a message names them, and a
+  Bases embed whose `format("…")` uses one says so above the view. A new note's
+  template writes them as they are, with no message. `templates.json` formats
+  carry over whatever their tokens.
 - Works in VSCodian's editor only, not in VS Code's plain text editor.
 - Inserting into a note with unsaved changes ends its current undo group,
   like other edits made by commands.
+- `Weekly.md` and `Weekly.markdown` in one folder both show as `Weekly` in
+  the template picker.

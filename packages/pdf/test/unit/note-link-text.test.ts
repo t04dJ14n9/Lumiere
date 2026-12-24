@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { PdfSelectionState } from "../../src/host/viewer/selection";
 import { noteLinkText, pageLinkText } from "../../src/shared/note-link-text";
 import { agentText } from "../../src/shared/agent-text";
-import type { PdfSelection } from "../../src/shared/selection";
 import {
-  extractPdfBacklinks,
-  PdfBacklinkIndex,
-} from "../../src/shared/pdf-backlink-index";
+  parsePagePassages,
+  type PdfSelection,
+} from "../../src/shared/selection";
+import { pdfBacklinkHits } from "../../src/shared/pdf-backlink-index";
+import { nativeLinks } from "../../src/shared/native-links";
 
 const source = { path: "papers/attention.pdf" };
 
@@ -126,7 +128,14 @@ test("a Chinese passage stays readable in the link; only what must be is encoded
     ),
     text,
   );
-  const [hit] = extractPdfBacklinks(text, "notes/n.md", "file:///n.md");
+  const [link] = nativeLinks(text);
+  const [hit] = pdfBacklinkHits(source.path, [
+    {
+      noteUri: "file:///n.md",
+      notePath: "notes/n.md",
+      links: [{ target: link!.href, linkOffset: 0 }],
+    },
+  ]);
   assert.deepEqual(hit?.textFragment, fragment);
 });
 
@@ -194,23 +203,26 @@ test("a path with spaces and parentheses stays inside the link's destination", (
   );
 });
 
-test("a note's PDF backlink index reads the copied link back to the same PDF and pages", () => {
-  const spaced = { path: "papers/my paper (v2).pdf" };
-  const copied = noteLinkText(
-    {
-      kind: "text",
-      text: "two pages",
-      pages: [
-        { page: 4, rects: [[72, 350, 200, 362]] },
-        { page: 5, rects: [[72, 40, 180, 52]] },
-      ],
-    },
-    spaced,
-  );
-  const index = new PdfBacklinkIndex();
-  index.replaceNote("file:///v/notes/Note.md", "notes/Note.md", copied, "v");
-  assert.deepEqual(
-    index.lookup(spaced.path, "v").map((hit) => hit.page),
-    [4, 5],
-  );
+// A copied highlight is a quote like any other: its link goes back to it.
+test("a text mark's link names its passage, in place of the box", () => {
+  const mark = {
+    kind: "region",
+    page: 9,
+    rect: [92, 126, 520, 387],
+    text: "base 6",
+    mark: true,
+  } as const;
+  const passages = [{ page: 9, fragment: { textStart: "base 6" } }];
+  for (const regionsEnabled of [false, true]) {
+    assert.equal(
+      noteLinkText(mark, source, { passages, regionsEnabled }),
+      "> base 6\n\n[p. 9](/papers/attention.pdf#page=9:~:text=base%206)\n",
+    );
+  }
+  // As reported by the viewer, and as the extension keeps it.
+  const report = parsePagePassages(passages, mark);
+  assert.deepEqual(report, passages);
+  const state = new PdfSelectionState();
+  state.set(mark, "file-hash", { passages: report! });
+  assert.deepEqual(state.snapshot()?.passages, passages);
 });

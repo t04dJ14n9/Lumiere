@@ -19,7 +19,6 @@ import type { InspectLayout } from "../../../src/plugins/inspectLayout/api";
 import type { Vaults } from "../../../src/plugins/vault/api";
 import { commandsHost } from "../../../src/plugins/commands/host";
 import { attachmentsHost } from "../../../src/plugins/attachments/host";
-import { bridgeHost } from "../../../src/plugins/bridge/host";
 import { cursorBridgeHost } from "../../../src/plugins/cursorBridge/host";
 import { ideContextHost } from "../../../src/plugins/ideContext/host";
 import { registerMarkdownAssociation } from "../../../src/plugins/editor/associations";
@@ -222,7 +221,7 @@ function activePanel(): EditorPanel {
     rpc: {
       handle: () => () => {},
       notify() {},
-      call: async () => undefined,
+      call: async () => ({ mode: "source" }),
       on: () => () => {},
     },
   } as unknown as EditorPanel;
@@ -283,7 +282,6 @@ function installHosts(
   root.plugin(cursorBridgeHost);
   root.plugin(ideContextHost);
   root.plugin(graphHost);
-  root.plugin(bridgeHost);
   root.plugin(scratchHost);
   root.plugin(templatesHost);
   root.plugin(marpHost);
@@ -392,7 +390,10 @@ function viewHostWorkbench(
           setMessage() {},
           reveal: async () => {},
           expand: async () => {},
-          collapse: async () => {},
+          collapseAll: async () => {},
+          keepsExpansion: true,
+          onExpansionChanged: () => () => {},
+          selected: undefined,
           visible: false,
           onVisibilityChanged: () => () => {},
           dispose() {},

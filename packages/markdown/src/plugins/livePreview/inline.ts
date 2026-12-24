@@ -8,11 +8,14 @@ import {
   inlineRenderers,
   inlineRevealRange,
   revealed,
+  revealedAtCaret,
 } from "./registry";
 import { decorateListItem } from "./lists";
+import { decorateTaskHeading } from "./task-heading";
 import { decorateInlineHtml } from "./inline-html";
 import { bareUrlTarget, linkClass } from "./link-style";
 import { decorateBlockId } from "./block-id";
+import { decorateBlockLines } from "./block-lines";
 import { decorateHighlightColour, highlightClass } from "./highlight-colour";
 import { decorateCodeLines } from "./code-lines";
 import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
@@ -27,15 +30,13 @@ const inlineClasses: Readonly<Record<string, string>> = {
   InlineCode: "md-inline-code",
 };
 
-/** The number of quotes around a node, counting the node itself. */
-function quoteDepth(node: SyntaxNode | null): number {
-  let depth = 0;
-  for (let current = node; current; current = current.parent) {
-    if (current.name === "Blockquote") {
-      depth++;
+function isInListItem(node: SyntaxNode): boolean {
+  for (let at = node.parent; at; at = at.parent) {
+    if (at.name === "ListItem") {
+      return true;
     }
   }
-  return depth;
+  return false;
 }
 
 export function inlineDecorations(
@@ -71,11 +72,17 @@ class InlineDecorations implements InlineContext {
   readonly ranges: Range<Decoration>[] = [];
   visible: { from: number; to: number } | undefined;
   private readonly lines = new Set<string>();
+  /** The last HTML element whose inside is not Markdown: its span. */
+  private literal: { from: number; to: number } | undefined;
   constructor(readonly state: EditorState) {}
 
   revealed = (from: number, to: number): boolean => {
     const range = inlineRevealRange(this.state, from, to);
     return revealed(this.state, range.from, range.to);
+  };
+  revealedAtCaret = (from: number, to: number): boolean => {
+    const range = inlineRevealRange(this.state, from, to);
+    return revealedAtCaret(this.state, range.from, range.to);
   };
   mark = (
     from: number,
@@ -92,13 +99,24 @@ class InlineDecorations implements InlineContext {
       );
     }
   };
+  /**
+   * Line by line: a plugin may not replace a line break. CodeMirror throws, and
+   * nothing in the note is drawn any more.
+   */
   hide = (from: number, to: number): void => {
-    if (from < to) {
-      this.ranges.push(Decoration.replace({}).range(from, to));
+    for (let at = from; at < to;) {
+      const end = Math.min(to, this.state.doc.lineAt(at).to);
+      if (at < end) {
+        this.ranges.push(Decoration.replace({}).range(at, end));
+      }
+      at = end + 1;
     }
   };
+  /** The widget stands on the first line; the rest of the source is hidden. */
   replace = (from: number, to: number, widget: WidgetType): void => {
-    this.ranges.push(Decoration.replace({ widget }).range(from, to));
+    const end = Math.min(to, this.state.doc.lineAt(from).to);
+    this.ranges.push(Decoration.replace({ widget }).range(from, end));
+    this.hide(end, to);
   };
   widgetAfter = (at: number, widget: WidgetType): void => {
     this.ranges.push(Decoration.widget({ widget, side: 1 }).range(at));
@@ -125,6 +143,9 @@ class InlineDecorations implements InlineContext {
     visible: { from: number; to: number },
   ): false | undefined {
     const { name, from, to } = node;
+    if (this.literal && from >= this.literal.from && to <= this.literal.to) {
+      return false;
+    }
     this.visible = visible;
     const custom = this.state
       .facet(inlineRenderers)
@@ -148,23 +169,51 @@ class InlineDecorations implements InlineContext {
     if (name === "Escape" && !this.lineRevealed(from)) {
       this.hide(from, from + 1);
     }
+    if (name === "Comment" || name === "CommentBlock") {
+      this.markHtmlComments(from, to);
+    }
     decorateListItem(node, this, visible);
-    decorateInlineHtml(node, this);
+    decorateTaskHeading(node, this);
+    this.literal = decorateInlineHtml(node, this) ?? this.literal;
     decorateBlockId(node, this);
     decorateHighlightColour(node, this);
-    if (/^(ATX|Setext)Heading[1-6]$/.test(name)) {
-      // Line 1 gets no space above it (headings.ts marks its number too).
-      const isFirstLine = this.state.doc.lineAt(from).number === 1;
-      const position = isFirstLine ? " is-first-line" : "";
-      this.line(from, `md-heading md-h${name.at(-1)}${position}`);
-    }
-    this.decorateBlockLines(node, visible);
+    this.decorateHeading(node);
+    decorateBlockLines(node, this, visible);
     decorateCodeLines(node, this, visible);
     this.decorateRule(node);
     this.decorateLink(node);
     this.decorateBareUrl(node);
     this.hideSyntax(node);
     return undefined;
+  }
+
+  private decorateHeading(node: SyntaxNodeRef): void {
+    const level = /^(?:ATX|Setext)Heading([1-6])$/.exec(node.name)?.[1];
+    if (!level) {
+      return;
+    }
+    // In a list item only the heading's text is large, as in Obsidian: the
+    // bullet and indent, both in em, stay those of the items beside it.
+    if (isInListItem(node.node)) {
+      this.mark(node.from, node.to, `md-list-heading md-h${level}`);
+      return;
+    }
+    // Line 1 gets no space above it (headings.ts marks its number too).
+    const isFirstLine = this.state.doc.lineAt(node.from).number === 1;
+    const position = isFirstLine ? " is-first-line" : "";
+    this.line(node.from, `md-heading md-h${level}${position}`);
+  }
+
+  /** A comment block also holds what follows `-->` on its last line. */
+  private markHtmlComments(from: number, to: number): void {
+    const source = this.state.sliceDoc(from, to);
+    for (const match of source.matchAll(/<!--[\s\S]*?(?:-->|$)/g)) {
+      this.mark(
+        from + match.index,
+        from + match.index + match[0].length,
+        "md-comment",
+      );
+    }
   }
 
   /**
@@ -182,49 +231,6 @@ class InlineDecorations implements InlineContext {
     }
     this.line(node.from, "md-hr-line");
     this.hide(node.from, node.to);
-  }
-
-  private decorateBlockLines(
-    node: SyntaxNodeRef,
-    visible: { from: number; to: number },
-  ): void {
-    const classes: Readonly<Record<string, string>> = {
-      Blockquote: "md-quote",
-      FencedCode: "md-code-line",
-      Table: "md-table-source",
-    };
-    const cls = classes[node.name];
-    // A nested quote's lines are decorated with the outermost quote.
-    if (!cls || (node.name === "Blockquote" && quoteDepth(node.node) > 1)) {
-      return;
-    }
-    for (
-      let pos = Math.max(node.from, visible.from);
-      pos <= Math.min(node.to, visible.to);
-    ) {
-      const current = this.state.doc.lineAt(pos);
-      // A revealed quote line shows its dim `>` in place of the bar.
-      const revealedQuote =
-        node.name === "Blockquote" && this.lineRevealed(pos);
-      this.line(
-        pos,
-        revealedQuote ? `${cls} is-revealed` : cls,
-        this.lineAttributes(node.name, current.to),
-      );
-      pos = current.to + 1;
-    }
-  }
-
-  /** Each quote level draws its own bar, as in Obsidian. */
-  private lineAttributes(
-    name: string,
-    lineEnd: number,
-  ): Record<string, string> | undefined {
-    if (name !== "Blockquote") {
-      return undefined;
-    }
-    const inner = this.state.field(documentTree).resolveInner(lineEnd, -1);
-    return { style: `--quote-depth: ${Math.max(1, quoteDepth(inner))}` };
   }
 
   private decorateLink(node: SyntaxNodeRef): void {
@@ -245,21 +251,40 @@ class InlineDecorations implements InlineContext {
     // Rendered labels: plain click reveals source (BH-020); Mod-click opens.
     // When revealed, mark the full [label](url) span with data-href so Mod-click
     // and Mod-hover preview work anywhere on the link syntax.
-    this.mark(
+    const unresolved = !!href && isUnresolved(this.state, href);
+    this.markLink(
       isRendered ? from + 1 : from,
       isRendered ? (closingLabel?.from ?? to) : to,
-      linkClass(
-        isRendered,
-        href ?? "",
-        !!href && isUnresolved(this.state, href),
-      ),
-      href ? { "data-href": href } : undefined,
+      linkClass(isRendered, href ?? "", unresolved),
+      href,
     );
     if (isRendered) {
       if (closingLabel) {
         this.hide(closingLabel.from, to);
       }
       this.hide(from, from + 1);
+    }
+  }
+
+  /**
+   * Inclusive, so that what is drawn at either end of the link's text (an HTML
+   * element, a picture, a formula) is part of the link too.
+   */
+  private markLink(
+    from: number,
+    to: number,
+    cls: string,
+    href: string | undefined,
+  ): void {
+    if (from < to) {
+      const attributes = href ? { "data-href": href } : undefined;
+      this.ranges.push(
+        Decoration.mark({
+          class: cls,
+          inclusive: true,
+          ...(attributes && { attributes }),
+        }).range(from, to),
+      );
     }
   }
 
@@ -352,6 +377,11 @@ class InlineDecorations implements InlineContext {
     parent: SyntaxNodeRef["node"],
   ): void {
     this.mark(from, to, "md-syntax-mark");
+    // A shown `> ` is as wide as one level's indent (markdown.css).
+    if (name === "QuoteMark") {
+      const trail = this.state.sliceDoc(to, to + 1) === " " ? 1 : 0;
+      this.mark(from, to + trail, "md-quote-mark");
+    }
     // Obsidian atxHeaderRE = /^(#+)(?: |$)/ includes at most one delimiter space.
     if (
       name === "HeaderMark" &&

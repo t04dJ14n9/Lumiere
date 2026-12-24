@@ -1,7 +1,6 @@
 /**
- * Workers the plugins' host half starts: Node worker threads in VS Code,
- * web workers in a browser. A caller names a built script; the
- * host knows where its build is and how to start it.
+ * Workers the plugins' host half starts: Node worker threads. A caller names a
+ * built script; the host knows where its build is and how to start it.
  */
 
 /** A built worker script, by name (`dist/workers/<name>`). */
@@ -10,10 +9,7 @@ export type WorkerName = "vault" | "search";
 export interface WorkerOptions {
   /** Delivered before any message (Node's `workerData`). */
   readonly data?: unknown;
-  /**
-   * A heap cap in megabytes, where the host has one (Node). Elsewhere the
-   * caller's own timeouts are the only limit.
-   */
+  /** A heap cap in megabytes. */
   readonly memoryLimitMb?: number;
 }
 

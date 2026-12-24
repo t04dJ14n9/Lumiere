@@ -4,7 +4,8 @@ export const config = Schema.object({});
 export default defineManifest({
   id: "smartLists",
   title: "Smart lists",
-  description: "Smart lists in the Markdown editor.",
+  description:
+    "Press Enter to continue a list, task or quote, and Enter on an empty item to leave it.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["webview"],

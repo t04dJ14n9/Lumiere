@@ -10,7 +10,6 @@ import {
 import {
   outerBlock,
   peekContext,
-  peekMarkdown,
 } from "../../../../src/plugins/gitGutter/peek";
 import type { GitDiff } from "../../../../src/plugins/gitGutter/api";
 import type { RenderService } from "../../../../src/plugins/render/api";
@@ -33,6 +32,7 @@ function inline(base: string, now: string) {
   const diff = {
     field: hunkField,
     label: () => "HEAD",
+    baseline: () => base,
     blockRange: outerBlock,
     context: peekContext,
   } as unknown as GitDiff;
@@ -40,20 +40,7 @@ function inline(base: string, now: string) {
   return buildInline(state, set, { diff, render: {} as RenderService });
 }
 
-/** The gutter peek's Markdown for every hunk, with its block context. */
-function peek(base: string, now: string) {
-  const state = EditorState.create({
-    doc: now,
-    extensions: LANGUAGE,
-  });
-  return computeHunks(base, state.doc).map((hunk) => {
-    const { old, now: current } = peekContext(state, hunk);
-    return peekMarkdown(old, current);
-  });
-}
-
 export const targets: Record<string, Target> = {
   ghostMarkdown: { arity: 2, run: (a, b) => ghostMarkdown(a, b) },
   buildInline: { arity: 2, run: inline },
-  peekMarkdown: { arity: 2, run: peek },
 };

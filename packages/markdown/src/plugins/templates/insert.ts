@@ -17,22 +17,6 @@ type Plan = (
 type Capture = "range" | "head";
 
 /**
- * Replaces the panel's selection (or inserts at its caret) with `text`, then
- * puts the caret after it, as Obsidian does. False when the edit was refused.
- */
-export async function insertAtSelection(
-  documents: Pick<HostDocuments, "apply">,
-  panel: EditorPanel,
-  text: string,
-): Promise<boolean> {
-  const lines = text.replace(/\r\n?/g, "\n");
-  return applyAtSelection(documents, panel, ({ from, to }) => ({
-    edits: [{ from, to, insert: lines }],
-    caret: from + lines.length,
-  }));
-}
-
-/**
  * Inserts `text` at the caret (the selection's head), leaving any selected
  * text in place, then puts the caret after it: Obsidian's Insert current
  * date and Insert current time. False when the edit was refused.

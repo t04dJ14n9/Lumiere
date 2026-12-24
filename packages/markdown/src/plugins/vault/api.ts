@@ -6,6 +6,8 @@ export interface VaultFile {
   basename: string;
   extension: string;
   mtime: number;
+  /** When the file was created; its modified time where the file system says none. */
+  ctime: number;
   size: number;
   uri: string;
   /**
@@ -87,9 +89,19 @@ export interface VaultIndex {
    */
   resolverFor(paths: readonly string[]): LinkResolver;
   linkText(target: VaultFile, sourcePath: string): string;
+  /**
+   * The path a new Markdown link from `sourcePath` writes, not yet encoded:
+   * the New link format, with a note's `.md`.
+   */
+  markdownPath(target: VaultFile, sourcePath: string): string;
   resolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   unresolvedLinks(sourcePath: string): ReadonlyMap<string, number>;
   backlinks(targetPath: string): readonly Backlink[];
+  /**
+   * The parsed notes with a link that could resolve differently when a file
+   * appears or disappears at one of `paths`: by its name, or its folder's.
+   */
+  affectedBy(...paths: string[]): ReadonlySet<string>;
   tags(): ReadonlyMap<string, number>;
   onDidChange(listener: (change: VaultChange) => void): Disposer;
   onDidResolve(listener: () => void): Disposer;
@@ -99,9 +111,11 @@ export interface ListedFile {
   uri: string;
   path: string;
   mtime: number;
+  /** When the file was created; absent or 0 where the file system says none. */
+  ctime?: number;
   size: number;
   /**
-   * The file's time and size are not read yet (both 0): the listing's
+   * The file's times and size are not read yet (all 0): the listing's
    * `stats` brings them. A host may list files other than notes this way:
    * stating every file of a large repository delays the index.
    */
@@ -133,6 +147,8 @@ export interface VaultFileSystem {
     root: string,
     listener: (event: FileEvent) => void,
     limit?: number,
+    /** Wraps the events of a folder that appeared or moved, so they are taken as one. */
+    together?: (deliver: () => void) => void,
   ): Disposer;
 }
 /** Where one vault's snapshot files are kept between sessions. */
@@ -165,9 +181,8 @@ export interface VaultSystem extends VaultFileSystem {
   /**
    * Whether file names under this URI ignore case (VS Code: `file:` URIs on
    * Windows and macOS), so a note's URI may differ in case from its folder's.
-   * Absent: case matters.
    */
-  ignoresCase?(uri: string): boolean;
+  ignoresCase(uri: string): boolean;
   exists(uri: string): Promise<boolean>;
   /** Persistent storage for a vault's snapshot; absent without a workspace. */
   store(root: string): SnapshotStore | undefined;
@@ -199,6 +214,11 @@ export interface Vault {
    * parses unsaved edits still in their typing pause.
    */
   settled(edits?: boolean): Promise<void>;
+  /**
+   * Resolves when the file system has been listed: links resolve to every
+   * file, though notes may still wait to be parsed.
+   */
+  listed(): Promise<void>;
   /** The vault path of a URI inside this vault, or `undefined`. */
   pathOf(uri: string): string | undefined;
 }
@@ -215,6 +235,11 @@ export interface Vaults {
    * or indexed. A note outside every workspace folder has no marker.
    */
   hasRootMarker(uri: string): Promise<boolean>;
+  /**
+   * The root folder of the vault a file belongs to, or `undefined` outside the
+   * workspace. Only marker files are checked: nothing is listed or indexed.
+   */
+  rootOf(uri: string): Promise<string | undefined>;
   /** A note's current text: unsaved text while it is open, else the file. */
   text(uri: string): Promise<string>;
   /**
@@ -222,7 +247,7 @@ export interface Vaults {
    * given (for example a heading or a link found in that text). A `fragment`
    * is forwarded to the native viewer for non-Markdown files (PDF `#page=`).
    * `side` opens it in the group beside; `tab` in a tab of its own that
-   * stays open (Obsidian's new tab).
+   * stays open (Obsidian's new tab); `column` in that editor group.
    */
   open(
     uri: string,
@@ -230,6 +255,7 @@ export interface Vaults {
       offset?: number;
       side?: boolean;
       tab?: boolean;
+      column?: number;
       fragment?: string;
     },
   ): Promise<void>;

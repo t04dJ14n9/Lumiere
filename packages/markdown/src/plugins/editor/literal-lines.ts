@@ -9,9 +9,9 @@ const PARSE_BUDGET_MS = 20;
 /**
  * Whether the caret's line is literal text: a line of an indented code block,
  * or a line between the fences of fenced code or frontmatter. Markdown's
- * list, quote, heading and rule syntax means nothing there, so Tab,
- * Shift+Tab and Backspace must not treat `# comment` or `---` in a Python
- * fence as Markdown. The fence lines themselves are not literal: indenting
+ * list, quote, heading and rule syntax means nothing there, so Tab and
+ * Shift+Tab must not treat `# comment` or `---` in a Python fence as
+ * Markdown. The fence lines themselves are not literal: indenting
  * them would break the block.
  */
 export function caretOnLiteralLine(state: EditorState): boolean {

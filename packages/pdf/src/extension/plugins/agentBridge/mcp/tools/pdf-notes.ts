@@ -2,11 +2,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { PdfBacklinkHit } from "../../../../../shared/pdf-backlink-index";
-import {
-  displayPath,
-  isWorkspaceFile,
-  workspaceLocation,
-} from "../../../../workspace-files";
+import { displayPath } from "../../../../workspace-files";
 import type { BridgeDeps } from "../deps";
 import { clip, guarded, jsonResult } from "./results";
 import { pdfSubject } from "./workspace-pdf";
@@ -26,8 +22,9 @@ export function registerNotesCitingPdf(
       description:
         "The Markdown notes in the workspace that link to a PDF with a page (`[p. 3](papers/paper.pdf#page=3)`), " +
         "each with the page, the quoted passage when the link carries one, and the region when it names a box. " +
-        "Use it to see what the user already wrote about a paper. VSCodian indexes the notes in the background " +
-        "once a PDF is open in the window, so a list can be incomplete right after startup. Omit `path` for " +
+        "Use it to see what the user already wrote about a paper, unsaved edits of open notes included. " +
+        "The first call in a folder can wait while VSCodian indexes its notes. A PDF in a hidden folder " +
+        "(such as `.raw`), in `node_modules` or hidden by `files.exclude` has no links. Omit `path` for " +
         "the PDF the user viewed last.",
       inputSchema: {
         path: z
@@ -44,10 +41,7 @@ export function registerNotesCitingPdf(
     ({ path }) =>
       guarded(async () => {
         const { uri } = await pdfSubject(path, deps);
-        const hits = await deps.backlinks.hitsFor(
-          workspaceLocation(uri),
-          isWorkspaceFile,
-        );
+        const hits = await deps.backlinks.hitsFor(uri);
         const links = hits.sort(byNoteThenPage).map(linkOf);
         return jsonResult({
           file: displayPath(uri),

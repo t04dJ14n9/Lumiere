@@ -65,6 +65,7 @@ function open(
     keepStoreText: (text) => {
       hostText = text;
     },
+    forgetUndoSteps: () => undefined,
   };
   const annotation = {
     import: async (incoming: AnnotationBundle) => {
@@ -273,6 +274,7 @@ test("a save that fails tells the host, which can ask again", async () => {
       post: (message) => posted.push(message),
       loadState: () => ({ load: 3, sha256: SHA }),
       keepStoreText: () => undefined,
+      forgetUndoSteps: () => undefined,
     },
   );
   session.restore(true);
@@ -502,4 +504,29 @@ test("showing an empty file requires no save or reply", async () => {
   session.showStoreFile({ sha256: SHA, revision: 2, text: undefined });
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(posted, []);
+});
+
+test("a note being typed is handed over under its mark's name in the file, once that has one", async () => {
+  const { session, present, posted, saves } = open();
+  session.restore(true);
+  present.set(10, "highlight");
+  session.committed("create", [refOn(10)], {});
+  // Not exported yet: the file has no name for it, and no mark.
+  session.noteDraft(refOn(10), "too early");
+  await until(() => saves().length === 1);
+  session.noteDraft(refOn(10), "typed");
+  session.noteDraft(refOn(99), "the PDF's own");
+  const drafts = posted.filter(
+    (message) => message.type === "annotationNoteDraft",
+  );
+  assert.equal(drafts.length, 1);
+  const sent = parseViewerMessage(drafts[0]);
+  assert.equal(sent?.type, "annotationNoteDraft");
+  assert.deepEqual(drafts[0], {
+    type: "annotationNoteDraft",
+    load: 3,
+    sha256: SHA,
+    id: (saves()[0] as { upsert: string[] }).upsert[0],
+    text: "typed",
+  });
 });

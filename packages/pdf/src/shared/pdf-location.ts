@@ -44,9 +44,8 @@ export function formatLocationFragment(location: PdfLocation): string {
  * Split a link fragment at its text-fragment directive. A note's passage
  * link is `page=3:~:text=…` (the WICG form: the directive follows the
  * fragment it belongs to): the part before `:~:` is the PDF location, the
- * rest is the Chrome directive. Older links have a second `#` in front
- * (`page=3#:~:text=…`), which is dropped. Every reader of such a link must
- * split here first, or the directive ends up inside the `page` value.
+ * rest is the Chrome directive. Every reader of such a link must split here
+ * first, or the directive ends up inside the `page` value.
  */
 export function splitFragmentDirective(fragment: string): {
   location: string;
@@ -57,16 +56,16 @@ export function splitFragmentDirective(fragment: string): {
   return at < 0
     ? { location: cleaned }
     : {
-        location: cleaned.slice(0, at).replace(/#$/, ""),
+        location: cleaned.slice(0, at),
         directive: cleaned.slice(at),
       };
 }
 
 /**
  * Read a location from a link fragment: its page and box, and the passage a
- * trailing `:~:text=…` directive names (with or without the `#` older links
- * put before it). Unknown parameters are ignored; an invalid page makes the
- * whole fragment invalid, an invalid box or directive is dropped.
+ * trailing `:~:text=…` directive names. Unknown parameters are ignored; an
+ * invalid page makes the whole fragment invalid, an invalid box or directive
+ * is dropped.
  */
 export function parseLocationFragment(
   fragment: string,
@@ -199,11 +198,6 @@ export function parsePdfLocation(value: unknown): PdfLocation | undefined {
     ...(rectangle ? { viewRect: rectangle } : {}),
     ...(passage ? { textFragment: passage } : {}),
   };
-}
-
-/** A link to `location` in the PDF at `path` (a path or URL, used as given). */
-export function pdfLink(path: string, location: PdfLocation): string {
-  return `${path}#${formatLocationFragment(location)}`;
 }
 
 /**

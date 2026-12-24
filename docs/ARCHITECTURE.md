@@ -8,9 +8,8 @@ Obsidian, read the [README](../README.md) and
 first.
 
 Written on 2026-11-22 against `main` at 0.1.22. Update it when the structure it
-describes changes. `main` is the VS Code and Cursor extension only; the other
-hosts (the desktop app, the web app, the iPad app, DeepSeek Harness) are frozen
-on the `hosts-snapshot-2026-11-21` branch ([HOSTS_PLAN.md](HOSTS_PLAN.md)).
+describes changes. `main` is the VS Code and Cursor extension only; the hosts
+outside VS Code are frozen on the branch `hosts-snapshot-2026-11-21`.
 
 Deeper documents, by topic:
 
@@ -127,8 +126,7 @@ use Cordis's `isolate` or `intercept`.
 - **Service.** A plain value published with `ctx.provide(name, value)`, typed by
   declaration merging on `Services`. A plugin may read only what it injects and
   publish only what it declares; anything else throws. So the dependency graph
-  is a property of the definitions: `plugins/plugin-graph.ts` builds it without
-  running anything.
+  is a property of the definitions.
 - **Fiber.** One started plugin. It starts when every required service exists,
   restarts when one is replaced or an optional one comes or goes, and stops
   only after the plugins that depend on its services have stopped.
@@ -173,11 +171,12 @@ Git diff editor, the graph and the like; nearly all have no editor half).
 
 **Where a plugin is registered.** The catalog is `plugins/catalog.ts` (which
 manifests exist), `plugins/plugin-order.ts` (precedence: CodeMirror extension
-order, event rank and the order in Settings, not dependencies) and the barrels
-`plugins/host.ts` and `plugins/webview.ts`. A feature with an editor half also
-needs a loader in `webview/features.ts` (each is a dynamic `import()`, so
-Mermaid, MathJax or Vim load only when the feature is on), and a window or
-panel host half is started from `host/bootstrap.ts` or `host/features.ts`.
+order, event rank and the order in Settings, not dependencies) and the barrel
+`plugins/host.ts`. A feature with an editor half needs a loader in
+`webview/features.ts` (each is a dynamic `import()`, so Mermaid, MathJax or
+Vim load only when the feature is on; the core halves are imported by
+`webview/bootstrap.ts`), and a window or panel host half is started from
+`host/bootstrap.ts` or `host/features.ts`.
 Tests check that every catalog plugin appears exactly once in the order list.
 
 **Generated contributions.** `package.json`'s `contributes` (commands,
@@ -211,7 +210,7 @@ themselves; the code that creates a tree hands them over.
 ```text
 Root (src/extension.ts, createRoot)
 │  provides: extensionContext, outputChannel, noteSelections, pdfOutlines, pdfVaults,
-│            pdfLinkFragments
+│            pdfLinkFragments, pdfNoteOpener
 │
 ├─ PDF plugins (startPdf in packages/pdf)
 │
@@ -243,7 +242,7 @@ Points that matter when changing code:
   `plugins/editor/host.ts` re-provides `vaults` and `pdfOutlines`, and
   `configure` in `host/bootstrap.ts` re-provides the host services. A new root
   service that panel plugins need must be handed over there, and added to
-  `ROOT_SERVICES` in `plugins/plugin-graph.ts`.
+  `ROOT_SERVICES` in `test/unit/plugins/declarations.test.ts`.
 - **Critical and deferred.** Panel hosts that must answer before the first paint
   start with the panel; the ones that only answer later requests start once the
   answer to the webview's `ready` is built (`editor/session-ready`), so they
@@ -339,10 +338,10 @@ needs more of it) and turns it into decorations:
   turning a plugin off removes its renderers and its widgets fall back to source.
   The engine itself draws basic syntax (emphasis, headings, quotes, list bullets).
 - **The reveal rule.** One function decides whether a construct shows its source:
-  true when any selection range touches it. The exceptions follow Obsidian
-  (display math reveals only while the editor has focus, the find bar's current
-  match reveals) or a recorded decision (an image reveals its source and keeps
-  the image after it). Reveal rules and their evidence are in
+  true when any selection range touches it, while the note has the keyboard focus
+  and its caret has been placed. The exceptions follow Obsidian (the find bar's
+  current match reveals without focus) or a recorded decision (an image reveals
+  its source and keeps the image after it). Reveal rules and their evidence are in
   `packages/markdown/docs/OBSIDIAN_REVEAL_RULES.md`.
 - **Modes.** Live Preview or Source mode, per view
   (`vscodian.markdown.editor.defaultMode`, **Toggle Live Preview/Source Mode**).
@@ -472,28 +471,34 @@ extension host                                       webview (React, EmbedPDF + 
   A Markdown note's PDF embed runs the engine in the editor webview's own thread.
 - **Links into PDFs** are plain fragments (`#page=N`, `#page=N:~:text=`), so Obsidian and
   browsers read them too. `pdfBacklinks` asks `pdfVaults` for the notes and
-  link positions in Markdown's index of the PDF's own vault. With no complete
-  index it scans that vault on demand. The viewer matches `:~:text=` quotes
-  against the page text. PDF's derived hits are never written to disk.
+  link positions in Markdown's index of the PDF's own vault, once the viewer
+  has its first page; this starts the index if nothing has. PDF has no index
+  of its own. The viewer matches `:~:text=` quotes against the page text.
+  PDF's derived hits are never written to disk.
   VSCodian's **Backlinks** view lists the same notes for the PDF in front, and
   names each link's page and passage with the viewer's own reader, which the
-  root provides as `pdfLinkFragments`.
+  root provides as `pdfLinkFragments`. A clicked overlay opens its note through
+  `pdfNoteOpener`, as the Backlinks view does.
 - **Annotations stay outside the PDF.** They are saved as
   EmbedPDF annotation bundles (`embedpdf/annotations`) named by the PDF’s SHA-256.
-  VSCodian no longer reads files written by VSCodian 0.1.61 or earlier. It merges
-  edits by annotation across panes and windows. The PDF’s bytes change only
+  VSCodian merges
+  edits by annotation across panes and windows. A pane sends each save without
+  waiting for the one before. The host writes them in the order sent, taking
+  those that wait into one write, and still writes a closed tab’s saves and
+  typed note. The PDF’s bytes change only
   when the user runs **Save Annotations
   into This PDF**, which refuses protected folders.
 - **Shared with Markdown** (section 12): the `noteSelections`, `pdfVaults`,
-  `pdfOutlines` and `pdfLinkFragments` root services. Neither product imports
-  the other.
+  `pdfOutlines`, `pdfLinkFragments` and `pdfNoteOpener` root services. Neither
+  product imports the other.
 
 ## 12. Agents
 
 `packages/agents` (pure) defines, once, what both products hand to agents:
 
 - **The reference and quote** Copy Link for Agents writes: `@notes/a.md#12-18` or
-  `@papers/a.pdf#page=3`, a blank line, the passage quoted with `> `
+  `@papers/a.pdf#page=3`, a blank line, the passage quoted with `> ` (a long
+  passage is not quoted)
   ([agent-handoff-format.md](../packages/agents/docs/agent-handoff-format.md)).
   Its wording stays compatible with LLM Wiki.
 - **The IDE context packet** (the active note or PDF, the selection, open tabs,
@@ -502,7 +507,7 @@ extension host                                       webview (React, EmbedPDF + 
 Each product has plugins that deliver them. In Markdown: `agentBridge` (Copy Link
 for Agents, with `copyLinkForAgent.target` choosing Cursor's chat, VS Code's chat,
 Claude Code, Codex or only the clipboard), `ideContext` (Copy and Send IDE
-Context), `bridge` (a versioned JSON selection envelope) and `cursorBridge`
+Context) and `cursorBridge`
 (Cmd/Ctrl+L and K in Cursor). In VSCodian PDF: `agentBridge` (Copy Link for Agents,
 which only copies), `ideContext`, and an opt-in MCP server
 (`vscodian.pdf.agentBridge.enabled`, off by default: 127.0.0.1 only, a random
@@ -610,7 +615,7 @@ once and then passes is reported as flaky and rerun.
 - **One import cycle:** `livePreview` reads a CodeMirror state field exported by
   `links/api`, and `links` registers a renderer through `livePreview/api`.
 - **The PDF extension sits outside the host-service seam.** Its plugins import
-  `vscode` directly. The PDF-only scanner still has its own link parser.
+  `vscode` directly.
 - **Both products name a plugin `agentBridge` and a plugin `ideContext`**, and both
   run on the same root.
 - **VS Code's text editor has `[[` suggestions** but no wikilink following,

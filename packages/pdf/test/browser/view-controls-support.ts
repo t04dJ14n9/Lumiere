@@ -5,11 +5,10 @@ import type { ViewState, ViewerAction } from "../../src/shared/view-state";
 export async function openView(
   page: Page,
   settings: object = {},
-  toolbar = "slim",
   extra = "",
 ): Promise<void> {
   await page.goto(
-    `/?toolbar=${toolbar}&view=${encodeURIComponent(JSON.stringify(settings))}${extra}`,
+    `/?view=${encodeURIComponent(JSON.stringify(settings))}${extra}`,
   );
   await expect(page.locator(".page img").first()).toBeVisible();
   await expect.poll(() => lastView(page)).not.toBeUndefined();
@@ -44,15 +43,6 @@ export function lastView(page: Page): Promise<ViewState | undefined> {
     return messages.filter((message) => message.patch?.view).at(-1)?.patch
       ?.view;
   });
-}
-
-export async function viewMenu(page: Page): Promise<void> {
-  await page
-    .getByRole("button", { name: "View controls", exact: true })
-    .click();
-  await expect(
-    page.getByRole("group", { name: "PDF view controls" }),
-  ).toBeVisible();
 }
 
 export function pageIndexes(page: Page): Promise<number[]> {

@@ -15,8 +15,10 @@ export type TableOperation =
       type: "align";
       from: number;
       to: number;
-      alignment: "left" | "center" | "right";
+      /** `null` is the default: a delimiter without colons. */
+      alignment: Table["alignments"][number];
     }
+  | { type: "delete-table" }
   | {
       type: "sort";
       column: number;
@@ -31,6 +33,9 @@ export type TableOperation =
 
 /** Every structural command produces one complete Markdown edit. */
 export function operateTable(table: Table, operation: TableOperation): string {
+  if (operation.type === "delete-table") {
+    return "";
+  }
   // Rows carry their surplus cells, so row edits move them with the row.
   const rows = rowTexts(table);
   const alignments = [...table.alignments];

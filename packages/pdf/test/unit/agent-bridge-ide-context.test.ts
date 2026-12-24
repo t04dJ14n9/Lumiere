@@ -68,7 +68,6 @@ function pdfPanel(selection?: unknown) {
         ? {
             selection,
             sha256: "cd".repeat(32),
-            selectedAt: "2026-11-22T00:00:00Z",
           }
         : undefined,
   };

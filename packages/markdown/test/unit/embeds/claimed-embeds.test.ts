@@ -17,10 +17,7 @@ import {
   replaceDocumentTree,
 } from "../../../src/plugins/livePreview/document-tree";
 import { blockRenderers } from "../../../src/plugins/livePreview/registry";
-import {
-  blockDecorations,
-  blockViewportSupport,
-} from "../../../src/plugins/livePreview/viewport-decorations";
+import { blockDecorations } from "../../../src/plugins/livePreview/viewport-decorations";
 import { embedsWebview } from "../../../src/plugins/embeds/webview";
 import { onlineVideosWebview } from "../../../src/plugins/onlineVideos/webview";
 
@@ -87,7 +84,7 @@ function inlineWidget(
   embeds.inline.decorate(
     { from: 0, to: source.length, name: "Image" } as never,
     {
-      state: { sliceDoc: () => source },
+      state: EditorState.create({ doc: source }),
       revealed: () => false,
       replace: (_from: number, _to: number, widget: WidgetType) =>
         widgets.push(widget),
@@ -161,7 +158,6 @@ test("control: a block tweet link is drawn again when rendering is refreshed", (
       documentTree,
       renderRevision,
       blockIndex,
-      ...blockViewportSupport,
       decorations,
       blockRenderers.of(embeds.textBlock),
     ],

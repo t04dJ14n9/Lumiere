@@ -45,6 +45,8 @@ export interface SwitcherOptions {
   limit?: number;
   /** Recently opened file URIs (or vault paths), newest first. */
   recent?: readonly string[];
+  /** URI of the note or PDF in front; an empty query does not list it first. */
+  active?: string | undefined;
   /** Also list files of types Obsidian cannot open (`vault.showUnsupportedFiles`). */
   showUnsupportedFiles?: boolean;
 }
@@ -54,14 +56,20 @@ export interface SwitcherOptions {
  * attachments by name, then by path, notes' aliases, and links whose note
  * does not exist yet, best match first (excluded files 10 points lower). An
  * empty query lists recently **opened** notes and attachments (`recent`),
- * then, by mtime, notes never opened in this workspace. A query that names no note
+ * then, by mtime, notes never opened in this workspace; the file in front goes
+ * second, so Enter goes back. A query that names no note
  * offers to create it. With `showUnsupportedFiles` every file of the vault is
  * found, not only the types Obsidian can open.
  */
 export function switcherItems(
   index: VaultIndex,
   query: string,
-  { limit = 50, recent = [], showUnsupportedFiles }: SwitcherOptions = {},
+  {
+    limit = 50,
+    recent = [],
+    active,
+    showUnsupportedFiles,
+  }: SwitcherOptions = {},
 ): PickItem<SwitcherTarget>[] {
   const trimmed = query.trim();
   const candidates = candidatesOf(
@@ -70,24 +78,7 @@ export function switcherItems(
     isMarkdownPath(trimmed),
   );
   if (!trimmed) {
-    const order = recentRank(recent);
-    return candidates
-      .filter(
-        (candidate) =>
-          candidate.item.value.kind === "note" &&
-          !candidate.isAlias &&
-          candidate.penalty === 0 &&
-          (!candidate.isAttachment ||
-            noteRecentRank(candidate, order) !== Number.POSITIVE_INFINITY),
-      )
-      .sort((a, b) => {
-        const ar = noteRecentRank(a, order);
-        const br = noteRecentRank(b, order);
-        if (ar !== br) {
-          return ar - br;
-        }
-        return b.mtime - a.mtime;
-      })
+    return recentCandidates(candidates, recent, active)
       .slice(0, limit)
       .map((candidate) => candidate.item);
   }
@@ -106,6 +97,38 @@ export function switcherItems(
   return hasNoteNamed(index, trimmed)
     ? ranked
     : [...ranked, createItem(trimmed)];
+}
+
+/** What an empty query lists, in order. */
+function recentCandidates(
+  candidates: readonly Candidate[],
+  recent: readonly string[],
+  active: string | undefined,
+): Candidate[] {
+  const order = recentRank(recent);
+  const listed = candidates
+    .filter(
+      (candidate) =>
+        candidate.item.value.kind === "note" &&
+        !candidate.isAlias &&
+        candidate.penalty === 0 &&
+        (!candidate.isAttachment ||
+          noteRecentRank(candidate, order) !== Number.POSITIVE_INFINITY),
+    )
+    .sort((a, b) => {
+      const ar = noteRecentRank(a, order);
+      const br = noteRecentRank(b, order);
+      if (ar !== br) {
+        return ar - br;
+      }
+      return b.mtime - a.mtime;
+    });
+  const [first, second, ...rest] = listed;
+  const target = first?.item.value;
+  if (second && target?.kind === "note" && target.file.uri === active) {
+    return [second, first!, ...rest];
+  }
+  return listed;
 }
 
 /**

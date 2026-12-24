@@ -5,6 +5,7 @@ import {
   noteFragment,
 } from "../../../src/markdown/metadata/fragments";
 import { metadata } from "../../../src/markdown/metadata";
+import { markdownParser } from "../../../src/markdown/dialect/parser";
 import { staticInputs } from "../../support/static-inputs";
 
 const headingAt = (source: string, fragment: string) => {
@@ -20,6 +21,22 @@ test("Obsidian: heading text matches without case, punctuation or extra spaces",
   assert.equal(headingAt(source, "A B why"), "## A/B: why?");
   assert.equal(headingAt(source, "A/B: why?"), "## A/B: why?");
   assert.equal(headingAt(source, "  c   & more "), "## C++ & more");
+});
+
+test("Obsidian: every ASCII punctuation mark separates words but apostrophe, hyphen and underscore", () => {
+  for (let code = 0x21; code <= 0x7e; code++) {
+    const mark = String.fromCharCode(code);
+    if (/[a-z0-9]/i.test(mark)) {
+      continue;
+    }
+    const source = `# alpha${mark}beta\n`;
+    const found = headingAt(source, "alpha beta") !== undefined;
+    assert.equal(
+      found,
+      !"'-_".includes(mark),
+      `U+${code.toString(16)} ${mark}`,
+    );
+  }
 });
 
 test("a % that starts no escape is read as text", () => {
@@ -199,4 +216,15 @@ test("reaching a section needs no YAML runtime", async () => {
     inputs.filter((file) => file.startsWith("node_modules/yaml/")),
     [],
   );
+});
+
+test("many sections of one note parse it once, and an edit parses it again", (t) => {
+  const source = "# One\na ^x\n# Two\nb\n";
+  const parse = t.mock.method(markdownParser, "parse");
+  assert.equal(noteFragment(source, "One")?.from, 0);
+  assert.equal(noteFragment(source, "Two")?.text, "# Two\nb\n");
+  assert.equal(noteFragment(source, "^x")?.text, "a");
+  assert.equal(parse.mock.callCount(), 1);
+  assert.equal(noteFragment(`${source}c\n`, "Two")?.text, "# Two\nb\nc\n");
+  assert.equal(parse.mock.callCount(), 2);
 });

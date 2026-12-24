@@ -196,8 +196,6 @@ async function fixture(options: FixtureOptions = {}) {
           scrollLeft: 0,
           contributions: {},
           mode: "livePreview",
-          folded: [],
-          folds: {},
         },
       };
     },
@@ -241,7 +239,10 @@ async function fixture(options: FixtureOptions = {}) {
               assert.fail("the probe must never reveal or take focus");
             },
             async expand() {},
-            async collapse() {},
+            async collapseAll() {},
+            keepsExpansion: true,
+            onExpansionChanged: () => () => {},
+            selected: undefined,
             dispose() {
               probeDisposed = true;
             },

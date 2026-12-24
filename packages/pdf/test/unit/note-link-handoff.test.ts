@@ -65,7 +65,6 @@ const panelAt = (path: string, rest: object) =>
 const snapshot = (selection: object) => ({
   selection,
   sha256: "0".repeat(64),
-  selectedAt: "2026-12-05T00:00:00.000Z",
 });
 
 test("a text selection copies its quote and page link, and nothing goes to an agent chat", async () => {

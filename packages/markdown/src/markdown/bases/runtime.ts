@@ -1,84 +1,118 @@
+import { t } from "@workshop/l10n";
 import { parseExpr, type ExprNode } from "./ast";
+import { equals, order } from "./compare";
+import type { EvalContext } from "./context";
 import {
-  evalGlobalFunction,
-  evalMemberAccess,
-  evalMethodCall,
-  readFileField,
+  BaseError,
+  BaseSyntaxError,
+  argumentCount,
+  argumentType,
+  missingField,
+  missingFunction,
+} from "./errors";
+import { readFileField } from "./file-fields";
+import { callFunction } from "./functions";
+import { GLOBAL_FUNCTIONS } from "./global-functions";
+import { LAMBDAS, callLambda } from "./lambdas";
+import { item, member } from "./members";
+import { callMethod } from "./methods";
+import { arithmetic, unary } from "./operators";
+import {
+  propertiesObject,
+  propertyKey,
   readNoteProperty,
-} from "./methods";
-import { normalizePropertyId, stripPropertyPrefix } from "./parse";
-import type { BaseFilter, BaseNoteEntry } from "./types";
+} from "./property-values";
+import { stripPropertyPrefix, normalizePropertyId } from "./parse";
+import { contentText } from "./text";
+import type { BaseFilter } from "./types";
 import {
   NULL_VAL,
-  compareRuntimeVals,
-  equalsRuntimeVals,
-  fromRawValue,
+  bool,
   isTruthy,
-  parseDurationMs,
-  toNumberVal,
-  toStringVal,
+  list,
+  num,
+  str,
+  typeName,
   type RuntimeVal,
 } from "./values";
 
-export interface EvalContext {
-  entry: BaseNoteEntry;
-  thisEntry?: BaseNoteEntry;
-  formulas: Record<string, string>;
-  formulaCache: Map<string, RuntimeVal>;
-  formulaStack: Set<string>;
-  nowMs: number;
-}
-
 export function createEvalContext(
-  entry: BaseNoteEntry,
-  formulas: Record<string, string>,
-  thisEntry?: BaseNoteEntry,
-  nowMs: number = Date.now(),
+  options: Omit<EvalContext, "formulaCache" | "formulaStack">,
 ): EvalContext {
-  return {
-    entry,
-    ...(thisEntry ? { thisEntry } : {}),
-    formulas,
-    formulaCache: new Map(),
-    formulaStack: new Set(),
-    nowMs,
-  };
+  return { ...options, formulaCache: new Map(), formulaStack: new Set() };
 }
 
+/** A column's value: a formula's failure is a value of its own. */
 export function evalPropertyById(propId: string, ctx: EvalContext): RuntimeVal {
   const normalized = normalizePropertyId(propId);
-  if (normalized.startsWith("file.")) {
-    return readFileField(ctx.entry, stripPropertyPrefix(normalized));
-  }
+  const name = stripPropertyPrefix(normalized);
   if (normalized.startsWith("formula.")) {
-    return evalFormula(stripPropertyPrefix(normalized), ctx);
+    ctx.budget.begin();
+    const key = propertyKey(Object.keys(ctx.formulas), name);
+    return key === undefined ? NULL_VAL : formulaResult(key, ctx);
   }
-  return readNoteProperty(ctx.entry, stripPropertyPrefix(normalized));
+  if (!ctx.entry) {
+    return NULL_VAL;
+  }
+  return normalized.startsWith("file.")
+    ? (readFileField(ctx.entry, name) ?? NULL_VAL)
+    : readNoteProperty(ctx.entry, name);
 }
 
-function evalFormula(name: string, ctx: EvalContext): RuntimeVal {
+/** A source's value, or the failure it ends in. */
+export function evalSource(source: string, ctx: EvalContext): RuntimeVal {
+  try {
+    return evaluate(parseExpr(source), ctx);
+  } catch (error) {
+    // Anything else thrown, as by a stack run out, is a failure to show too.
+    const message = error instanceof Error ? error.message : String(error);
+    return error instanceof BaseSyntaxError
+      ? { kind: "error", message, syntax: true }
+      : { kind: "error", message };
+  }
+}
+
+function formulaResult(name: string, ctx: EvalContext): RuntimeVal {
   const cached = ctx.formulaCache.get(name);
   if (cached) {
     return cached;
   }
-  const source = ctx.formulas[name];
-  if (!source || ctx.formulaStack.has(name)) {
-    return NULL_VAL;
+  if (ctx.formulaStack.has(name)) {
+    throw new BaseError(t("Infinite loop detected in formula"));
   }
   ctx.formulaStack.add(name);
-  try {
-    const val = evalAst(parseExpr(source), ctx);
-    ctx.formulaCache.set(name, val);
-    return val;
-  } finally {
-    ctx.formulaStack.delete(name);
-  }
+  // A formula sees the row, not the names of the lambda that asked for it.
+  const row = ctx.locals ? { ...ctx, locals: undefined } : ctx;
+  const read = evalSource(ctx.formulas[name]!, row);
+  // One that does not parse is empty wherever it is used.
+  const result = read.kind === "error" && read.syntax ? NULL_VAL : read;
+  ctx.formulaStack.delete(name);
+  ctx.budget.keep(result);
+  ctx.formulaCache.set(name, result);
+  return result;
 }
 
+/** `formula.x` in an expression: a failure fails what reads it. */
+function readFormula(name: string, ctx: EvalContext): RuntimeVal {
+  if (!ctx.entry) {
+    return NULL_VAL;
+  }
+  const key = propertyKey(Object.keys(ctx.formulas), name);
+  if (key === undefined) {
+    throw missingField(name, "Formulas");
+  }
+  const result = formulaResult(key, ctx);
+  if (result.kind === "error") {
+    throw new BaseError(result.message);
+  }
+  return result;
+}
+
+/** A file is kept by a filter's statement when it is truthy. */
 export function evalFilter(filter: BaseFilter, ctx: EvalContext): boolean {
   switch (filter.kind) {
     case "expr":
-      return isTruthy(evalAst(parseExpr(filter.expr), ctx));
+      return statementHolds(filter.expr, ctx);
     case "and":
       return filter.items.every((item) => evalFilter(item, ctx));
     case "or":
@@ -88,249 +122,226 @@ export function evalFilter(filter: BaseFilter, ctx: EvalContext): boolean {
   }
 }
 
-function evalAst(node: ExprNode, ctx: EvalContext): RuntimeVal {
+/** A statement that does not parse is false; any other failure is thrown. */
+function statementHolds(source: string, ctx: EvalContext): boolean {
+  ctx.budget.begin();
+  const result = evalSource(source, ctx);
+  if (result.kind === "error" && !result.syntax) {
+    throw new BaseError(result.message);
+  }
+  return isTruthy(result);
+}
+
+export function evaluate(node: ExprNode, ctx: EvalContext): RuntimeVal {
+  ctx.budget.spend();
   switch (node.kind) {
     case "literal":
-      return fromRawValue(node.value);
+      return literal(node.value);
     case "regexp":
-      return evalRegexNode(node.pattern, node.flags);
+      return { kind: "regexp", regex: new RegExp(node.pattern, node.flags) };
     case "list":
-      return {
-        kind: "list",
-        items: node.items.map((item) => evalAst(item, ctx)),
-      };
+      return ctx.budget.built(
+        list(node.items.map((entry) => evaluate(entry, ctx))),
+      );
     case "ident":
-      return evalIdent(node.name, ctx);
+      return identifier(node.name, ctx);
     case "unary":
-      return evalUnary(node.op, evalAst(node.arg, ctx));
+      return unary(node.op, evaluate(node.arg, ctx));
     case "binary":
-      return evalBinary(node, ctx);
+      return binary(node, ctx);
     case "member":
-      return evalMemberNode(node.object, node.property, ctx);
+      return memberNode(node, ctx);
     case "index":
-      return evalIndexNode(node.object, node.index, ctx);
+      return indexNode(node, ctx);
     case "call":
-      return evalCallNode(node.callee, node.args, ctx);
+      return callNode(node, ctx);
   }
 }
 
-function evalRegexNode(pattern: string, flags: string): RuntimeVal {
-  try {
-    return { kind: "regexp", regex: new RegExp(pattern, flags) };
-  } catch {
+/** A text written in a formula is a text, never a link or a date. */
+export function literal(value: string | number | boolean | null): RuntimeVal {
+  if (typeof value === "string") {
+    return str(value);
+  }
+  if (typeof value === "number") {
+    return num(value);
+  }
+  return value === null ? NULL_VAL : bool(value);
+}
+
+/** `this`, `note`, `file` and `formula` win over properties so named. */
+function identifier(name: string, ctx: EvalContext): RuntimeVal {
+  const local = ctx.locals?.get(name);
+  if (local) {
+    return local;
+  }
+  const { entry } = ctx;
+  if (!entry) {
     return NULL_VAL;
   }
+  switch (name.toLowerCase()) {
+    case "file":
+      return { kind: "file", entry };
+    case "this":
+      return { kind: "this", entry: ctx.thisEntry ?? entry };
+    case "note":
+      return propertiesObject(entry);
+    case "formula":
+      return NULL_VAL;
+    default:
+      return readNoteProperty(entry, name);
+  }
 }
 
-function evalIdent(name: string, ctx: EvalContext): RuntimeVal {
-  if (name === "file") {
-    return { kind: "file", entry: ctx.entry };
-  }
-  if (name === "this") {
-    return { kind: "file", entry: ctx.thisEntry ?? ctx.entry };
-  }
-  return readNoteProperty(ctx.entry, name);
-}
+/** `formula.x` and `formula["x"]` name a formula, not a field of a value. */
+const isFormulas = (node: ExprNode, ctx: EvalContext) =>
+  node.kind === "ident" &&
+  node.name.toLowerCase() === "formula" &&
+  !ctx.locals?.has(node.name);
 
-function evalMemberNode(
-  objectNode: ExprNode,
-  property: string,
+function memberNode(
+  node: Extract<ExprNode, { kind: "member" }>,
   ctx: EvalContext,
 ): RuntimeVal {
-  if (objectNode.kind === "ident") {
-    if (objectNode.name === "note") {
-      return readNoteProperty(ctx.entry, property);
-    }
-    if (objectNode.name === "formula") {
-      return evalFormula(property, ctx);
-    }
-    if (objectNode.name === "this") {
-      const target = ctx.thisEntry ?? ctx.entry;
-      const noteProp = readNoteProperty(target, property);
-      return noteProp.kind !== "null"
-        ? noteProp
-        : readFileField(target, property);
-    }
+  if (isFormulas(node.object, ctx)) {
+    return readFormula(node.property, ctx);
   }
-  return evalMemberAccess(evalAst(objectNode, ctx), property);
+  // Without gathering all of the note's properties for the one.
+  if (node.object.kind === "ident" && node.object.name === "note") {
+    return ctx.entry ? readNoteProperty(ctx.entry, node.property) : NULL_VAL;
+  }
+  return member(evaluate(node.object, ctx), node.property, ctx);
 }
 
-function evalIndexNode(
-  objectNode: ExprNode,
-  indexNode: ExprNode,
+/** `value[at]`; `formula["a name"]` is that formula. */
+function indexNode(
+  node: Extract<ExprNode, { kind: "index" }>,
   ctx: EvalContext,
 ): RuntimeVal {
-  const target = evalAst(objectNode, ctx);
-  const idxVal = evalAst(indexNode, ctx);
-  if (target.kind === "list") {
-    const idx = Math.trunc(toNumberVal(idxVal));
-    const resolved = idx < 0 ? target.items.length + idx : idx;
-    return target.items[resolved] ?? NULL_VAL;
+  if (isFormulas(node.object, ctx)) {
+    const name = evaluate(node.index, ctx);
+    return name.kind === "null" ? name : readFormula(contentText(name), ctx);
   }
-  if (target.kind === "string") {
-    const idx = Math.trunc(toNumberVal(idxVal));
-    const ch = target.value[idx < 0 ? target.value.length + idx : idx];
-    return ch !== undefined ? { kind: "string", value: ch } : NULL_VAL;
-  }
-  if (target.kind === "file") {
-    return readNoteProperty(target.entry, toStringVal(idxVal));
-  }
-  return NULL_VAL;
+  return item(evaluate(node.object, ctx), evaluate(node.index, ctx), ctx);
 }
 
-function evalUnary(op: string, arg: RuntimeVal): RuntimeVal {
-  if (op === "!") {
-    return { kind: "boolean", value: !isTruthy(arg) };
-  }
-  const num = toNumberVal(arg);
-  if (!Number.isFinite(num)) {
-    return NULL_VAL;
-  }
-  return { kind: "number", value: op === "-" ? -num : num };
-}
-
-function evalBinary(
-  node: { op: string; left: ExprNode; right: ExprNode },
+function binary(
+  node: Extract<ExprNode, { kind: "binary" }>,
   ctx: EvalContext,
 ): RuntimeVal {
-  if (node.op === "&&") {
-    const left = evalAst(node.left, ctx);
-    return isTruthy(left)
-      ? { kind: "boolean", value: isTruthy(evalAst(node.right, ctx)) }
-      : { kind: "boolean", value: false };
+  const left = evaluate(node.left, ctx);
+  const { op } = node;
+  if (op === "&&") {
+    return bool(isTruthy(left) && isTruthy(evaluate(node.right, ctx)));
   }
-  if (node.op === "||") {
-    const left = evalAst(node.left, ctx);
-    return isTruthy(left)
-      ? { kind: "boolean", value: true }
-      : { kind: "boolean", value: isTruthy(evalAst(node.right, ctx)) };
+  if (op === "||") {
+    return bool(isTruthy(left) || isTruthy(evaluate(node.right, ctx)));
   }
-  const left = evalAst(node.left, ctx);
-  const right = evalAst(node.right, ctx);
-  if (node.op === "==" || node.op === "!=") {
-    const eq = equalsRuntimeVals(left, right);
-    return { kind: "boolean", value: node.op === "==" ? eq : !eq };
+  const right = evaluate(node.right, ctx);
+  // Comparing or joining two long values goes through both.
+  ctx.budget.read(left, right);
+  if (op === "==" || op === "!=") {
+    return bool(equals(left, right, ctx) === (op === "=="));
   }
-  if (
-    node.op === "<" ||
-    node.op === ">" ||
-    node.op === "<=" ||
-    node.op === ">="
-  ) {
-    return evalRelational(node.op, left, right);
+  if (op === "<" || op === ">" || op === "<=" || op === ">=") {
+    return relational(op, left, right, ctx);
   }
-  return evalArithmetic(node.op, left, right);
+  return arithmetic({ op, left, right }, ctx.budget);
 }
 
-function evalRelational(
-  op: string,
+const HOLDS = {
+  "<": (sign: number) => sign < 0,
+  ">": (sign: number) => sign > 0,
+  "<=": (sign: number) => sign <= 0,
+  ">=": (sign: number) => sign >= 0,
+};
+
+function relational(
+  op: keyof typeof HOLDS,
   left: RuntimeVal,
   right: RuntimeVal,
+  ctx: EvalContext,
 ): RuntimeVal {
   if (left.kind === "null" || right.kind === "null") {
-    return { kind: "boolean", value: false };
-  }
-  const cmp = compareRuntimeVals(left, right);
-  if (op === "<") {
-    return { kind: "boolean", value: cmp < 0 };
-  }
-  if (op === ">") {
-    return { kind: "boolean", value: cmp > 0 };
-  }
-  if (op === "<=") {
-    return { kind: "boolean", value: cmp <= 0 };
-  }
-  return { kind: "boolean", value: cmp >= 0 };
-}
-
-function evalArithmetic(
-  op: string,
-  left: RuntimeVal,
-  right: RuntimeVal,
-): RuntimeVal {
-  if (op === "+" || op === "-") {
-    const dateMath = evalDateArithmetic(op, left, right);
-    if (dateMath) {
-      return dateMath;
-    }
-  }
-  if (op === "+" && (left.kind === "string" || right.kind === "string")) {
-    return { kind: "string", value: toStringVal(left) + toStringVal(right) };
-  }
-  const a = toNumberVal(left);
-  const b = toNumberVal(right);
-  if (!Number.isFinite(a) || !Number.isFinite(b)) {
     return NULL_VAL;
   }
-  return computeNumericOp(op, a, b);
+  const sign = order(left, right, ctx);
+  return bool(sign !== undefined && HOLDS[op](sign));
 }
 
-function evalDateArithmetic(
-  op: string,
-  left: RuntimeVal,
-  right: RuntimeVal,
-): RuntimeVal | undefined {
-  if (left.kind === "date" && right.kind === "string") {
-    const dur = parseDurationMs(right.value);
-    if (dur !== undefined) {
-      return {
-        kind: "date",
-        ms: op === "+" ? left.ms + dur : left.ms - dur,
-        dateOnly: left.dateOnly,
-      };
-    }
-  }
-  if (left.kind === "date" && right.kind === "duration") {
-    return {
-      kind: "date",
-      ms: op === "+" ? left.ms + right.ms : left.ms - right.ms,
-      dateOnly: left.dateOnly,
-    };
-  }
-  if (op === "-" && left.kind === "date" && right.kind === "date") {
-    return { kind: "duration", ms: left.ms - right.ms };
-  }
-  return undefined;
-}
+type CallNode = Extract<ExprNode, { kind: "call" }>;
 
-function computeNumericOp(op: string, a: number, b: number): RuntimeVal {
-  switch (op) {
-    case "+":
-      return { kind: "number", value: a + b };
-    case "-":
-      return { kind: "number", value: a - b };
-    case "*":
-      return { kind: "number", value: a * b };
-    case "/":
-      return b === 0 ? NULL_VAL : { kind: "number", value: a / b };
-    case "%":
-      return b === 0 ? NULL_VAL : { kind: "number", value: a % b };
-    default:
-      return NULL_VAL;
-  }
-}
-
-function evalCallNode(
-  callee: ExprNode,
-  argNodes: ExprNode[],
+/**
+ * `if`, evaluating only the branch it takes. Written any other way, as `IF`,
+ * Obsidian wants a true or false condition.
+ */
+function ifFunction(
+  name: string,
+  [condition, then, otherwise]: ExprNode[],
   ctx: EvalContext,
 ): RuntimeVal {
-  if (callee.kind === "ident" && callee.name === "if") {
-    const cond = argNodes[0] ? evalAst(argNodes[0], ctx) : NULL_VAL;
-    if (isTruthy(cond)) {
-      return argNodes[1]
-        ? evalAst(argNodes[1], ctx)
-        : { kind: "boolean", value: true };
-    }
-    return argNodes[2] ? evalAst(argNodes[2], ctx) : NULL_VAL;
+  const test = evaluate(condition!, ctx);
+  if (name !== "if" && test.kind !== "boolean") {
+    throw argumentType(name, "condition", {
+      expected: "Boolean",
+      given: typeName(test),
+    });
   }
-  const args = argNodes.map((arg) => evalAst(arg, ctx));
+  if (isTruthy(test)) {
+    return evaluate(then!, ctx);
+  }
+  return otherwise ? evaluate(otherwise, ctx) : NULL_VAL;
+}
+
+/** `if` takes a condition and one or two branches. */
+function checkIfArguments(name: string, count: number, least: number): void {
+  if (count < least || count > least + 1) {
+    throw argumentCount(name, count < least);
+  }
+}
+
+function callNode(node: CallNode, ctx: EvalContext): RuntimeVal {
+  const { callee } = node;
   if (callee.kind === "member") {
-    const receiver = evalAst(callee.object, ctx);
-    return evalMethodCall(receiver, callee.property, args);
+    return methodNode(callee, node.args, ctx);
   }
-  if (callee.kind === "ident") {
-    return evalGlobalFunction(callee.name, args, ctx.entry, ctx.nowMs);
+  const name = (callee as Extract<ExprNode, { kind: "ident" }>).name;
+  if (name.toLowerCase() === "if") {
+    checkIfArguments(name, node.args.length, 2);
+    return ifFunction(name, node.args, ctx);
   }
-  return NULL_VAL;
+  const fn = GLOBAL_FUNCTIONS.get(name.toLowerCase());
+  if (!fn) {
+    throw missingFunction(name);
+  }
+  const args = node.args.map((arg) => evaluate(arg, ctx));
+  ctx.budget.read(...args);
+  return ctx.budget.made(
+    callFunction(fn, { name, receiver: undefined, args, ctx }),
+  );
+}
+
+function methodNode(
+  callee: Extract<ExprNode, { kind: "member" }>,
+  nodes: ExprNode[],
+  ctx: EvalContext,
+): RuntimeVal {
+  const name = callee.property;
+  if (name.toLowerCase() === "if") {
+    checkIfArguments(name, nodes.length, 1);
+    return ifFunction(name, [callee.object, ...nodes], ctx);
+  }
+  const receiver = evaluate(callee.object, ctx);
+  if (LAMBDAS.has(name.toLowerCase())) {
+    // Written any other way, as `MAP`, a list is answered as it is.
+    return LAMBDAS.has(name)
+      ? ctx.budget.made(
+          callLambda({ name, receiver, args: nodes, evaluate }, ctx),
+        )
+      : receiver;
+  }
+  const args = nodes.map((arg) => evaluate(arg, ctx));
+  // Charged here for every function, by what it goes through and answers.
+  ctx.budget.read(receiver, ...args);
+  return ctx.budget.made(callMethod({ name, receiver, args }, ctx));
 }

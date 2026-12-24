@@ -26,8 +26,6 @@ Open a folder of Markdown files. As you type, formatting appears in place. Move 
 
 Install [VSCodian from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=t04dj14n9.vscodian-editor) or search for `@id:t04dj14n9.vscodian-editor` in VS Code’s Extensions view. To install a downloaded package in VS Code or Cursor, run **Extensions: Install from VSIX…**.
 
-**Moving from Lumière?** Disable Lumière before enabling VSCodian. Follow the [migration guide](docs/migration.md) to keep your editor settings and existing PDF annotations.
-
 1. Open a folder or an existing Obsidian vault in the desktop editor.
 2. Open a `.md` file. Use **Reopen Editor With…** to switch editors if you already have a file association.
 3. Open a paper beside it with **Open With… → VSCodian PDF**.
@@ -38,7 +36,7 @@ Install [VSCodian from the Visual Studio Marketplace](https://marketplace.visual
 
 ![The Study plan map in VSCodian, with Projects and Outline open beside it](docs/media/projects.png)
 
-Open **View: Show VSCodian** and expand **Projects**. Pick a project to check its overview, jump to its map, or open its tasks, decisions and facts. **Resources** opens the shared map. Individual notes stay inside the maps, so the sidebar stays short as the vault grows.
+Open **View: Show VSCodian** and expand **Projects**. Pick a project to check its overview, jump to its map, or open its tasks, todo list, log, decisions and facts. **Resources** opens the shared map. Individual notes stay inside the maps, so the sidebar stays short as the vault grows.
 
 The view recognizes the [llm-wiki-para](https://github.com/t04dJ14n9/llm-wiki-para) folder layout. [See the expected paths](docs/guide.md#projects).
 
@@ -67,7 +65,7 @@ By default, annotations live in `.vscodian/pdf-annotations`. Your PDF stays unto
 
 ## Agents
 
-**Copy Link for Agents** pairs a quotation with a location an agent can reopen. Use it when a conversation depends on the exact wording.
+**Copy Link for Agents** pairs a quotation with a location an agent can reopen. Use it when a conversation depends on the exact wording. A selection over 1,000 characters is copied as its location alone.
 
 | Selection | Example reference |
 | --- | --- |
@@ -106,10 +104,8 @@ pnpm test:vscode    # real VS Code; VSCODE_EXECUTABLE=… to test Cursor
 pnpm package        # the .vsix
 ```
 
-This repository's `main` is the VS Code and Cursor extension only. The
-desktop app, the web app, the iPad app and the DeepSeek Harness integration
-are preserved, frozen, on the `hosts-snapshot-2026-11-21` branch
-([docs/HOSTS_PLAN.md](docs/HOSTS_PLAN.md)).
+This repository's `main` is the VS Code and Cursor extension only; the hosts
+outside VS Code are frozen on the branch `hosts-snapshot-2026-11-21`.
 
 ## License
 

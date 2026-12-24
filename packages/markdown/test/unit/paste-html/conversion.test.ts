@@ -7,9 +7,11 @@ import { markdownFromHtml } from "../../../src/plugins/pasteHtml/conversion";
 import {
   acceptsHtml,
   pasteTransformed,
+} from "../../../src/plugins/pasteHtml/paste";
+import {
   reportPasteEdits,
   trackPasteEdits,
-} from "../../../src/plugins/pasteHtml/paste";
+} from "../../../src/webview/ui/slow-insert";
 
 test("rich HTML converts headings, literal text, formatting, lists and tables", () => {
   assert.equal(
@@ -312,5 +314,62 @@ test("a pasted cell spanning columns is followed by empty cells, so later cells 
       '<table><tr><th colspan="2">Wide</th><th align="right">C</th></tr><tr><td>a</td><td>b</td><td>c</td></tr><tr><td colspan="3">all</td></tr></table>',
     ),
     "|Wide||C|\n|---|---|--:|\n|a|b|c|\n|all|||",
+  );
+});
+
+test("a Google Docs nested list, a list beside its item, stays nested", () => {
+  const item = (level: number, text: string) =>
+    `<li dir="ltr" aria-level="${level}"><p dir="ltr" role="presentation"><span>${text}</span></p></li>`;
+  const list = (tag: string) =>
+    `<b style="font-weight:normal" id="docs-internal-guid-1"><${tag}>${item(1, "parent")}<${tag}>${item(2, "child")}<${tag}>${item(3, "deep")}</${tag}></${tag}>${item(1, "next")}</${tag}></b>`;
+  assert.equal(
+    markdownFromHtml(list("ul")),
+    "- parent\n    - child\n        - deep\n- next",
+  );
+  assert.equal(
+    markdownFromHtml(list("ol")),
+    "1. parent\n    1. child\n        1. deep\n2. next",
+  );
+});
+
+test("code in <pre><code> keeps every line, whatever elements hold them", () => {
+  assert.equal(
+    markdownFromHtml(
+      "<pre><code>echo one</code>\n<code>echo two</code>\n</pre>",
+    ),
+    "```\necho one\necho two\n```",
+  );
+  // Docusaurus and Prism end each line's span with a <br>.
+  assert.equal(
+    markdownFromHtml(
+      '<pre><code class="language-sh"><span>echo *one*</span><br><span>echo two</span><br></code></pre>',
+    ),
+    "```sh\necho *one*\necho two\n```",
+  );
+  // A copy button beside the code is not part of it.
+  assert.equal(
+    markdownFromHtml("<pre><code>a\nb</code><button>Copy</button></pre>"),
+    "```\na\nb\n```",
+  );
+});
+
+test("text struck through in CSS, as Google Docs writes it, is struck", () => {
+  assert.equal(
+    markdownFromHtml(
+      '<p><span style="text-decoration:line-through;">cancelled </span><span style="font-weight:700;text-decoration:underline line-through">both</span> <span style="text-decoration:underline">kept</span></p>',
+    ),
+    "~~cancelled~~ ~~**both**~~ kept",
+  );
+  assert.equal(
+    markdownFromHtml(
+      '<p><del><span style="text-decoration-line: line-through">once</span></del></p>',
+    ),
+    "~~once~~",
+  );
+  assert.equal(
+    markdownFromHtml(
+      '<p><span style="text-decoration:line-through">all <s>x</s></span></p>',
+    ),
+    "~~all x~~",
   );
 });

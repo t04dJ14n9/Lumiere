@@ -24,7 +24,6 @@ const home = uriOf("Home.md");
 
 async function start(
   options: {
-    registers?: boolean;
     extra?: Record<string, string>;
     outlines?: PdfOutlines;
   } = {},
@@ -44,17 +43,14 @@ async function start(
   provideHostServices(
     root,
     fakeHost({
-      hostDocuments:
-        options.registers === false
-          ? {}
-          : {
-              registerCompletions: (given) => {
-                provider = given;
-                return () => {
-                  provider = undefined;
-                };
-              },
-            },
+      hostDocuments: {
+        registerCompletions: (given) => {
+          provider = given;
+          return () => {
+            provider = undefined;
+          };
+        },
+      },
       settings: { forNote: () => note },
     }),
   );
@@ -69,10 +65,10 @@ async function start(
     },
     complete: (
       before: string,
-      options: { uri?: string; token?: CancelToken } = {},
+      options: { uri?: string; token?: CancelToken; after?: string } = {},
     ) =>
       provider!.complete(
-        { uri: options.uri ?? home, before },
+        { uri: options.uri ?? home, before, after: options.after ?? "" },
         options.token ?? new CancelToken(),
       ),
   };
@@ -135,13 +131,18 @@ test("[[Note# offers its headings and [[Note#^ only the blocks that have an id",
   await root.dispose();
 });
 
-test("an alias keeps the note offered, and accepting only finishes the link", async () => {
+test("a display text with no alias to match is kept, and accepting only finishes the link", async () => {
   const { root, complete } = await start();
   const before = "[[Target Note|the goal";
   const items = await complete(before);
-  assert.equal(items[0]?.label, "Target Note");
+  assert.equal(items[0]?.label, "No match found");
   assert.equal(items[0]?.insert, "]]");
   assert.equal(items[0]?.replaceFrom, before.length);
+  const [alias] = await complete("[[Target Note|go");
+  assert.deepEqual(
+    [alias?.label, alias?.insert, alias?.replaceFrom],
+    ["Goal", "Goal]]", "[[Target Note|".length],
+  );
   await root.dispose();
 });
 
@@ -160,6 +161,21 @@ test("with Use Wikilinks off a Markdown link replaces the whole [[ token", async
     replaceFrom: 5,
     absorbs: "]]",
   });
+  await root.dispose();
+});
+
+test("a Markdown link with empty text asks for the caret between its brackets", async () => {
+  const { root, configure, complete } = await start();
+  configure({
+    preset: "obsidian",
+    mode: "livePreview",
+    features: { links: { enabled: true, config: { useWikilinks: false } } },
+  });
+  const [block] = await complete("[[Target Note#^");
+  assert.deepEqual(
+    [block?.insert, block?.caret],
+    ["[](Target%20Note.md#^kept)", 1],
+  );
   await root.dispose();
 });
 
@@ -219,12 +235,6 @@ test("a cancelled request answers nothing, and stopping withdraws the provider",
   assert.ok((await complete("[[Targ")).length);
   await root.dispose();
   assert.equal(registered(), false);
-});
-
-test("a host without a text editor of its own starts the plugin and registers nothing", async () => {
-  const { root, registered } = await start({ registers: false });
-  assert.equal(registered(), false);
-  await root.dispose();
 });
 
 test("[[paper.pdf# offers the PDF's bookmarks where the host can read them", async () => {
@@ -311,7 +321,7 @@ test("[text]( offers the notes, written as a Markdown link writes a destination,
   ]);
   assert.deepEqual(
     (await complete("[x](Folder/De")).map((item) => item.insert),
-    ["Folder/Deep.md)"],
+    ["Deep.md)"],
   );
   await root.dispose();
 });
@@ -327,5 +337,36 @@ test("no list for a web link, a finished destination or text that is not a link"
   ]) {
     assert.deepEqual(await complete(before), [], before);
   }
+  await root.dispose();
+});
+
+test("picking inside an existing link replaces the rest of its target and keeps the alias", async () => {
+  const { root, complete } = await start();
+  const picked = async (after: string) => {
+    const [item] = await complete("[[Targ", { after });
+    return [item!.insert, item!.replaceAfter, item!.absorbs];
+  };
+  assert.deepEqual(await picked("old]] tail"), ["Target Note]]", 5, undefined]);
+  assert.deepEqual(await picked("old#Part|mine]]"), [
+    "Target Note|mine]]",
+    15,
+    undefined,
+  ]);
+  assert.deepEqual(await picked("]]"), ["Target Note]]", undefined, "]]"]);
+  // The brackets after the link are a footnote's, not the link's to absorb.
+  const [alias] = await complete("[[Target Note|the", { after: " goal]]]" });
+  assert.deepEqual(
+    [alias!.insert, alias!.replaceAfter, alias!.absorbs],
+    [" goal]]", 7, undefined],
+  );
+  await root.dispose();
+});
+
+test("in a table row the display text's | is written \\|", async () => {
+  const { root, complete } = await start({
+    extra: { "a/Twin.md": "", "b/Twin.md": "" },
+  });
+  const [item] = await complete("| [[Twin");
+  assert.equal(item?.insert, "a/Twin\\|Twin]]");
   await root.dispose();
 });

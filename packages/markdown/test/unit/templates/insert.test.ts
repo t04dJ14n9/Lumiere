@@ -4,7 +4,6 @@ import type { EditorPanel } from "../../../src/plugins/editor/api";
 import type { TextEdit } from "../../../src/shared/host";
 import {
   insertAtCaret,
-  insertAtSelection,
   insertTemplate,
 } from "../../../src/plugins/templates/insert";
 import { SourceCoordinates } from "../../../src/shared/document/coordinates";
@@ -76,7 +75,7 @@ test("inserts at the caret after flushing, then reveals the end of the text", as
     selection: { from: 1, to: 1, version: 4 },
   });
   const edits: TextEdit[][] = [];
-  const isInserted = await insertAtSelection(
+  const { isInserted } = await insertTemplate(
     { apply: async (_document, next) => (edits.push([...next]), true) },
     panel,
     "X\r\nY",
@@ -99,7 +98,7 @@ test("replaces the selected text in a CRLF note, where apply maps editor offsets
     selection: { from: 4, to: 7, version: 2 },
   });
   let result = text;
-  await insertAtSelection(
+  await insertTemplate(
     {
       // As the hosts do: edits arrive in editor offsets and land on the source.
       apply: async (_document, edits) => {
@@ -127,7 +126,7 @@ test("a selection from an older version is refused without editing", async () =>
   });
   let isApplied = false;
   await assert.rejects(
-    insertAtSelection(
+    insertTemplate(
       {
         apply: async () => {
           isApplied = true;
@@ -147,16 +146,14 @@ test("a refused edit reports false and does not move the caret", async () => {
     text: "ab",
     selection: { from: 0, to: 0, version: 1 },
   });
-  assert.equal(
-    await insertAtSelection({ apply: async () => false }, panel, "x"),
-    false,
+  assert.deepEqual(
+    await insertTemplate({ apply: async () => false }, panel, "x"),
+    { isInserted: false },
   );
   assert.ok(!calls.some((call) => call.method === "reveal"));
 });
 
 test("Insert Template merges properties into a CRLF note and inserts the body at the caret", async () => {
-  const { insertTemplate } =
-    await import("../../../src/plugins/templates/insert");
   const text = "---\r\nstatus: done\r\n---\r\nBody";
   // Editor offsets: "---\nstatus: done\n---\nBody" with the caret at the end.
   const { panel, calls } = panelWith({

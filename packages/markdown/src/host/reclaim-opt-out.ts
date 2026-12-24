@@ -8,6 +8,8 @@ import { readerText } from "./reader-text";
 
 /** Notes this extension opens as text keep it (Open as Text, source commands). */
 export const textBypass = new Bypass();
+/** Files that a link, a base or a view of ours just opened. */
+export const ownOpens = new Bypass();
 
 /**
  * cursorBridge Edit/Chat handoff: suppress reclaim for the whole native

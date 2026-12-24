@@ -1,5 +1,5 @@
-import type { PdfBacklinkIndex } from "../../../../shared/pdf-backlink-index";
-import type { VscodePdfFiles } from "../../../pdf-files";
+import type { BacklinkLookup } from "../../pdfBacklinks/lookup";
+import type { PdfFiles } from "../../../../shared/host";
 import type { PdfTextReader } from "../../../pdf-text/reader";
 import type { PdfPanels } from "../../pdf/panels";
 import type { AgentHandoff } from "../handoff";
@@ -14,11 +14,11 @@ import type { NoteSelections } from "../note-selections";
 export interface BridgeDeps {
   panels: PdfPanels;
   /** PDF files and the files kept beside them. */
-  files: VscodePdfFiles;
-  /** Plugin-owned tracker shared with the envelope command. */
+  files: PdfFiles;
+  /** Plugin-owned, so it outlives one server run. */
   lastPdf: LastPdf;
   handoff: AgentHandoff;
-  backlinks: Pick<PdfBacklinkIndex, "hitsFor">;
+  backlinks: BacklinkLookup;
   /** PDF text from the host's own PDFium; owned (and disposed) by the plugin. */
   text: PdfTextReader;
   /** The Markdown editor's selections, when VSCodian runs. */

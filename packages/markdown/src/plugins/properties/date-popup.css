@@ -1,0 +1,161 @@
+/*
+ * The calendar and the time list of a date property (date-popup.ts). In the
+ * top layer, so the editor's scroller and narrow panes do not clip them.
+ * Text and cells are in em, to grow with the note's text: at its default size
+ * the popup's text is 13px, a day 32px and a button 24px.
+ */
+.date-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid
+    var(--vscode-contrastBorder, var(--vscode-widget-border, #8884));
+  border-radius: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(
+    --vscode-editorWidget-background,
+    var(--vscode-editor-background, Canvas)
+  );
+  color: var(--vscode-editorWidget-foreground, var(--property-foreground));
+  box-shadow: 0 4px 16px var(--vscode-widget-shadow, #0003);
+  font-family: var(--ui-font);
+  font-size: 0.9286em;
+  font-weight: 400;
+  line-height: 1.2308;
+  white-space: normal;
+  cursor: default;
+  user-select: none;
+  --date-accent: var(--vscode-button-background, var(--accent));
+}
+.date-popup button {
+  position: relative;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.date-popup button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.date-popup button:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, var(--accent));
+  outline-offset: -2px;
+}
+/* One soft highlight that slides to what the pointer is on. */
+.date-popup-hover {
+  position: absolute;
+  border-radius: 4px;
+  background: var(--vscode-list-hoverBackground, #8882);
+  outline: 1px dashed var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
+  pointer-events: none;
+  transition: all 80ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .date-popup-hover {
+    transition: none;
+  }
+}
+.date-calendar {
+  min-width: 18.4616em;
+}
+.date-calendar-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.date-calendar-title {
+  flex: 1;
+  padding-inline-start: 6px;
+  font-weight: 600;
+}
+.date-popup .date-calendar-arrow,
+.date-popup .date-calendar-footer button {
+  height: 1.8462em;
+  min-width: 1.8462em;
+}
+.date-calendar-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.date-calendar-arrow svg {
+  width: 1.2308em;
+  height: 1.2308em;
+}
+.date-calendar-arrow[data-months="-1"] svg,
+.date-calendar[dir="rtl"] .date-calendar-arrow[data-months="1"] svg {
+  transform: scaleX(-1);
+}
+.date-calendar[dir="rtl"] .date-calendar-arrow[data-months="-1"] svg {
+  transform: none;
+}
+.date-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, 2.4616em);
+  justify-content: center;
+  text-align: center;
+}
+.date-calendar-weekday {
+  padding: 4px 0;
+  font-size: 0.9231em;
+  opacity: 0.7;
+}
+.date-popup .date-calendar-day {
+  height: 2.4616em;
+}
+.date-calendar-day.is-outside {
+  opacity: 0.45;
+}
+.date-popup .date-calendar-day[aria-current="date"] {
+  color: var(--vscode-textLink-foreground, var(--date-accent));
+  font-weight: 600;
+}
+.date-popup [aria-selected="true"] {
+  border-color: var(--vscode-contrastActiveBorder, transparent);
+  background: var(--date-accent);
+  color: var(--vscode-button-foreground, #fff);
+}
+.date-popup .date-calendar-day[aria-selected="true"] {
+  color: var(--vscode-button-foreground, #fff);
+}
+.date-calendar-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9231em;
+}
+.date-popup .date-calendar-footer button {
+  padding: 0 6px;
+}
+.date-times {
+  display: flex;
+  gap: 2px;
+}
+.date-times-column {
+  display: flex;
+  flex-direction: column;
+  max-height: 18.4616em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.date-popup .date-time {
+  flex: none;
+  padding: 3px 7px;
+  text-align: center;
+  white-space: nowrap;
+}
+@media (forced-colors: active) {
+  .date-popup [aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -37,7 +37,8 @@ export function remoteImages(text: string): RemoteImage[] {
     }
     images.push({
       url: embed.link,
-      alt,
+      // A table writes `|` as `\|`.
+      alt: alt.replace(/\\\|/gu, "|"),
       from: embed.position.start.offset,
       to: embed.position.end.offset,
     });
@@ -105,6 +106,31 @@ export function downloadFileName(
   return { stem, ext: hasImageExtension ? ext : source.ext };
 }
 
+const DELIMITER_ROW = /^\|?(?:\s*:?-+:?\s*\|)+(?:\s*:?-+:?)?\s*$/u;
+
+/**
+ * Whether `offset` is on a table's row. Read from the lines, since the parser
+ * ends a quoted table at its delimiter row.
+ */
+function isInTable(text: string, offset: number): boolean {
+  const lines = text
+    .split("\n")
+    .map((line) => line.replace(/^(?:\s*>)*\s*/u, "").trimEnd());
+  const row = text.slice(0, offset).split("\n").length - 1;
+  if (!lines[row]!.includes("|")) {
+    return false;
+  }
+  if (DELIMITER_ROW.test(lines[row + 1] ?? "")) {
+    return true;
+  }
+  for (let above = row - 1; above >= 0 && lines[above]; above--) {
+    if (DELIMITER_ROW.test(lines[above]!)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Edits replacing each downloaded image with its embed; `embedFor` gives
  * the embed for an image's URL and alt text, or undefined when that URL
@@ -117,10 +143,15 @@ export function withDownloadedImages(
 ): { from: number; to: number; insert: string }[] {
   const edits: { from: number; to: number; insert: string }[] = [];
   for (const image of remoteImages(text)) {
-    const insert = embedFor(image.url, image.alt);
-    if (insert !== undefined) {
-      edits.push({ from: image.from, to: image.to, insert });
+    const embed = embedFor(image.url, image.alt);
+    if (embed === undefined) {
+      continue;
     }
+    // A bare `|` would end the table's cell.
+    const insert = isInTable(text, image.from)
+      ? embed.replace(/\|/gu, "\\|")
+      : embed;
+    edits.push({ from: image.from, to: image.to, insert });
   }
   return edits;
 }
@@ -173,8 +204,7 @@ const cut = (text: string, length: number): string =>
 
 /**
  * What a checklist of downloads shows for an image URL: its name, where it
- * is from, and the URL itself. Cut short, since a data URI can be megabytes
- * and a host may refuse to show a row that long.
+ * is from, and the URL itself. Cut short, since a data URI can be megabytes.
  */
 export function imageChoice(url: string): {
   label: string;

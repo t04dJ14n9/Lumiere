@@ -9,16 +9,17 @@ workspace. Everything is a plugin. The whole-repository map is
 | `packages/core` | The plugin core on Cordis | its README.md |
 | `packages/agents` | What both products hand to agents | its README.md |
 | `packages/scroll` | How both products read a wheel or trackpad scroll (axis locking) | its README.md |
-| `packages/markdown` | VSCodian: Obsidian-like Live Preview | its DESIGN.md, IMPLEMENTATION_PLAN.md |
+| `packages/markdown` | VSCodian: Obsidian-like Live Preview | its DESIGN.md |
 | `packages/pdf` | VSCodian PDF: EmbedPDF viewer with agent links | its README.md, AGENTS.md |
 | `src/extension.ts` | The composition root: one plugin tree for both | |
 
-`main` is the VS Code and Cursor extension only (owner decision,
-2026-11-21). The hosts outside VS Code (host-node, host-web, DSH, the app,
-the desktop, web and iPad apps) live, frozen, on the branch
-`hosts-snapshot-2026-11-21` ([docs/HOSTS_PLAN.md](docs/HOSTS_PLAN.md)). It
-takes no merges from `main`; do not port changes to it or add a host back
-without the owner.
+`main` is the VS Code and Cursor extension only; the hosts outside VS Code are
+frozen on the branch `hosts-snapshot-2026-11-21`. It takes no merges from
+`main`; do not port changes to it or add a host back without the owner.
+
+What the owner has decided is in [docs/DECISIONS.md](docs/DECISIONS.md). Add
+a new decision there, and record a changed Obsidian behaviour in
+[packages/markdown/docs/PARITY.md](packages/markdown/docs/PARITY.md).
 
 If the task is a user / third-party custom plugin, read
 [packages/markdown/AGENT.md](packages/markdown/AGENT.md) and implement it as a
@@ -68,12 +69,26 @@ If the task is a user / third-party custom plugin, read
   stays English.
 - Obsidian is a behaviour reference only. Never copy its code, CSS or assets.
   Compare in a disposable vault, never the owner's.
-- New automated coverage is unit tests unless the owner explicitly approves
-  a browser/native regression. Keep the existing browser and native suites
-  passing, including later owner-approved additions. See "Testing policy" in
-  packages/markdown/IMPLEMENTATION_PLAN.md. The quality checks
-  (`pnpm test:quality`, packages/markdown/test/quality) are owner-approved
-  (2026-10-27) and gate every merge; see "Merge gate".
+
+## Testing policy
+
+- New automated coverage is unit tests. A browser or real-VS Code test is
+  added only with the owner's approval.
+- Keep the existing suites passing, the tests added later with approval
+  included. The quality checks (`pnpm test:quality`,
+  packages/markdown/test/quality) gate every merge (see "Merge gate").
+- The owner accepts a feature by hand, against
+  [packages/markdown/docs/MANUAL_TEST_PLAN.md](packages/markdown/docs/MANUAL_TEST_PLAN.md);
+  add the scenarios of new behaviour there.
+- On a busy machine, `WORKSHOP_TEST_CONCURRENCY=1` (root, core, agents, scroll
+  and l10n suites) and `MARKDOWN_WORKBENCH_TEST_CONCURRENCY=1` (Markdown) limit
+  unit-test workers without changing assertions or deadlines.
+- To run the real-VS Code specs on the built checkout without installing a
+  VSIX, set `MARKDOWN_WORKBENCH_TEST_UNPACKAGED=1` (Markdown) or
+  `VSCODE_TEST_USE_SOURCE=1` (PDF).
+- On macOS an empty test home can ask for Keychain access.
+  `VSCODE_TEST_MOCK_KEYCHAIN=1` makes the PDF specs use Chromium's mock
+  Keychain; only for throwaway profiles with no real account.
 
 ## Code norms
 
@@ -120,8 +135,7 @@ What the linter cannot check:
 - **Rewrites preserve behaviour.** Never mix a behaviour change into a
   readability commit. If a rewrite exposes a bug, fix it in its own commit
   with a unit test. Extracted pure logic gets unit tests.
-- **Plugin READMEs** follow this template and contain no project status
-  (status belongs in IMPLEMENTATION_PLAN.md):
+- **Plugin READMEs** follow this template and contain no project status:
   1. What it does, in one or two sentences, in user terms, with the Obsidian
      equivalent.
   2. How it works: the main flow in a short paragraph.
@@ -200,7 +214,6 @@ do not kill unrelated processes or reuse another checkout's server.
 Run Prettier from the repository root: `.prettierignore` there keeps the
 test fixtures (whose hashes are pinned) as they are.
 
-Commit at the end of each phase with its record in IMPLEMENTATION_PLAN.md.
 Do not push or publish to the Marketplace without the owner's approval.
 
 ## Releasing

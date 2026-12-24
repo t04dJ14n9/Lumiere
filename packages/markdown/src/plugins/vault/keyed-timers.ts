@@ -2,12 +2,8 @@
 export class KeyedTimers {
   private readonly timers = new Map<
     string,
-    { handle: ReturnType<typeof setTimeout>; run: () => void }
+    { handle: ReturnType<typeof setTimeout>; due: number; run: () => void }
   >();
-
-  has(key: string): boolean {
-    return this.timers.has(key);
-  }
 
   /** Run `run` after `delay`, unless `key` is set again or cancelled first. */
   debounce(key: string, delay: number, run: () => void): void {
@@ -16,7 +12,15 @@ export class KeyedTimers {
       this.timers.delete(key);
       run();
     }, delay);
-    this.timers.set(key, { handle, run });
+    this.timers.set(key, { handle, due: performance.now() + delay, run });
+  }
+
+  /** Run `run` after `delay` at the latest: an earlier time set for `key` stays. */
+  within(key: string, delay: number, run: () => void): void {
+    const due = this.timers.get(key)?.due ?? Infinity;
+    if (performance.now() + delay < due) {
+      this.debounce(key, delay, run);
+    }
   }
 
   cancel(key: string): void {

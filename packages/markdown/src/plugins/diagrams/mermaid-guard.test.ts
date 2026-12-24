@@ -249,10 +249,10 @@ test("mermaid trust persists Allow like Obsidian mermaid-vault-trust, per worksp
   );
 });
 
-test("legacy Allow applies across trusted folders and standalone notes", () => {
+test("a trusted folder or note does not take over the Restricted Mode Allow", () => {
   const { bag, storage } = memoryStorage();
   bag.set(MERMAID_TRUST_KEY, "1");
-  for (const workspace of ["file:///a", "file:///b", ""]) {
+  for (const workspace of ["file:///a", ""]) {
     assert.equal(
       createMermaidTrust({
         workspaceTrusted: true,
@@ -260,9 +260,11 @@ test("legacy Allow applies across trusted folders and standalone notes", () => {
         documentUri: "file:///note.md",
         storage,
       }).isTrusted(),
-      true,
+      false,
     );
   }
+  const unscoped = { workspaceTrusted: true, workspace: "", storage };
+  assert.equal(createMermaidTrust(unscoped).isTrusted(), false);
 });
 
 test("Restricted Mode can grant and reload the global Mermaid Allow", () => {

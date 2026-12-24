@@ -70,7 +70,7 @@ is `worker-entry.ts` built as an IIFE (the recipe of EmbedPDF's
 `scripts/build-workers.mjs`: ES2020, `import.meta.url` as `self.location.href`)
 and exported as a string, which `browser-render-environment.ts` starts as a
 blob worker. `scripts/viewer.mjs` (so the extension) uses it, and stubs EmbedPDF's own worker and in-thread transport
-(`scripts/embedpdf-stubs.mjs`), which VSCodian no longer starts.
+(`scripts/embedpdf-stubs.mjs`), which VSCodian does not start.
 
 The main-thread fallback (a worker that cannot start) runs the same host:
 `inline-transport.ts` is the transport of an engine in the page's own thread,

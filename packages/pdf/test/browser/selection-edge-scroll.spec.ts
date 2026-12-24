@@ -16,8 +16,8 @@ import {
 
 // A selection drag held at the viewer's top or bottom edge scrolls the view
 // (selection-edge-scroll.ts). The window is 800 x 600 and the pages are shown
-// at actual size, so the viewer is 570 px tall and its bottom edge zone is the
-// last 32 px. Page N's text line is "Synthetic page N", from x 72 pt on.
+// at actual size. The viewer fills the window, and its edge zones are the first
+// and last 32 px. Page N's text line is "Synthetic page N", from x 72 pt on.
 const WINDOW = { width: 800, height: 600 };
 /** Where, in a text line's x, the drags press and where they move along it. */
 const PRESS_X = 74;
@@ -25,8 +25,8 @@ const MOVE_X = 134;
 /** A screen y inside the bottom zone, and one in the middle of the view. */
 const IN_ZONE = 586;
 const MIDDLE = 300;
-/** A screen y inside the top zone: the viewer starts at 30. */
-const TOP_ZONE = 45;
+/** A screen y inside the top zone. */
+const TOP_ZONE = 15;
 
 async function openActual(page: Page, view: object = {}): Promise<void> {
   await page.setViewportSize(WINDOW);
@@ -283,7 +283,7 @@ test("a still hold at the bottom edge scrolls and selects across at least three 
   await pressOnText(page, await textPoint(page, 2, PRESS_X));
   const before = await scrollTop(page);
   // One move into the zone, then the pointer stays where it is. A page is
-  // 400 pt tall and the view 570 px: three pages is more than two views.
+  // 400 pt tall and the view 600 px: three pages is more than two views.
   await page.mouse.move(...to);
   await expect
     .poll(() => scrollTop(page), { timeout: 15_000 })
@@ -358,7 +358,7 @@ async function committed(
 test("page by page: a still hold turns pages and the selection ends at the end of the page it reached", async ({
   page,
 }) => {
-  // The pages are 400 pt tall and the viewer 570 px: its bottom edge zone is
+  // The pages are 400 pt tall and the viewer 600 px: its bottom edge zone is
   // below the paper, so no pointer move lands on a page.
   await openActual(page, { scrollMode: "paged" });
   const from = await textPoint(page, 1, PRESS_X);

@@ -12,15 +12,13 @@ type LineBlock = { from: number; top: number; bottom: number };
 /**
  * Stub EditorView for readingOffset: document-relative line blocks and a
  * viewport rect. Heights are document Y (same space as lineBlockAtHeight).
- * `inset` is the embedder's `--vscodian-inset-top`; `sticky` the sticky
- * overlay, whose `bottom` is document Y too.
+ * `sticky` is the sticky overlay, whose `bottom` is document Y too.
  */
 function viewStub(options: {
   documentTop?: number;
   viewportTop: number;
   viewportBottom: number;
   lines: LineBlock[];
-  inset?: number;
   sticky?: { bottom: number; hidden?: boolean };
 }): EditorView {
   const documentTop = options.documentTop ?? 0;
@@ -49,15 +47,6 @@ function viewStub(options: {
       }),
     },
     dom: {
-      ownerDocument: {
-        documentElement: {},
-        defaultView: {
-          getComputedStyle: () => ({
-            getPropertyValue: () =>
-              options.inset === undefined ? "" : `${options.inset}px`,
-          }),
-        },
-      },
       querySelector: (selector: string) =>
         selector === ".mw-sticky-scroll" ? (sticky ?? null) : null,
     },
@@ -143,6 +132,7 @@ test("readingOffset reads below the sticky headings, not under them", () => {
     { from: 250, top: 260, bottom: 280 },
   ];
   const pinned = viewStub({
+    documentTop: 30,
     viewportTop: 200,
     viewportBottom: 400,
     lines,
@@ -160,45 +150,6 @@ test("readingOffset reads below the sticky headings, not under them", () => {
     sticky: { bottom: 240, hidden: true },
   });
   assert.equal(readingOffset(hidden), 100, "a hidden overlay covers nothing");
-});
-
-test("readingOffset reads below the embedder's controls", () => {
-  const lines = [
-    { from: 0, top: 0, bottom: 20 },
-    { from: 10, top: 20, bottom: 40 },
-    { from: 20, top: 40, bottom: 60 },
-    { from: 30, top: 60, bottom: 80 },
-  ];
-  const covered = viewStub({
-    viewportTop: 0,
-    viewportBottom: 200,
-    lines,
-    inset: 48,
-  });
-  assert.equal(readingOffset(covered), 20, "48px of controls hide two lines");
-
-  const none = viewStub({ viewportTop: 0, viewportBottom: 200, lines });
-  assert.equal(readingOffset(none), 0);
-});
-
-test("readingOffset reads below whichever of the controls and the pins reaches lower", () => {
-  const lines = [
-    { from: 0, top: 0, bottom: 20 },
-    { from: 10, top: 20, bottom: 40 },
-    { from: 20, top: 40, bottom: 60 },
-    { from: 30, top: 60, bottom: 80 },
-  ];
-  const view = (inset: number, bottom: number) =>
-    viewStub({
-      documentTop: 30,
-      viewportTop: 0,
-      viewportBottom: 200,
-      lines,
-      inset,
-      sticky: { bottom },
-    });
-  assert.equal(readingOffset(view(48, 30)), 20, "controls reach lower");
-  assert.equal(readingOffset(view(10, 70)), 30, "pins reach lower");
 });
 
 /** A reporter whose reader is at `position.offset`, with timers under test control. */

@@ -1,3 +1,9 @@
+import {
+  caretPlaced,
+  editorFocus,
+  restoredSelection,
+  setEditorFocus,
+} from "../../webview/ui/editor-focus";
 import { config as editorConfig } from "../editor/manifest";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -14,24 +20,31 @@ import { editingDecorations } from "./revealed-block";
 import { blockDecorations } from "./viewport-decorations";
 import { blockRenderers, revealed } from "./registry";
 import { documentTree } from "./document-tree";
-import { escapeBlock, verticalBlock } from "./motion";
+import {
+  escapeBlock,
+  revealCaretBlock,
+  typeAtUnplacedCaret,
+  verticalBlock,
+} from "./motion";
+
+const codeBlocks = [
+  documentTree,
+  blockIndex,
+  blockRenderers.of({
+    kind: "code",
+    editing: "reveal",
+    match: (node) => node.name === "FencedCode",
+    widget: () => {
+      throw new Error("Not mounted in a unit test");
+    },
+  }),
+];
 
 function sourceState(doc: string, anchor = 0) {
   return EditorState.create({
     doc,
     selection: { anchor },
-    extensions: [
-      documentTree,
-      blockIndex,
-      blockRenderers.of({
-        kind: "code",
-        editing: "reveal",
-        match: (node) => node.name === "FencedCode",
-        widget: () => {
-          throw new Error("Not mounted in a unit test");
-        },
-      }),
-    ],
+    extensions: codeBlocks,
   });
 }
 
@@ -106,12 +119,16 @@ function livePreviewKernel(doc: string) {
       return () => view.dispatch({ effects: compartment.reconfigure([]) });
     },
   } satisfies EditorService);
+  const commands = new Map<string, () => unknown>();
   root.provide("commands", {
-    register() {
-      return () => {};
+    register(id: string, run: () => unknown) {
+      commands.set(id, run);
+      return () => {
+        commands.delete(id);
+      };
     },
-    async run() {
-      return false;
+    async run(id: string) {
+      return commands.get(id)?.() !== undefined;
     },
   });
   root.provide("render", {
@@ -120,7 +137,7 @@ function livePreviewKernel(doc: string) {
     },
   });
   const fiber = root.plugin(livePreviewWebview, { mode: "livePreview" });
-  return { root, fiber, state: () => state };
+  return { root, fiber, view, commands, state: () => state };
 }
 
 test("kernel disposal and Source mode remove the engine; registry effects add and remove", async () => {
@@ -149,6 +166,39 @@ test("kernel disposal and Source mode remove the engine; registry effects add an
   assert.equal(kernel.state().field(blockIndex, false), undefined);
   assert.equal(kernel.state().facet(blockRenderers).length, 0);
   await root.dispose();
+});
+
+test("toggling the mode first lets the field of a block finish, then leaves the focus in the note", async () => {
+  const kernel = livePreviewKernel("text");
+  await kernel.root.settled();
+  const field = {};
+  const contentDOM = { contains: (element: object) => element === field };
+  const page = { activeElement: field as object };
+  const drawnWhenFieldLeft: boolean[] = [];
+  Object.assign(kernel.view, {
+    dom: { ownerDocument: page },
+    contentDOM,
+    // A property's field saves as it loses the focus, which an edit in the
+    // middle of the mode's own update could not.
+    focus() {
+      const isDrawn = kernel.state().field(blockIndex, false) !== undefined;
+      drawnWhenFieldLeft.push(isDrawn);
+      // A renamed property, once saved, takes the focus to its row.
+      page.activeElement = isDrawn ? field : contentDOM;
+    },
+  });
+  const toggle = kernel.commands.get("editor:toggle-source")!;
+  toggle();
+  assert.equal(drawnWhenFieldLeft[0], true);
+  assert.equal(kernel.state().field(blockIndex, false), undefined);
+  assert.equal(page.activeElement, contentDOM);
+  drawnWhenFieldLeft.length = 0;
+  toggle();
+  // The find bar's field is not in the note's text and keeps the focus.
+  page.activeElement = {};
+  toggle();
+  assert.equal(drawnWhenFieldLeft.length, 0);
+  await kernel.root.dispose();
 });
 
 test("an HTML block renders from the start of its line; code and rules stay source lines", async () => {
@@ -333,6 +383,7 @@ test("HTML blocks reveal whole source at every offset, including leading indenta
     let state = kernel
       .state()
       .update({ effects: StateEffect.appendConfig.of(decorations) }).state;
+    state = state.update({ effects: setEditorFocus.of(true) }).state;
     const block = state.field(blockIndex)[0]!;
     assert.equal(state.field(decorations).size, 1);
     for (let at = block.from; at <= block.to; at++) {
@@ -343,6 +394,57 @@ test("HTML blocks reveal whole source at every offset, including leading indenta
     assert.equal(state.field(decorations).size, 1);
   } finally {
     await kernel.root.dispose();
+  }
+});
+
+test("vertical motion from inside a block still drawn goes on from the caret's line", () => {
+  const doc = "```\none\ntwo\n```\n\nafter";
+  for (const anchor of [0, doc.indexOf("two")]) {
+    // Unfocused, or a caret restored: the block is drawn with the caret in it.
+    let state = sourceState(doc, anchor);
+    state = state.update({
+      effects: StateEffect.appendConfig.of(editorFocus),
+    }).state;
+    const block = state.field(blockIndex)[0]!;
+    assert.equal(revealed(state, block.from, block.to), false);
+    // Not to the block's own first or last line: the editor's line motion runs.
+    assert.equal(verticalBlock(state, 1), undefined);
+    assert.equal(verticalBlock(state, -1), undefined);
+  }
+});
+
+test("an arrow in a drawn block, and a letter anywhere, shows the source at the caret first", () => {
+  const doc = "```\none\ntwo\n```\n\nafter";
+  for (const [anchor, isShown, run] of [
+    [doc.indexOf("two"), true, "move"],
+    [doc.indexOf("two"), true, "type"],
+    [doc.length, false, "move"],
+    [doc.length, true, "type"],
+  ] as const) {
+    let state = EditorState.create({
+      doc,
+      extensions: [editorFocus, caretPlaced, codeBlocks],
+    });
+    state = state.update({
+      effects: setEditorFocus.of(true),
+      selection: { anchor },
+      annotations: restoredSelection.of(true),
+    }).state;
+    const view = {
+      get state() {
+        return state;
+      },
+      dispatch(spec: TransactionSpec) {
+        state = state.update(spec).state;
+      },
+    } as unknown as EditorView;
+    const typed = (key: string, held = {}) =>
+      typeAtUnplacedCaret({ key, keyCode: 0, ...held } as KeyboardEvent, view);
+    assert.equal(typed("s", { ctrlKey: true }), false);
+    assert.equal(state.field(caretPlaced), false, "a shortcut types nothing");
+    // False: the key goes on to the motion, or to the browser, itself.
+    assert.equal(run === "type" ? typed("s") : revealCaretBlock(view), false);
+    assert.equal(state.field(caretPlaced), isShown);
   }
 });
 

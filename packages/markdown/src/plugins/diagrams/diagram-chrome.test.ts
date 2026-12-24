@@ -7,11 +7,9 @@ import {
   DIAGRAM_SELECTED_CLASS,
   EXTERNAL_TEXT_SELECTION_CLASS,
   caretAfterClearingExternalSelection,
-  diagramActionChromeVisible,
   diagramPressAction,
   createDiagramClickGuard,
   isExternalTextSelection,
-  isExternalTextSelectionInEditor,
   nextSelectedDiagram,
   selectionTouchesDiagram,
 } from "./diagram-chrome";
@@ -21,80 +19,20 @@ const css = readFileSync(
   "utf8",
 );
 
-test("diagram chrome is hidden when typographic selection starts outside the diagram", () => {
-  const shown = {
-    hovered: true,
-    buttonFocusVisible: false,
-    diagramSelected: true,
-    externalTextSelection: false,
-  };
-  assert.equal(diagramActionChromeVisible(shown), true);
-  assert.equal(
-    diagramActionChromeVisible({ ...shown, externalTextSelection: true }),
-    false,
-  );
-  assert.equal(
-    diagramActionChromeVisible({
-      hovered: false,
-      buttonFocusVisible: true,
-      diagramSelected: false,
-      externalTextSelection: true,
-    }),
-    false,
-  );
-  assert.equal(
-    diagramActionChromeVisible({
-      hovered: false,
-      buttonFocusVisible: false,
-      diagramSelected: true,
-      externalTextSelection: false,
-    }),
-    true,
-  );
-  assert.equal(
-    diagramActionChromeVisible({
-      hovered: true,
-      buttonFocusVisible: false,
-      diagramSelected: false,
-      externalTextSelection: false,
-    }),
-    true,
-  );
-});
-
-test("Vim visual and Vim-off typographic selections are both external text selections", () => {
-  for (const vimVisual of [false, true]) {
-    assert.equal(
-      isExternalTextSelectionInEditor({
-        empty: false,
-        touchesDiagram: false,
-        vimVisual,
-      }),
-      true,
-      `vimVisual=${vimVisual}`,
-    );
-    assert.equal(
-      isExternalTextSelectionInEditor({
-        empty: true,
-        touchesDiagram: false,
-        vimVisual,
-      }),
-      false,
-      `empty caret, vimVisual=${vimVisual}`,
-    );
-    assert.equal(
-      isExternalTextSelectionInEditor({
-        empty: false,
-        touchesDiagram: true,
-        vimVisual,
-      }),
-      false,
-      `selection inside the diagram, vimVisual=${vimVisual}`,
-    );
-  }
+test("only a selection outside the diagram is an external text selection", () => {
   assert.equal(
     isExternalTextSelection({ empty: false, touchesDiagram: false }),
     true,
+  );
+  assert.equal(
+    isExternalTextSelection({ empty: true, touchesDiagram: false }),
+    false,
+    "an empty caret",
+  );
+  assert.equal(
+    isExternalTextSelection({ empty: false, touchesDiagram: true }),
+    false,
+    "a selection inside the diagram",
   );
 });
 

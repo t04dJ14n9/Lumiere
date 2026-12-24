@@ -37,7 +37,7 @@ async function choose<T>(
 }
 
 /**
- * Easy access to the settings: PDF: Open Settings, and commands for the
+ * Easy access to the settings: VSCodian PDF: Open Settings, and commands for the
  * common ones. Every command reads and writes the very key the Settings
  * editor shows (see `PdfSettings.update`) and keeps nothing of its own, so the two
  * agree at all times; the viewers follow through the configuration events.

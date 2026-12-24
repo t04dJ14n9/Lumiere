@@ -62,7 +62,7 @@ test("the label is the file name without .md, with [ ] and \\ escaped", () => {
     noteLink(
       note({ path: "notes/Plan [draft] a\\b.md", startLine: 3, endLine: 3 }),
     ),
-    "[Plan \\[draft\\] a\\\\b, line 3](/notes/Plan%20%5Bdraft%5D%20a%5Cb.md#L3)",
+    "[Plan \\[draft\\] a\\\\b, line 3](/notes/Plan%20[draft]%20a%5Cb.md#L3)",
   );
   assert.equal(
     noteLink(note({ path: "Reading list.markdown" })),

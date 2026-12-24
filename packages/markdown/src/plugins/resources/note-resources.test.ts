@@ -146,13 +146,9 @@ function resourcesOnDisk(
           }
           return { mtime: 7, size, symbolicLink: false };
         },
-        ...(escaping
-          ? {
-              async realContains(_root: string, uri: string) {
-                return !escaping.includes(uri);
-              },
-            }
-          : {}),
+        async realContains(_root: string, uri: string) {
+          return !escaping?.includes(uri);
+        },
       },
       hostDocuments: {
         async open(uri: string) {

@@ -44,10 +44,9 @@ caret; a pending operator is detected in the input state, the prompt through
 `cm.state.dialog`, and `R` is insert mode with overwrite enabled. Note and table-cell extensions
 share this mode source and remove its listeners when they stop.
 
-Where the host has a status bar (VS Code, Cursor), Vim's mode (`-- NORMAL --`,
-with keys typed so far) shows there for the active editor, and the note's Vim
-panel opens only for a `:`/`/`/`?` prompt or a message. Elsewhere Vim's own
-panel shows the mode as before.
+Vim's mode (`-- NORMAL --`, with keys typed so far) shows in the status bar for
+the active editor, and the note's Vim panel opens only for a `:`/`/`/`?` prompt
+or a message.
 
 While visual mode is active, Live Preview reveal stays frozen at the selection from when visual started, like the pointer-drag freeze, so extending the selection does not reflow blocks and jump the viewport.
 Mode events queue freeze/thaw transactions after CodeMirror's update lifecycle;
@@ -80,15 +79,15 @@ Keyboard-created visual selections keep Vim's text-object behavior.
 - `visual-reveal.ts`: freeze Live Preview reveal for the duration of visual mode.
 - `visual-reveal.test.ts`: deferred mode transitions, insert commands, selection mapping and cleanup units.
 - `status.ts`: the mode line text and its reporter.
-- `status-panel.ts`: the note's Vim panel, mounted only for prompts and messages while the host's status bar shows the mode.
-- `protocol.ts`: the `statusBar` question and `status` notification.
-- `host.ts`: `vimPanelHost` answers whether the host's status bar shows the mode; `vimHost` shows the active editor's.
+- `status-panel.ts`: the note's Vim panel, mounted only for prompts and messages.
+- `protocol.ts`: the `status` notification.
+- `host.ts`: `vimHost` shows the active editor's mode.
 - `status.test.ts`, `../../../test/unit/vim/host-status.test.ts`: status text and status bar units.
 
 ## Services, events and settings
 
 In the editor, injects `editor` and `commands`, optionally `livePreview`, `document` and `rpc`;
-provides `vim`. On the host, `vimPanelHost` injects `rpc` and `views`, and `vimHost` injects
+provides `vim`. On the host, `vimHost` injects
 `views` and `editors` and listens to `editor/opened`, `editor/closed` and `editor/activeChanged`. `vscodian.markdown.plugins.vim.enabled` defaults to false. Ex commands
 `:w`, `:q`, `:wq`, `:x`, `:u` and `:red` route to save, close, save-and-close, undo
 and redo. Host shortcut bindings come from the manifest and are plugin-scoped.
@@ -132,7 +131,8 @@ and half-page scrolling retain the dependency's layout behavior and pixel
 goal. Fold-hidden tables do not contribute to correction. Inside a block whose
 source is revealed (Live Preview's `revealedSourceBlocks`), `j`/`k` move one
 source line at a time; a caret outside it keeps native motion and enters it
-through the single-step reveal above. Rendered widgets, including one the caret
+through the single-step reveal above. A caret not yet placed inside a drawn
+block has its source shown before the motion (`revealCaretBlock`). Rendered widgets, including one the caret
 starts on, keep the dependency's existing behavior.
 
 Inside a table cell, normal-mode vertical boundary hops ignore counts and the

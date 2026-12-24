@@ -4,7 +4,8 @@ import { TableController } from "./controller";
 import type { TableEnvironment } from "./environment";
 import { rememberTableHeight, tableEstimatedHeight } from "./estimated-height";
 import { resumeRetainedCell } from "./focus-lifetime";
-import { entersTable } from "./navigation";
+import { movesWithinLine } from "../../webview/ui/visual-row";
+import { entersTable, reachesIntoTable } from "./navigation";
 import { activeTables } from "./state";
 
 const controllers = new WeakMap<HTMLElement, TableController>();
@@ -104,8 +105,47 @@ export function enterTable(view: EditorView, direction: -1 | 1): boolean {
     const controller = controllers.get(root);
     // In a read-only note no cell opens: the caret moves on past the table.
     if (controller && entersTable(view.state, controller.bounds(), direction)) {
-      return controller.enter(direction);
+      return !movesWithinLine(view, direction) && controller.enter(direction);
     }
+  }
+  return false;
+}
+
+/**
+ * Left, Right, Backspace and Delete at a table's edge open its near corner
+ * cell instead of walking or deleting through the source the widget hides.
+ */
+export function stepIntoTable(
+  view: EditorView,
+  direction: -1 | 1,
+  deletes: boolean,
+): boolean {
+  if (view.composing) {
+    return false;
+  }
+  const { doc, selection, readOnly } = view.state;
+  const carets = selection.ranges.filter((range) => range.empty);
+  for (const root of view.dom.querySelectorAll<HTMLElement>(".hybrid-table")) {
+    const controller = controllers.get(root);
+    if (!controller) {
+      continue;
+    }
+    const bounds = controller.bounds();
+    const reaches = carets.some(({ head }) =>
+      reachesIntoTable(doc, bounds, { head, direction, deletes }),
+    );
+    if (!reaches) {
+      continue;
+    }
+    // Several carets cannot share one open cell: the key does nothing.
+    if (selection.ranges.length === 1 && !controller.enterCorner(direction)) {
+      // No cell opens in a read-only note: the arrows step over the table.
+      const past = direction < 0 ? bounds.from - 1 : bounds.to + 1;
+      if (readOnly && !deletes && past >= 0 && past <= doc.length) {
+        view.dispatch({ selection: { anchor: past }, scrollIntoView: true });
+      }
+    }
+    return true;
   }
   return false;
 }

@@ -1,10 +1,9 @@
 # Live Preview
 
 Renders Markdown in place and reveals syntax around the caret, like Obsidian's
-Live Preview. Each panel can switch between Live Preview and Source mode. In
-VS Code and Cursor, **Toggle Live Preview/Source Mode** opens the note in the
-host's text editor instead, as **Toggle Text Editor** does; hosts without
-their own text editor (DSH, the app) switch to VSCodian's Source mode.
+Live Preview. Each panel can switch between Live Preview and Source mode.
+**Toggle Live Preview/Source Mode** opens the note in VS Code's text editor
+instead, as **Toggle Text Editor** does.
 
 ## How it works
 
@@ -31,7 +30,7 @@ before syntax is revealed.
 A coloured highlight (`==🔵text==`, Obsidian 1.14; the square `==🟦text==`
 too, as in 1.15) shows in its colour with
 the emoji hidden, or a swatch in its place while the caret is in it, as
-Obsidian shows it.
+Obsidian shows it. A click on the swatch is Formatting's colour menu.
 Emphasis around a highlight remains parsed inside a word, including its colour
 emoji, so moving the caret outside hides both pairs of syntax markers. The
 syntax parser and HTML renderer share the highlight-aware emphasis flanking rule.
@@ -49,8 +48,12 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
 - `protocol.ts`: the panel's `mode` notification, sent when it starts and when it changes.
 - `webview.ts`: engine/service, invalidation, fallback and mode registrations.
 - `registry.ts`: renderer facets and reveal rules.
-- `find-match.ts`: the find bar's current match, which reveals source where a
+- `find-match.ts`: whether a match the find bar highlights
+  (`shared/note-find.ts`) touches a range, which reveals source where a
   selection would not; `find-match.test.ts` covers it.
+- `hidden-marks.ts`: where a click or drag over hidden marks lands;
+  `test/unit/livePreview/hidden-marks.test.ts` covers it.
+- `block-lines.ts`: line classes of quotes, with a bar for each level, code blocks and tables shown as source.
 - `document-tree.ts`: pushes CodeMirror's parse past the viewport when the
   viewport outruns the tree, and finishes a large note in idle slices.
 - `../../markdown/dialect/language.ts`: the parser CodeMirror's language
@@ -72,15 +75,12 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
 - `block-estimate.ts`: updates one offscreen block's stored height without
   rebuilding the other block decorations.
 - `quoted-block.test.ts`: quote markers stay out of a quoted block's render.
-- `revealed-block.ts`: whether a block shows its source (for a renderer
-  that asks, only while the editor has focus or under the find bar's match),
-  and the editing preview after a revealed block's source.
-- `editor-focus.ts`: the editor's focus as a state field, which block
-  decorations read; `editor-focus-tracking.ts` sets it from CodeMirror's
-  focus-change transactions, and once when installed into a focused editor.
+- `revealed-block.ts`: whether a block shows its source, and the editing
+  preview after a revealed block's source.
 - `block-discovery.ts`: structural syntax cache and renderer candidate selection.
 - `block-discovery.test.ts`: registration cost, discovery parity and unrestricted renderers.
 - `inline.ts`: basic inline decoration builder.
+- `task-heading.ts`: draws a task whose text opens with `#` as a heading.
 - `inline-plugin.ts`: when inline decorations are built again, and their
   composition/drag lifetime.
 - `offscreen-reuse.ts`: while only the caret moves, persistent widgets off
@@ -90,10 +90,23 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
 - `highlight-colour.ts`: a coloured highlight's class and emoji.
 - `../../markdown/dialect/highlight-emphasis.ts`: highlight-aware emphasis flanking,
   shared with the HTML renderer.
+- `html-elements.ts`: pairs the parser's HTML tags into elements and says how
+  each is drawn.
+- `../../markdown/dialect/html-pairs.ts`: the parser rule that reads the inside
+  of an element apart, so no delimiter pairs across its tags.
+- `inline-html.ts`: draws an element of one line.
+- `html-multiline.ts`: draws an object over several lines, from a state field
+  (a view plugin may not replace a line break).
+- `html-widget.ts`: the object's widget.
+- `html-click.ts`: which clicks on an object select its source, and when;
+  `html-click.test.ts` covers it.
+- `html-object.test.ts`, `inline-html.test.ts`: which elements are drawn, how,
+  and when their source shows.
 - `code-lines.ts`: code block lines; only fence text hides, so reveals never
   change the layout. Thematic breaks are likewise one decorated line.
 - `rendered-position.ts`: visible-text projection and DOM-to-source mapping.
-- `motion.ts`: Escape and vertical motion around rendered blocks, visible-widget queries and disjoint fold spans.
+- `motion.ts`: Escape and vertical motion around rendered blocks and block
+  elements written in a line, visible-widget queries and disjoint fold spans.
 - `core.test.ts`: reveal, motion, mode and lifecycle unit coverage.
 - `inline.test.ts`: basic/custom decoration and line-deduplication units.
 - `../../../test/unit/livePreview/nested-formatting.test.ts`: formatting commands
@@ -127,9 +140,9 @@ Each transaction yields `RenderInvalidation`s (`invalidation.ts`):
 text change may have altered: every top-level syntax node, before or after
 the change, that touches it or the region found so far, widened to whole
 lines until stable), `selection` (lines the caret left or
-entered, and the selection's lines when the editor gains or loses focus) or `metadata` (an effect, a reconfiguration or a renderer change:
+entered, and the selection's lines when the caret starts or stops revealing) or `metadata` (an effect, a reconfiguration or a renderer change:
 every line). An effect counts as `metadata` unless it is the editor's focus or
-its plugin registered it as decoration-only (`decorationOnlyEffect`, in
+the caret's placement, or its plugin registered it as decoration-only (`decorationOnlyEffect`, in
 `src/webview/ui/decoration-only-effects.ts`, called from the state field that
 consumes it): `setHunks`, `setPeek`, `setBlame`, `setBlameIdentity`,
 `setFlashing` and `setMarkers`, which feed only their own decorations, so the
@@ -148,9 +161,6 @@ needs no DOM; `api.ts` offers it to other plugins' indexes as
   kept as the same objects; blocks after it are shifted copies. A region over
   half the note, or a block found there that reaches outside it, falls back
   to a full index.
-- Below-fold blocks use `DeferredBlockWidget` until `blockHotRanges`
-  (viewport + margin, plus the caret) covers them; see
-  `docs/perf/startup-viewport-2026-10-22.md`.
 - Opening: until the features have loaded, a frontmatter fence is the Properties
   skeleton (`frontmatter-placeholder.ts`: the sheet's rows, muted, in its own
   classes, so the sheet replaces it without anything moving), and a callout,
@@ -200,26 +210,76 @@ left to the owner's manual comparison.
 The `visiblePosition` service query places external badges after replacement
 blocks without exposing renderer internals to marker providers.
 
+### HTML written in a line
+
+As read in Obsidian 1.16.2, a complete HTML element inside a line is drawn, not
+shown as tags. What an element is comes from the Markdown parser: an opening
+tag and the closing tag of its name, both in one paragraph, heading, list item,
+quote line or table cell, or a void element (`<br>`) or a self-closed tag
+alone. An opening tag that is never closed stays as typed (`List<String>`), and
+nothing is drawn in code, math, a wikilink or an image's alternative text.
+No emphasis, code, math or other delimiter inside an element pairs with one
+outside it (`Ann<sup>*</sup>, Bob<sup>*</sup>` shows two asterisks); two on the
+same side still format. A tag alone in backticks (`` `</i>` ``) is a mention and
+closes nothing; any other closing tag written after the opening one does close
+it, inside a longer code span too. Past 32 levels of nesting delimiters pair as in CommonMark.
+
+The text tags `kbd u ins s del mark sub sup b strong i em small span font` are
+drawn in place while their attributes only style text (`color`,
+`background-color`, `font-weight`, `font-style`, `text-decoration` in `style`,
+`<font color>`): the tags hide, the text stays editable and its Markdown is
+formatted. Every other element, and one of those with another attribute
+(`title`, `class`, `id`), is one object: the Render plugin sanitizes its source
+as an HTML block's (no Markdown inside it is read) and Embeds resolves its
+images and media. A block-level element takes a row of its own, with an Edit
+button on hover; Up and Down enter one that covers its lines at the caret's
+column, as they do an HTML block. `script style link meta object embed webview` are never drawn,
+and an element the sanitizer empties shows as its source. An element at either
+end of a link's text is part of the link. `<mark>` is plain yellow, in place or
+drawn, not the colour of `==highlight==`.
+
+An object reveals like any inline element; alone on its line it takes the whole
+line. A single click selects its source once no second click has followed
+(220 ms), so a drag or a double click selects the drawn text instead, and Copy
+takes that text. A link in it follows on Mod-click, a middle click or Enter. A
+focused link, field, `<summary>` or player with `controls` keeps its keys and
+its clipboard (`webview/ui/drawn-control.ts`): none of them change
+the note.
+
+Known differences from Obsidian: a plain click on a link shows the source;
+emphasis around an object styles it; table cells, callouts and embeds are
+rendered Markdown, which formats Markdown inside tags, pairs delimiters across
+them and colours `<mark>` as a highlight; the sanitizer, link and
+remote-content policy are VSCodian's (render plugin). A drag that starts on the
+outer half of an object's first or last character, where the browser would put
+the caret in the note's text, selects nothing.
+
 ### Reveal rules
 
 Follows the measured [Obsidian rules](../../../docs/OBSIDIAN_REVEAL_RULES.md).
-Any selection touching an inline element (inclusive endpoints) reveals its
+Nothing is revealed unless the note has the keyboard focus and its caret has
+been placed (`webview/ui/editor-focus.ts`); `revealRanges`, which every reveal
+test reads, is empty otherwise but for the matches the find bar highlights. A block renderer
+whose `showSource` depends on the caret reads those ranges too.
+While focused, any selection touching an inline element (inclusive endpoints) reveals its
 outermost ancestor and the transitive chain of directly abutting elements;
 one character or space breaks the chain. Escapes and heading/quote marks reveal
 on selected lines. Tasks reveal only through the checkbox end (columns 0–5
 for `- [ ]`). Both code fences reveal anywhere in the block. Callouts reveal
 source with quote marks per line and inline syntax per element. Definition
-markers reveal on their first line; math and HTML blocks reveal whole.
-Display math (a renderer with `revealsOnlyWhileFocused`) reveals only while
-the editor has focus, as everything does in Obsidian, and keeps its formula
+markers reveal when the selection touches `[` to `:`; math and HTML blocks
+reveal whole (`script`, `style` and their like always stay source); an
+unclosed code fence hides nothing. Display math keeps its formula
 typeset just after the source (`editingPreview`: a block below it, or the
 math plugin's own inline preview when the `$$` share a line with text). Images
 keep theirs the same way (owner request 2026-11-21, Obsidian 1.12's
-behaviour), with or without focus: an image alone on its line is a block
+behaviour; a renderer with `revealsOnlyAtCaret`, so a match of the find
+bar leaves them drawn): an image alone on its line is a block
 with `editingPreview`, and an image in text is drawn again after its source
 through `widgetAfter` (embeds' `image-reveal.ts`); images join reveal chains.
+Note, PDF and media embeds are placed the same way, as in Obsidian.
 Up and Down enter a revealable block at its own start when a list, quote or
-indentation prefix comes before it on its line (`motion.ts`). Styled inline HTML (`kbd`, `mark`, `span`, …) hides both tags and paints the content even when the opener carries attributes (`<kbd class="…">`); self-closing and block tags stay source. A click on a
+indentation prefix comes before it on its line (`motion.ts`). A click on a
 rendered math block reveals it as in Obsidian, selecting the formula. Callout
 title/body clicks and Edit select the whole source; their fold buttons toggle disclosure.
 A click on a drawn horizontal rule selects its source (head at start) via the
@@ -230,11 +290,20 @@ queries, processed code) only from its Edit button, selecting the code
 Tables and Properties retain their widgets; bullets, numbers, tags and comment
 markers stay visible. Footnote references deliberately retain superscript
 rendering except when a caret touches the reference itself.
-The find bar's current match reveals the source around it, as Obsidian's
-search highlight does: Find selects each match, so the rules above apply, and
-footnote references and display math, which keep rendering under a
-selection or without focus, ask `findMatchTouches` (provided through `api.ts`) while the bar is open. Tables
-and Properties keep their widgets for a match too.
+The matches the find bar highlights (the current one, and all after Find all)
+reveal the source around them, as Obsidian's search highlight does, with or
+without focus. They are not the selection: while the bar is open `revealed`
+and `revealRanges` count them beside it, so the rules above apply. Footnote
+references, which keep rendering under a selection, and tables, which the
+caret never turns into source, ask `findMatchTouches` (provided through
+`api.ts`); images stay drawn under a match (`revealedAtCaret`). Properties keep
+their widget for a match too.
+A click at the edge of hidden marks puts the caret outside them; a drag or a
+Shift-click takes a span's marks with its whole visible text, and otherwise
+leaves an end among them at the text's edge or outside the span
+(`hidden-marks.ts`). Before a line motion, a caret not yet placed inside a
+drawn block has that block's source shown (`revealCaretBlock`, which Vim calls
+too), so the motion goes on from its own line.
 
 `reveal-rules.test.ts` documents the inline and line rules as caret-offset tables;
 `test/unit/livePreview/reveal-plugins.test.ts` checks feature renderer composition.

@@ -5,7 +5,6 @@ import {
   indentTab,
   indentationBracketKey,
   indentationTabKey,
-  outdentBackspace,
   outdentTab,
 } from "./indentation";
 import { isNoteBodyIndentTarget } from "./indent-target";
@@ -20,23 +19,6 @@ import { caretOnLiteralLine } from "./literal-lines";
  * slot (same pattern as BH-006 image keys). Keep the keymap for Insert /
  * Vim-off; skip Tab while suggest owns it.
  */
-
-/** BH-052–056: list/quote text-start Backspace outdents or unwraps (Vim INSERT too). */
-function captureBackspaceOutdent(view: EditorView, event: KeyboardEvent): void {
-  if (
-    event.key !== "Backspace" ||
-    event.altKey ||
-    event.ctrlKey ||
-    event.metaKey
-  ) {
-    return;
-  }
-  if (!outdentBackspace(view)) {
-    return;
-  }
-  event.preventDefault();
-  event.stopImmediatePropagation();
-}
 
 /** Absorb Tab when setext no-op after another handler preventDefault'd (BH-066). */
 function absorbPreventedSetextTab(
@@ -58,8 +40,8 @@ function absorbPreventedSetextTab(
 
 function captureIndentationKeys(view: EditorView, event: KeyboardEvent): void {
   // Note body (contentDOM or mark descendant). Nested property/table editors
-  // keep Tab (BH-040). Mark descendants used to early-out and miss setext
-  // no-op in Live Preview (BH-066 Host GUI).
+  // keep Tab (BH-040). A mark descendant counts as the body: the setext no-op
+  // in Live Preview needs its keys too (BH-066 Host GUI).
   if (event.isComposing || !isNoteBodyIndentTarget(view, event.target)) {
     return;
   }
@@ -76,7 +58,6 @@ function captureIndentationKeys(view: EditorView, event: KeyboardEvent): void {
   }
   const action = indentationTabKey(event) ?? bracket;
   if (!action) {
-    captureBackspaceOutdent(view, event);
     return;
   }
   // Suggest owns Tab while a completion is open (Obsidian parity).
@@ -113,6 +94,4 @@ export const indentationKeymap: readonly KeyBinding[] = [
   // BH-047: same chords as CM standardKeymap; capture also owns them over Vim.
   { key: "Mod-]", run: indentTab, preventDefault: true },
   { key: "Mod-[", run: outdentTab, preventDefault: true },
-  // BH-052–056: list/quote text-start Backspace outdents or unwraps (Obsidian).
-  { key: "Backspace", run: outdentBackspace },
 ];

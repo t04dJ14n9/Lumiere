@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   CURSOR_COMMANDS,
-  closeCursorEditPrompt,
   cursorEditAvailable,
   isCursorHost,
   openCursorChat,
@@ -119,7 +118,10 @@ test("Edit returns the prompt id from aipopup.action.modal.generate with Monaco 
 
 test("Edit without overrides preserves the prompt id and passes no arguments", async () => {
   const h = host([CURSOR_COMMANDS.edit], { editResult: "retry-prompt-id" });
-  assert.equal(await openCursorEdit(h.execute), "retry-prompt-id");
+  assert.equal(
+    await openCursorEdit(h.execute, new Set([CURSOR_COMMANDS.edit])),
+    "retry-prompt-id",
+  );
   assert.deepEqual(h.args, [[]]);
 });
 
@@ -157,23 +159,8 @@ test("Edit returns undefined when the command set excludes Edit", async () => {
   assert.deepEqual(h.ran, []);
 });
 
-test("cursorEditAvailable is true when the command set is unknown or includes Edit", () => {
-  assert.equal(cursorEditAvailable(undefined), true);
+test("cursorEditAvailable is true only when the command set includes Edit", () => {
   assert.equal(cursorEditAvailable(new Set([CURSOR_COMMANDS.edit])), true);
   assert.equal(cursorEditAvailable(new Set()), false);
   assert.equal(cursorEditAvailable(new Set([CURSOR_COMMANDS.chat])), false);
-});
-
-test("closeCursorEditPrompt runs closePromptBar and swallows failures", async () => {
-  const h = host([CURSOR_COMMANDS.closePromptBar]);
-  await closeCursorEditPrompt(h.execute, "prompt-1");
-  assert.deepEqual(h.ran, [CURSOR_COMMANDS.closePromptBar]);
-  assert.deepEqual(h.args, [["prompt-1"]]);
-
-  const ran: string[] = [];
-  await closeCursorEditPrompt(async (id) => {
-    ran.push(id);
-    throw new Error(`command '${id}' failed`);
-  }, "prompt-2");
-  assert.deepEqual(ran, [CURSOR_COMMANDS.closePromptBar]);
 });

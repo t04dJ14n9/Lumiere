@@ -30,28 +30,21 @@ export interface GraphViewRequest {
 export interface DrawnNode {
   id: string;
   title: string;
-  path: string;
-  description?: string;
-  type?: string;
-  folder: string;
-  tags: readonly string[];
   /** Its metadata is not parsed yet. */
   indexing: boolean;
-  degree: number;
-  orphan: boolean;
-  unresolved: number;
+  selfLinked?: boolean;
+  /** Empty for a missing note: the page draws it in the theme's faint colour. */
   color: string;
   colorKey: string;
   focus?: boolean;
+  missing?: boolean;
 }
 
 export interface DrawnGraph {
   nodes: DrawnNode[];
   edges: NoteGraph["edges"];
   focusExcluded: boolean;
-  accepted: boolean;
-  nodeCount: number;
-  edgeCount: number;
+  /** Why a graph over the caps is not drawn. */
   reason?: string;
   legend: { key: string; color: string; count: number }[];
 }
@@ -74,9 +67,6 @@ export function drawGraph(
     nodes: drawn,
     edges: admission.accepted ? local.graph.edges : [],
     focusExcluded: local.focusExcluded,
-    accepted: admission.accepted,
-    nodeCount: admission.nodeCount,
-    edgeCount: admission.edgeCount,
     ...(admission.reason ? { reason: admission.reason } : {}),
     legend: legendOf(drawn),
   };
@@ -92,23 +82,15 @@ function colorNodes(
   focusId: string | undefined,
 ): DrawnNode[] {
   return graph.nodes.map((node) => {
-    const colorKey = keyFor(node, colorBy);
-    const description = node.description;
-    const type = node.type;
+    const colorKey = node.missing ? "" : keyFor(node, colorBy);
     return {
       id: node.id,
       title: node.title,
-      path: node.path,
-      ...(description ? { description } : {}),
-      ...(type ? { type } : {}),
-      folder: node.folder,
-      tags: node.tags,
       indexing: node.indexing,
-      degree: node.degree,
-      orphan: node.orphan,
-      unresolved: node.unresolved,
-      color: colorFor(colorKey),
+      ...(node.selfLinked ? { selfLinked: true } : {}),
+      color: node.missing ? "" : colorFor(colorKey),
       colorKey,
+      ...(node.missing ? { missing: true } : {}),
       ...(node.id === focusId ? { focus: true } : {}),
     };
   });
@@ -129,7 +111,7 @@ function keyFor(
 
 function legendOf(nodes: readonly DrawnNode[]): DrawnGraph["legend"] {
   const counts = new Map<string, { color: string; count: number }>();
-  for (const node of nodes) {
+  for (const node of nodes.filter((drawn) => !drawn.missing)) {
     const current = counts.get(node.colorKey) ?? {
       color: node.color,
       count: 0,

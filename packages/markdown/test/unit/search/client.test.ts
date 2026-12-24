@@ -33,19 +33,19 @@ test("query refresh cancels the old request and ignores late replies", async () 
   assert.equal(jobs.length, 2);
   assert.equal(jobs[0]!.token.cancelled, true);
   jobs[0]!.resolve({
-    results: [{ path: "Old.md", href: "Old.md" }],
+    results: [{ path: "Old.md" }],
     unreadable: 0,
   });
   await tick();
   assert.deepEqual(updates.at(-1), { loading: true });
   jobs[1]!.resolve({
-    results: [{ path: "New.md", href: "New.md" }],
+    results: [{ path: "New.md" }],
     unreadable: 0,
   });
   await tick();
   assert.deepEqual(updates.at(-1), {
     loading: false,
-    results: [{ path: "New.md", href: "New.md" }],
+    results: [{ path: "New.md" }],
     unreadable: 0,
   });
   stop();
@@ -82,40 +82,34 @@ test("partial notifications paint matches while loading for the matching id", as
   assert.ok(jobs[0]!.id);
   pair.host.notify(protocol, "partial", {
     id: jobs[0]!.id!,
-    results: [{ path: "A.md", href: "A.md" }],
+    results: [{ path: "A.md" }],
     unreadable: 0,
   });
   await tick();
   assert.deepEqual(updates.at(-1), {
     loading: true,
-    added: [{ path: "A.md", href: "A.md" }],
+    added: [{ path: "A.md" }],
     unreadable: 0,
   });
   pair.host.notify(protocol, "partial", {
     id: "other-id",
-    results: [{ path: "Ignored.md", href: "Ignored.md" }],
+    results: [{ path: "Ignored.md" }],
     unreadable: 0,
   });
   await tick();
   assert.deepEqual(updates.at(-1), {
     loading: true,
-    added: [{ path: "A.md", href: "A.md" }],
+    added: [{ path: "A.md" }],
     unreadable: 0,
   });
   jobs[0]!.resolve({
-    results: [
-      { path: "A.md", href: "A.md" },
-      { path: "B.md", href: "B.md" },
-    ],
+    results: [{ path: "A.md" }, { path: "B.md" }],
     unreadable: 0,
   });
   await tick();
   assert.deepEqual(updates.at(-1), {
     loading: false,
-    results: [
-      { path: "A.md", href: "A.md" },
-      { path: "B.md", href: "B.md" },
-    ],
+    results: [{ path: "A.md" }, { path: "B.md" }],
     unreadable: 0,
   });
   stop();
@@ -153,13 +147,13 @@ test("search protocol rejects invalid request and result shapes", () => {
   assert.throws(() =>
     protocol.notifications.partial.parse({
       id: "q1",
-      results: [{ path: "One.md" }],
+      results: [{ path: "One.md", rows: [{}] }],
       unreadable: 0,
     }),
   );
   assert.throws(() =>
     protocol.requests.query.result.parse({
-      results: [{ path: "One.md" }],
+      results: [{ path: "One.md", rows: [{}] }],
       unreadable: 0,
     }),
   );
@@ -233,11 +227,11 @@ test("a vault query is not given up after the default RPC deadline", async () =>
   pair.advance(60_000);
   await tick();
   assert.deepEqual(updates, [{ loading: true }]);
-  finish({ results: [{ path: "Slow.md", href: "Slow.md" }], unreadable: 0 });
+  finish({ results: [{ path: "Slow.md" }], unreadable: 0 });
   await tick();
   assert.deepEqual(updates.at(-1), {
     loading: false,
-    results: [{ path: "Slow.md", href: "Slow.md" }],
+    results: [{ path: "Slow.md" }],
     unreadable: 0,
   });
   client.dispose();
@@ -259,12 +253,12 @@ test("a failed query keeps the matches streamed before the failure", async () =>
   await tick();
   pair.host.notify(protocol, "partial", {
     id: id!,
-    results: [{ path: "A.md", href: "A.md" }],
+    results: [{ path: "A.md" }],
     unreadable: 0,
   });
   pair.host.notify(protocol, "partial", {
     id: id!,
-    results: [{ path: "B.md", href: "B.md" }],
+    results: [{ path: "B.md" }],
     unreadable: 1,
   });
   await tick();
@@ -274,8 +268,8 @@ test("a failed query keeps the matches streamed before the failure", async () =>
   assert.equal(last?.loading, false);
   assert.match(String(last && "error" in last ? last.error : ""), /C\.md/);
   assert.deepEqual(last && "results" in last ? last.results : undefined, [
-    { path: "A.md", href: "A.md" },
-    { path: "B.md", href: "B.md" },
+    { path: "A.md" },
+    { path: "B.md" },
   ]);
   assert.equal(last && "unreadable" in last ? last.unreadable : 0, 1);
   client.dispose();
@@ -301,7 +295,7 @@ test("an index refresh keeps the last results until the new ones arrive", async 
   client.watch("meeting", "file:///Note.md", (value) => updates.push(value));
   await tick();
   jobs[0]!.resolve({
-    results: [{ path: "A.md", href: "A.md" }],
+    results: [{ path: "A.md" }],
     unreadable: 0,
   });
   await tick();
@@ -310,26 +304,20 @@ test("an index refresh keeps the last results until the new ones arrive", async 
   await tick();
   pair.host.notify(protocol, "partial", {
     id: jobs[1]!.id!,
-    results: [{ path: "B.md", href: "B.md" }],
+    results: [{ path: "B.md" }],
     unreadable: 0,
   });
   await tick();
   // Nothing empties the block or shows half a result meanwhile.
   assert.deepEqual(updates, [{ loading: true, refreshing: true }]);
   jobs[1]!.resolve({
-    results: [
-      { path: "A.md", href: "A.md" },
-      { path: "B.md", href: "B.md" },
-    ],
+    results: [{ path: "A.md" }, { path: "B.md" }],
     unreadable: 0,
   });
   await tick();
   assert.deepEqual(updates.at(-1), {
     loading: false,
-    results: [
-      { path: "A.md", href: "A.md" },
-      { path: "B.md", href: "B.md" },
-    ],
+    results: [{ path: "A.md" }, { path: "B.md" }],
     unreadable: 0,
   });
   client.dispose();

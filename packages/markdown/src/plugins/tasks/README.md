@@ -16,8 +16,9 @@ table's last row.
 
 The inline renderer replaces task markers with widgets and gives each task
 line `md-task-line` with its status in `data-task`. Any status other than a
-space is checked, as in Obsidian: the checkbox shows a check and the line is
-muted and its text struck through, in Live Preview and in rendered blocks alike.
+space is checked, as in Obsidian: the checkbox shows a check. Only `[x]` and
+`[X]` are done: their line is muted and its text struck through, in Live
+Preview and in rendered blocks alike.
 Rendered list items and checkboxes carry `data-task` too, so a CSS snippet can
 style custom statuses (`[/]`, `[-]`) the way Obsidian themes do. A post-processor binds
 checkboxes inside rendered blocks to their exact source lines. Local edits use
@@ -29,6 +30,10 @@ Inline checkbox mouse presses prevent native focus transfer. The click still
 activates the checkbox, but the editor retains its caret focus when the toggle
 replaces the widget. Toggle edits do not request selection or scrolling changes.
 
+As in Obsidian 1.16.2, a task whose text opens with `#` (`- [ ] # Title`) is
+drawn as a heading, in Live Preview and in rendered blocks. It is not one of
+the note's headings: the outline and links do not list it.
+
 ## Files
 
 - `manifest.ts`: enablement and checklist command contributions.
@@ -38,9 +43,10 @@ replaces the widget. Toggle edits do not request selection or scrolling changes.
 - `widget.ts`: inline checkbox widget and event lifetime.
 - `post-process.ts`: rendered checkbox binding, local and embedded edit routing.
 - `edits.ts`: pure expected-line edits and the table-cell-guarded checklist command.
-- `status.ts`: a task line's class and `data-task` attribute.
-- `../../../test/unit/tasks/status.test.ts`: checked styling for every status
-  and `data-task` output.
+- `status.ts`: a task line's class and `data-task` attribute, and which
+  statuses are done.
+- `../../../test/unit/tasks/status.test.ts`: checked boxes for every status,
+  done styling for `[x]`, and `data-task` output.
 - `tasks.test.ts`: pure edit and command units.
 - `host.test.ts`: authorization, stale-line and handler lifecycle units.
 - `tasks.css`: the plugin's styles, bundled through `src/webview/styles/index.css`.

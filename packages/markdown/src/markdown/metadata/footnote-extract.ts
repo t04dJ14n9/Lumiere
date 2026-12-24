@@ -17,6 +17,8 @@ export interface Footnote {
   number?: number;
   references: number[];
   segments?: { from: number; to: number; offset: number }[];
+  /** Written inside a quote or callout. */
+  quoted?: true;
 }
 export interface Footnotes {
   definitions: Footnote[];
@@ -196,11 +198,24 @@ function candidatesIn(
   return candidates;
 }
 
+/**
+ * The definition each label stands for: the note's own before a quoted one
+ * (a clipped excerpt brings its labels along), otherwise the last.
+ */
+export function definitionsByLabel(
+  definitions: readonly Footnote[],
+): Map<string, Footnote> {
+  const quotedFirst = [...definitions].sort(
+    (a, b) => Number(b.quoted ?? false) - Number(a.quoted ?? false),
+  );
+  return new Map(quotedFirst.map((note) => [note.label, note]));
+}
+
 function numberedRegistry(
   definitions: Footnote[],
   candidates: FootnoteCandidate[],
 ): Footnotes {
-  const labels = new Map(definitions.map((note) => [note.label, note]));
+  const labels = definitionsByLabel(definitions);
   const references = new Map<number, Footnote>();
   const missing: FootnoteCandidate[] = [];
   let count = 0;

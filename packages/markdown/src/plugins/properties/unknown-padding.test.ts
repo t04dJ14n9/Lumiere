@@ -29,7 +29,6 @@ test("every value that can grow scrolls at the limit the estimates use", () => {
   for (const [selector, scrolls] of [
     [".metadata-property-value .mod-unknown", true],
     [".property-list", true],
-    [".metadata-input-yaml", true],
     // Three lines until it has focus; its :focus rule scrolls.
     [
       ".metadata-properties .metadata-input-longtext:not(.metadata-input-yaml)",

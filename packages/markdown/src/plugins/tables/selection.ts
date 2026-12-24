@@ -5,7 +5,7 @@ import {
 } from "../../markdown/tables/model";
 import type { Axis } from "../../markdown/tables/operations";
 import { tableSelectionChanges } from "./state";
-import type { TableGrid } from "./grid";
+import { sameCell, type TableGrid } from "./grid";
 import type { CellProjection } from "./projection";
 import type { TableEnvironment } from "./environment";
 import { TableSelectionDrag, type GestureFinish } from "./selection-drag";
@@ -98,7 +98,9 @@ export class TableSelection {
 
   selectAll(): void {
     const inner = this.projection.inner;
-    if (inner && !this.range) {
+    // From the menu of a cell: with text selected there it selects the cell's
+    // text, else the cell was only right-clicked, and the grid is meant.
+    if (inner && !this.range && !inner.state.selection.main.empty) {
       inner.dispatch({
         selection: { anchor: 0, head: inner.state.doc.length },
       });
@@ -162,11 +164,7 @@ export class TableSelection {
     const insideCellEditor =
       event.target instanceof Node &&
       this.projection.inner?.dom.contains(event.target);
-    if (
-      event.target instanceof Element &&
-      (event.target.closest("button, a, input, select, .embed-actions") ||
-        (!insideCellEditor && event.target.closest("img, .image-embed")))
-    ) {
+    if (keepsOwnPress(event, !!insideCellEditor)) {
       return;
     }
     if (event.button !== 0 || !event.isPrimary) {
@@ -176,9 +174,7 @@ export class TableSelection {
     if (!position) {
       return;
     }
-    if (event.shiftKey && this.range) {
-      this.range = { anchor: this.range.anchor, head: position };
-      this.highlight();
+    if (event.shiftKey && this.extendTo(position)) {
       event.preventDefault();
       return;
     }
@@ -194,6 +190,25 @@ export class TableSelection {
     if (!insideCellEditor) {
       event.preventDefault();
     }
+  }
+
+  /**
+   * A Shift press extends the grid selection, or, as in Obsidian, selects
+   * from the open cell to another one. False leaves the press to the cell.
+   */
+  private extendTo(position: CellPosition): boolean {
+    if (this.range) {
+      this.range = { anchor: this.range.anchor, head: position };
+      this.highlight();
+      return true;
+    }
+    const { active } = this.projection;
+    if (!active || sameCell(active, position)) {
+      return false;
+    }
+    this.select({ anchor: active, head: position });
+    this.grid.root.focus({ preventScroll: true });
+    return true;
   }
 
   highlight(): void {
@@ -214,12 +229,34 @@ export class TableSelection {
         cell.classList.toggle("table-cell-selected", on);
         cell.classList.toggle("is-editing", on && isEditing);
         cell.setAttribute("aria-selected", String(on));
+        cell.classList.toggle(
+          "table-cell-caret",
+          sameCell(this.range?.caret, { row: rowIndex, column }),
+        );
       }),
     );
     if (this.range) {
       this.grid.outer.state.facet(tableSelectionChanges)(true);
     }
   }
+}
+
+/** Whether the press belongs to what it is on, not to the cell around it. */
+function keepsOwnPress(
+  event: PointerEvent,
+  insideCellEditor: boolean,
+): boolean {
+  if (!(event.target instanceof Element)) {
+    return false;
+  }
+  // A missing note's link is followed by a Mod-press only; a plain one opens
+  // the cell, as it reveals the source elsewhere (embed-errors.ts).
+  const followsLink = event.ctrlKey || event.metaKey;
+  return !!(
+    event.target.closest("button, a, input, select, .embed-actions") ||
+    (followsLink && event.target.closest("[data-missing-note]")) ||
+    (!insideCellEditor && event.target.closest("img, .image-embed"))
+  );
 }
 
 /** Grid range wins; otherwise the open cell editor still shows selection chrome. */

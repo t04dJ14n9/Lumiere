@@ -43,15 +43,16 @@ export async function announce(
   const discoveryFile = path.join(discoveryDir, fileName);
   await mkdir(discoveryDir, { recursive: true, mode: 0o700 });
   // Only this bridge can listen on `port`, so an older file naming it is
-  // stale. Publishing under the same name used to replace it; now it must
-  // go, or it would stay for as long as this bridge holds the port. The
-  // sweep leaves this bridge's own file alone, written yet or not.
+  // stale. Each publish has a name of its own and replaces nothing, so the
+  // older one must be swept, or it would stay for as long as this bridge holds
+  // the port. The sweep leaves this bridge's own file alone, written yet or
+  // not.
   await sweepDiscoveryFiles(discoveryDir, {
     self: { port, file: fileName },
   });
-  // VS Code ends a closing window's extension host a few milliseconds after
-  // it asks the extensions to stop, long before this undo step's turn: the
-  // file goes on `exit` too, which runs synchronously as the process ends.
+  // VS Code can end a closing window's extension host before this undo step's
+  // turn: the file goes on `exit` too, which runs synchronously as the
+  // process ends.
   const removeOnExit = () => rmSync(discoveryFile, { force: true });
   process.once("exit", removeOnExit);
   undo.push(() => {

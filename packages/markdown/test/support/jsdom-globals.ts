@@ -11,7 +11,9 @@ export type DomWindow = JSDOM["window"];
 const GLOBALS = [
   "document",
   "window",
+  "Node",
   "Element",
+  "Node",
   "HTMLElement",
   "HTMLImageElement",
   "AbortController",

@@ -233,3 +233,17 @@ test("a wikilink path keeps a colon or a bare percent as part of the name", () =
   assert.equal(externalScheme("Meeting: notes"), "meeting");
   assert.equal(externalScheme("https://example.com"), "https");
 });
+
+test("Follow Link reads a Markdown destination as a click does", () => {
+  for (const [text, href] of [
+    ["[a](<Other Note>)", "Other%20Note"],
+    ["[a](<My Note.md#Head>)", "My%20Note.md#Head"],
+    ["[a](Note\\(1\\).md)", "Note(1).md"],
+    ["> - [中](<笔记 一.md>)", "笔记%20一.md"],
+  ] as const) {
+    assert.deepEqual(linkAt(text, text.indexOf("]") - 1), {
+      href,
+      wiki: false,
+    });
+  }
+});

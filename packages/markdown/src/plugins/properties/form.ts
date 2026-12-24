@@ -105,8 +105,7 @@ function appendPendingRow(
     () => create(),
     () => dismiss(true),
   );
-  const create = (): boolean => {
-    const key = suggestions.name();
+  const create = (key = suggestions.name()): boolean => {
     const values = frontmatter(editor?.currentSource?.() ?? "")?.values ?? {};
     if (!propertyNameAvailable(key, Object.keys(values))) {
       return false;
@@ -131,7 +130,7 @@ function appendPendingRow(
     }
   };
   input.addEventListener("property-commit", (event) => {
-    if (input.value.trim() && !create()) {
+    if (input.value.trim() && !create(suggestions.keptName())) {
       event.preventDefault();
     }
   });
@@ -147,8 +146,18 @@ function appendPendingRow(
   input.focus();
   void editor
     ?.names?.()
-    .then((names) => suggestions.receive(names))
+    .then((names) => suggestions.receive(unusedNames(names, editor)))
     .catch(() => {});
+}
+
+/** The note's own properties are not offered again, whatever their case. */
+function unusedNames(
+  names: readonly string[],
+  editor: PropertyEditor,
+): string[] {
+  const values = frontmatter(editor?.currentSource?.() ?? "")?.values ?? {};
+  const used = new Set(Object.keys(values).map((key) => key.toLowerCase()));
+  return names.filter((name) => !used.has(name.toLowerCase()));
 }
 
 /** Blur / focusout / row Escape|Delete — remove unfinished Add-property draft. */
@@ -198,7 +207,7 @@ function pendingKeyDown(
     input: HTMLInputElement;
     editor: PropertyEditor;
     suggestions: PropertyNameSuggestions;
-    create(): boolean;
+    create(key?: string): boolean;
     dismiss(focusBody: boolean): void;
   },
 ): void {
@@ -208,11 +217,11 @@ function pendingKeyDown(
   const { suggestions, create, dismiss } = options;
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     suggestions.move(event.key === "ArrowDown" ? 1 : -1);
-  } else if (
-    event.key === "Enter" ||
-    (event.key === "Tab" && !event.shiftKey)
-  ) {
-    create();
+  } else if (event.key === "Enter") {
+    // Shift+Enter keeps what was typed, as in Obsidian.
+    create(event.shiftKey ? options.input.value.trim() : undefined);
+  } else if (event.key === "Tab" && !event.shiftKey) {
+    create(suggestions.keptName());
   } else if (event.key === "Escape") {
     // Host GUI BH-008: Escape dismisses the whole unfinished draft even when
     // the name suggestion list is open (not merely hide() + focusBody).

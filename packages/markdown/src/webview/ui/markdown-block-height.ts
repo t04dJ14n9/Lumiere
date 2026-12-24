@@ -133,6 +133,11 @@ export function rememberMarkdownBlockHeight(
 
 const blockObservers = new WeakMap<HTMLElement, ResizeObserver>();
 
+/** The height last painted for `source`, if it has been painted. */
+export function paintedMarkdownHeight(source: string): number | undefined {
+  return measuredBlockHeights.get(source);
+}
+
 /** A fence inside is still rendering (see RENDER_PENDING_ATTRIBUTE). */
 export function hasPendingRender(dom: HTMLElement): boolean {
   return Boolean(dom.querySelector?.(`[${RENDER_PENDING_ATTRIBUTE}]`));
@@ -172,22 +177,6 @@ export function unwatchMarkdownBlock(dom: HTMLElement): void {
 /** Test helper: drop remembered MarkdownBlock heights. */
 export function clearMarkdownBlockHeights(): void {
   measuredBlockHeights.clear();
-}
-
-/**
- * HTML-block alias used by HTML CSS remount tests (#131). Same cache as
- * `rememberMarkdownBlockHeight`, but ignores non-HTML sources.
- */
-export function rememberHtmlBlockHeight(source: string, height: number): void {
-  if (!/^\s*</.test(source)) {
-    return;
-  }
-  rememberMarkdownBlockHeight(source, height);
-}
-
-/** Test helper: drop remembered heights (HTML remount suite). */
-export function clearHtmlBlockHeights(): void {
-  clearMarkdownBlockHeights();
 }
 
 function isMermaidFence(source: string): boolean {

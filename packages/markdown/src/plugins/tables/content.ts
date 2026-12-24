@@ -38,6 +38,7 @@ export class TableContent {
       .into(element, displayedCell(source), {
         signal: entry.abort.signal,
         sourceLine: entry.sourceLine,
+        sourceOffset: offset,
         measure: () => {
           if (this.live && element.isConnected) {
             this.view.requestMeasure();
@@ -85,6 +86,7 @@ export class TableContent {
       const pass = await this.render.into(probe, displayedCell(source), {
         readOnly: true,
         sourceLine: this.lineAt(offset),
+        sourceOffset: offset,
       });
       const text = probe.innerText;
       void pass.dispose();

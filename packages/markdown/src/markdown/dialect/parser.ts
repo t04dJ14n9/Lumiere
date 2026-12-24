@@ -11,6 +11,7 @@ import { highlightEmphasis } from "./highlight-emphasis";
 import { comments } from "./comments";
 import { tasks } from "./tasks";
 import { tableRows } from "./table-rows";
+import { htmlPairs } from "./html-pairs";
 
 /**
  * Lezer Markdown dialect shared by the host, workers and webview. Editor-only
@@ -29,6 +30,7 @@ export const markdownParser = parser.configure([
   highlight,
   highlightEmphasis,
   comments,
+  htmlPairs,
 ]);
 
 const trees = new WeakMap<Text, Tree>();

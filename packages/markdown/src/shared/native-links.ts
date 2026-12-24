@@ -1,4 +1,4 @@
-import { nativeLinkContext } from "./native-link-context";
+import { nativeLinkContext } from "@workshop/agents/link-context";
 /** Conservative inline Markdown links. Unsupported syntax stays with the host. */
 export interface NativeLink {
   from: number;
@@ -113,15 +113,6 @@ export function localFragment(
   }
 }
 
-/**
- * VS Code line/column fragments (`#L19`, `#L19-L21`, `#20:2-30:4`).
- * VSCodian owns markdown `#L` clicks so the range can select in the custom
- * editor; Search and other host opens still use the text→reclaim route.
- */
-export function nativeLineFragment(fragment: string): boolean {
-  return parseNativeLineFragment(fragment) !== undefined;
-}
-
 export interface NativeLineRange {
   startLine: number;
   endLine: number;
@@ -147,7 +138,12 @@ export function noteLineFragment(
   return parseNativeLineFragment(fragment);
 }
 
-/** 1-based inclusive line range, or undefined when the fragment is not `#L…`. */
+/**
+ * The 1-based inclusive line range of a VS Code line/column fragment (`#L19`,
+ * `#L19-L21`, `#20:2-30:4`), else undefined. VSCodian owns markdown `#L`
+ * clicks so the range can select in the custom editor; Search and other host
+ * opens still use the text→reclaim route.
+ */
 export function parseNativeLineFragment(
   fragment: string,
 ): NativeLineRange | undefined {

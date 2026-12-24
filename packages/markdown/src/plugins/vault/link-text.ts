@@ -1,3 +1,4 @@
+import { markdownLinkPath, type LinkFormat } from "../../shared/link-path";
 import {
   folderOf,
   lookupKey,
@@ -8,8 +9,7 @@ import {
 import type { VaultFile } from "./api";
 import type { FileTable } from "./file-table";
 
-/** Obsidian's **New link format** (`vscodian.markdown.links.newLinkFormat`). */
-export type LinkFormat = "shortest" | "relative" | "absolute";
+export type { LinkFormat };
 
 /**
  * The text a new link to `target` uses, as Obsidian's `fileToLinktext`. Notes
@@ -34,6 +34,22 @@ export function linkText(
     return withoutNoteExtension(nameOf(target.path));
   }
   return withoutNoteExtension(target.path);
+}
+
+/** The path a new Markdown link to `target` writes, as `markdownLinkPath`. */
+export function markdownPath(
+  files: FileTable,
+  target: VaultFile,
+  sourcePath: string,
+  format: LinkFormat,
+): string {
+  return markdownLinkPath({
+    target: target.path,
+    source: sourcePath,
+    format,
+    isNameUnique: isUniqueName(files, target),
+    hasFile: (path) => files.find(path) !== undefined,
+  });
 }
 
 function isUniqueName(files: FileTable, target: VaultFile): boolean {

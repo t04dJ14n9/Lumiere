@@ -2,7 +2,8 @@ import { defineManifest } from "../../shared/manifest";
 export default defineManifest({
   id: "footnotes",
   title: "Footnotes",
-  description: "Footnote references, definitions, previews and navigation.",
+  description:
+    "Show footnote references as numbers, preview a footnote on hover and jump to its definition.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["webview"],

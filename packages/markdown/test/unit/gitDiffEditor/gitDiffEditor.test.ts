@@ -104,8 +104,9 @@ test("host: identical original/modified URI is refused (BH-064)", async () => {
     },
     async openNative() {},
     show(options) {
-      shown.push({ ...options, disposed: false, updates: 0 });
+      shown.push({ ...options, disposed: false, updates: 0, reveals: 0 });
       return {
+        reveal() {},
         update() {},
         onDispose() {
           return () => {};
@@ -190,6 +191,7 @@ interface Shown {
   right: DiffSide;
   disposed: boolean;
   updates: number;
+  reveals: number;
 }
 
 function harness(mode: "native" | "rendered") {
@@ -210,10 +212,18 @@ function harness(mode: "native" | "rendered") {
     },
     async openNative() {},
     show(options) {
-      const record: Shown = { ...options, disposed: false, updates: 0 };
+      const record: Shown = {
+        ...options,
+        disposed: false,
+        updates: 0,
+        reveals: 0,
+      };
       shown.push(record);
       const listeners = new Set<() => void>();
       const panel: DiffPanel = {
+        reveal() {
+          record.reveals++;
+        },
         update(left, right) {
           record.right = right;
           record.left = left;
@@ -374,6 +384,67 @@ test("host: in rendered mode a Markdown text diff is replaced by the rendered pa
   assert.equal(closed, true);
   assert.equal(h.shown.length, 1);
   assert.equal(h.shown[0]!.left.label, "Index");
+  await root.dispose();
+});
+
+test("host: a comparison already open is revealed, not opened again", async () => {
+  const h = harness("rendered");
+  const root = createRoot();
+  provideHostServices(root, h.host);
+  root.plugin(gitDiffEditorHost);
+  await root.settled();
+  let closed = 0;
+  const open = async (original: string) => {
+    h.opened.forEach((listener) =>
+      listener({
+        original,
+        modified: "file:///n.md",
+        column: 1,
+        preview: true,
+        close: async () => {
+          closed++;
+          return true;
+        },
+      }),
+    );
+    await tick();
+    await tick();
+  };
+  await open(gitUri("HEAD"));
+  await open(gitUri(""));
+  await open(gitUri("HEAD"));
+  assert.equal(h.shown.length, 2);
+  assert.equal(h.shown[0]!.reveals, 1);
+  assert.equal(closed, 3, "the native tab is still replaced");
+  assert.equal(h.changes.size, 2, "the repeat follows nothing of its own");
+  h.disposeShown(0);
+  await open(gitUri("HEAD"));
+  assert.equal(h.shown.length, 3);
+  await root.dispose();
+});
+
+test("host: diffEditor is read for the folder of the compared working file", async () => {
+  const h = harness("rendered");
+  const resources: (string | undefined)[] = [];
+  h.host.settings.get = <T>(_key: string, _fallback: T, resource?: string) => {
+    resources.push(resource);
+    return "native" as T;
+  };
+  h.host.git.sourceOf = () => ({ source: "file:///n.md" });
+  const root = createRoot();
+  provideHostServices(root, h.host);
+  root.plugin(gitDiffEditorHost);
+  await root.settled();
+  h.opened.forEach((listener) =>
+    listener({
+      original: gitUri("HEAD"),
+      modified: gitUri(""),
+      column: 1,
+      preview: true,
+      close: async () => true,
+    }),
+  );
+  assert.deepEqual(resources, ["file:///n.md"]);
   await root.dispose();
 });
 

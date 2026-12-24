@@ -1,5 +1,4 @@
 import { ANNOTATION_COLORS, type MarkToolId } from "./annotation-tools";
-import { PDF_BRIDGE_ENVELOPE_COMMAND } from "./bridge-envelope";
 
 /**
  * Command ids passed to `vscode.commands.registerCommand`.
@@ -120,7 +119,6 @@ export const IDE_CONTEXT_COMMAND_IDS = {
 export const AGENT_BRIDGE_COMMAND_IDS = {
   copyLinkForAgent: "vscodian.pdf.copyLinkForAgent",
   copyMcpSetup: "vscodian.pdf.copyMcpSetup",
-  envelope: PDF_BRIDGE_ENVELOPE_COMMAND,
 } as const;
 
 /** Copy Link for Notes: Markdown a note can follow. Not an agent command, so not in `AGENT_BRIDGE_COMMAND_IDS`. */

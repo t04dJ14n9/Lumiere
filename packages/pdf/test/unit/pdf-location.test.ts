@@ -6,7 +6,6 @@ import {
   formatLocationFragment,
   parseLocationFragment,
   parsePdfLocation,
-  pdfLink,
 } from "../../src/shared/pdf-location";
 
 test("locations round-trip through RFC 8118 link fragments", () => {
@@ -17,10 +16,6 @@ test("locations round-trip through RFC 8118 link fragments", () => {
   assert.equal(
     formatLocationFragment(location),
     "page=3&viewrect=72,83,134.1,21",
-  );
-  assert.equal(
-    pdfLink("papers/my paper.pdf", { page: 2 }),
-    "papers/my paper.pdf#page=2",
   );
   assert.deepEqual(parseLocationFragment("#page=3&viewrect=72,83,134,21"), {
     page: 3,
@@ -33,11 +28,11 @@ test("locations round-trip through RFC 8118 link fragments", () => {
   );
 });
 
-test("a link's text directive is the location's passage, in the spec form and the older one", () => {
+test("a link's text directive is the location's passage", () => {
   const passage = { textStart: "dot-product", textEnd: "all keys" };
   for (const fragment of [
     "page=3:~:text=dot%2Dproduct,all%20keys",
-    "#page=3#:~:text=dot%2Dproduct,all%20keys",
+    "#page=3:~:text=dot%2Dproduct,all%20keys",
   ]) {
     assert.deepEqual(parseLocationFragment(fragment), {
       page: 3,

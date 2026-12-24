@@ -33,6 +33,7 @@ export function mountChrome(
   fields.relayout.addEventListener("click", () => relayout());
   fields.clear.addEventListener("click", () => {
     fields.search.value = "";
+    fields.existingOnly.checked = false;
     fields.orphans.checked = true;
     clearChecks(facets);
     listener();
@@ -41,6 +42,7 @@ export function mountChrome(
     fields.mode,
     fields.depth,
     fields.color,
+    fields.existingOnly,
     fields.orphans,
   ]) {
     input.addEventListener("change", () => listener());
@@ -75,6 +77,7 @@ interface Fields {
   depth: HTMLInputElement;
   color: HTMLSelectElement;
   search: HTMLInputElement;
+  existingOnly: HTMLInputElement;
   orphans: HTMLInputElement;
   clear: HTMLButtonElement;
   relayout: HTMLButtonElement;
@@ -105,6 +108,11 @@ function buildControls(root: HTMLElement, initial: GraphViewState): Fields {
   search.type = "search";
   search.placeholder = t("Search title, path or description");
   search.value = initial.filters.text;
+  const existingOnly = checkbox(
+    t("Existing files only"),
+    initial.filters.existingOnly,
+  );
+  existingOnly.label.title = existingOnlyHint();
   const orphans = checkbox(t("Orphans"), initial.filters.showOrphans);
   const clear = button(t("Clear filters"));
   const relayout = button(t("Re-layout"));
@@ -113,6 +121,7 @@ function buildControls(root: HTMLElement, initial: GraphViewState): Fields {
     label(t("Depth"), depth),
     label(t("Color"), color),
     search,
+    existingOnly.label,
     orphans.label,
     clear,
     relayout,
@@ -122,10 +131,16 @@ function buildControls(root: HTMLElement, initial: GraphViewState): Fields {
     depth,
     color,
     search,
+    existingOnly: existingOnly.input,
     orphans: orphans.input,
     clear,
     relayout,
   };
+}
+
+/** What the filter does, in the panel and the pane. */
+export function existingOnlyHint(): string {
+  return t("Hide links to notes that do not exist yet");
 }
 
 function viewFrom(fields: Fields, facets: HTMLElement): GraphViewState {
@@ -140,6 +155,7 @@ function viewFrom(fields: Fields, facets: HTMLElement): GraphViewState {
       tags: groupValues(facets, "tag"),
       folders: groupValues(facets, "folder"),
       text: fields.search.value,
+      existingOnly: fields.existingOnly.checked,
       showOrphans: fields.orphans.checked,
     },
   };
@@ -217,15 +233,35 @@ function syncFacets(
   snapshot: GraphSnapshot,
   selected: Map<string, Set<string>>,
 ): void {
-  root.replaceChildren(
-    facetGroup("type", t("Types"), snapshot.facets.types, selected.get("type")),
-    facetGroup("tag", t("Tags"), snapshot.facets.tags, selected.get("tag")),
-    facetGroup(
-      "folder",
-      t("Folders"),
-      snapshot.facets.folders,
-      selected.get("folder"),
-    ),
+  const facets = [
+    ["type", t("Types"), snapshot.facets.types],
+    ["tag", t("Tags"), snapshot.facets.tags],
+    ["folder", t("Folders"), snapshot.facets.folders],
+  ] as const;
+  for (const [name, title, values] of facets) {
+    const drawn = root.querySelector<HTMLElement>(`[data-facet="${name}"]`);
+    const chosen = selected.get(name);
+    // A new element would lose the list's scroll position and keyboard focus.
+    if (drawn && listsValues(drawn, values)) {
+      for (const box of drawn.querySelectorAll("input")) {
+        box.checked = chosen?.has(box.value) ?? false;
+      }
+      continue;
+    }
+    const group = facetGroup(name, title, values, chosen);
+    if (drawn) {
+      drawn.replaceWith(group);
+    } else {
+      root.append(group);
+    }
+  }
+}
+
+function listsValues(group: HTMLElement, values: readonly string[]): boolean {
+  const boxes = [...group.querySelectorAll("input")];
+  return (
+    boxes.length === values.length &&
+    boxes.every((box, index) => box.value === values[index])
   );
 }
 

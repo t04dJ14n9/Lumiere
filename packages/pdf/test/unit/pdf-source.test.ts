@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { MAX_PDF_BYTES, PdfSource } from "../../src/host/viewer/source";
 import type { PdfFiles } from "../../src/shared/host";
 import { RecentCache } from "../../src/shared/recent-cache";
+import { fakePdfFiles } from "./support/pdf-files";
 
 /** What a panel does with a read it sends: the viewer then has those bytes. */
 async function readAndSend(source: PdfSource) {
@@ -19,7 +20,7 @@ function file(initial: Uint8Array, overrides: Partial<PdfFiles> = {}) {
   let bytes = initial;
   const watchers = new Set<() => void>();
   const counts = { reads: 0, hashes: 0, watches: 0 };
-  const files: PdfFiles = {
+  const files = fakePdfFiles({
     read: async () => {
       counts.reads++;
       // A read takes a while: another editor's read starts meanwhile.
@@ -40,7 +41,7 @@ function file(initial: Uint8Array, overrides: Partial<PdfFiles> = {}) {
     },
     displayPath: () => "paper.pdf",
     ...overrides,
-  };
+  });
   return {
     files,
     counts,
@@ -205,12 +206,14 @@ test("a PDF over the size limit is refused before it is read, and says why", asy
   sources[0]!.dispose();
 });
 
-test("bytes over the size limit from a host that cannot tell the size first are refused too", async () => {
-  // The limit is the host's: here it is 8 bytes.
-  const pdf = file(new Uint8Array(16), { maxBytes: 8 });
+test("a PDF that grew past the limit after its size was asked is refused too", async () => {
+  // Only the length is looked at, so no 512 MB are made here.
+  const pdf = file(new Uint8Array(16), {
+    read: async () => ({ byteLength: MAX_PDF_BYTES + 1 }) as Uint8Array,
+  });
   const { sources, failures } = editors(pdf, 1);
   assert.equal(await sources[0]!.read(), undefined);
-  assert.match(failures[0] ?? "", /larger than 8 bytes/u);
+  assert.match(failures[0] ?? "", /larger than 512 MB/u);
   sources[0]!.dispose();
 });
 

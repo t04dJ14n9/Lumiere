@@ -22,22 +22,20 @@ export interface ViewSettings extends ViewChoices {
   arrowsKeepPlace: boolean;
   /**
    * The viewer's default shortcuts (`vscodian.pdf.keyboardShortcuts`); off
-   * leaves every key to VS Code. Optional so hosts without the setting
-   * need not name it: missing is on.
+   * leaves every key to VS Code.
    */
-  keyboardShortcuts?: boolean;
+  keyboardShortcuts: boolean;
   /**
    * A wheel or trackpad gesture that is nearly straight scrolls along that
    * one axis (`editor.scrollPredominantAxis`, which the host reads for the
-   * PDF). Optional so hosts without the setting need not name it: missing is on.
+   * PDF).
    */
-  predominantAxis?: boolean;
+  predominantAxis: boolean;
   /**
    * The side panel's outline keeps the reading position's bookmark selected,
-   * as the Explorer's does (`vscodian.pdf.outline.followCursor`). Optional so
-   * hosts without the setting need not name it: missing is on.
+   * as the Explorer's does (`vscodian.pdf.outline.followCursor`).
    */
-  outlineFollowCursor?: boolean;
+  outlineFollowCursor: boolean;
 }
 
 /**

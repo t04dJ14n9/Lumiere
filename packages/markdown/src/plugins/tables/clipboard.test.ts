@@ -2,9 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { parseTable, type CellRange } from "../../markdown/tables/model";
+import {
+  parseTable,
+  serializeTable,
+  type CellRange,
+} from "../../markdown/tables/model";
 import type { MenuItem } from "../editor/api";
 import { TableClipboard } from "./clipboard";
+import { CellPaste } from "./cell-paste";
+import { lineRemoval } from "./commands";
+import { operateTable } from "../../markdown/tables/operations";
 import { TableSelection } from "./selection";
 import { TableToolbar } from "./toolbar";
 import type { CellProjection } from "./projection";
@@ -37,7 +44,12 @@ function clipboardFixture() {
       grid.model = parseTable(next)!;
     },
   } as unknown as TableGrid;
-  const projection = { inner, active: { row: 1, column: 0 } } as CellProjection;
+  const projection = {
+    inner,
+    active: { row: 1, column: 0 },
+    close() {},
+    open: () => true,
+  } as unknown as CellProjection;
   const selection = {
     range: undefined as CellRange | undefined,
     activate(range: CellRange) {
@@ -49,6 +61,9 @@ function clipboardFixture() {
   let read: () => Promise<string> = async () => "pasted";
   let write: (text: string) => Promise<boolean> = async () => true;
   const clipboard = new TableClipboard(grid, projection, selection, {
+    // The browser refuses, so the menu and keys write through the host.
+    browserCopy: () => false,
+    cellHtml: (text) => text,
     copy: (text) => {
       copied.push(text);
       return write(text);
@@ -56,6 +71,7 @@ function clipboardFixture() {
     paste: () => read(),
     wrap: () => false,
     clearFormatting: (text) => text,
+    toggleFormatting: (text: string) => text,
     canFormat: false,
   });
   return {
@@ -233,7 +249,7 @@ for (const modifier of ["ctrlKey", "metaKey"] as const) {
       },
     } as unknown as KeyboardEvent;
     fixture.clipboard.keyDown(event);
-    assert.deepEqual(fixture.copied, ["b\nsecond"]);
+    assert.deepEqual(fixture.copied, ["|      b |\n| -----: |\n| second |"]);
     assert.equal(prevented, true);
     assert.equal(stopped, true);
     assert.equal(fixture.selection.range, range);
@@ -278,10 +294,13 @@ test("a pasted Markdown table keeps its cells for every delimiter row GFM allows
     ":-: | --",
   ]) {
     const fixture = clipboardFixture();
-    fixture.clipboard.pasteText(`| h1 | h2 |\n${delimiter}\n| 9 | 8 |`, {
-      anchor: origin,
-      head: origin,
-    });
+    fixture.clipboard.pasting.pasteText(
+      `| h1 | h2 |\n${delimiter}\n| 9 | 8 |`,
+      {
+        anchor: origin,
+        head: origin,
+      },
+    );
     assert.deepEqual(
       parseTable(fixture.grid.block.source)!.rows.map((row) =>
         row.map((cell) => cell.text),
@@ -360,15 +379,19 @@ test("the menu's Paste as plain text asks for plain text", async () => {
 
 test("pasted text is not a Markdown table when its delimiter row has another cell count than the header", () => {
   const fixture = clipboardFixture();
-  const origin = { row: 0, column: 0 };
-  fixture.clipboard.pasteText("a|b\n-", { anchor: origin, head: origin });
+  const range = {
+    anchor: { row: 0, column: 0 },
+    head: { row: 1, column: 0 },
+  };
+  fixture.selection.range = range;
+  fixture.clipboard.pasting.pasteText("a|b\n-", range);
   assert.deepEqual(
     parseTable(fixture.grid.block.source)!.rows.map((row) => row[0]!.text),
     ["a\\|b", "-"],
   );
 });
 
-test("ClipboardEvent copy sets plain TSV, markdown, HTML and obsidian/table", () => {
+test("a copy event over selected cells sets every flavour and no tab-separated text", () => {
   const fixture = clipboardFixture();
   const range = {
     anchor: { row: 1, column: 0 },
@@ -382,19 +405,86 @@ test("ClipboardEvent copy sets plain TSV, markdown, HTML and obsidian/table", ()
       setData(type: string, value: string) {
         data.set(type, value);
       },
-      getData(type: string) {
-        return data.get(type) ?? "";
-      },
     },
   } as unknown as ClipboardEvent;
   fixture.clipboard.copy(event, false);
-  assert.equal(data.get("text/plain"), "first\tsecond");
-  assert.match(data.get("text/markdown")!, /\| first/);
-  // Selection is treated as a mini-table: first selected row uses <th>.
-  assert.match(data.get("text/html")!, /<th>first<\/th><th>second<\/th>/);
-  const structured = JSON.parse(data.get("obsidian/table")!);
-  assert.deepEqual(structured.rows, [["first", "second"]]);
-  assert.deepEqual(structured.alignment, ["", "right"]);
+  assert.equal(
+    data.get("text/plain"),
+    "| first | second |\n| ----- | -----: |",
+  );
+  assert.equal(data.get("text/markdown"), data.get("text/plain"));
+  assert.match(data.get("text/html")!, /<th>first<\/th><th align="right">/);
+  assert.deepEqual(JSON.parse(data.get("obsidian/table")!), {
+    rows: [["first", "second"]],
+    alignment: [null, "right"],
+  });
+});
+
+test("one selected cell copies as its text, not as a table", () => {
+  const fixture = clipboardFixture();
+  const position = { row: 1, column: 1 };
+  fixture.selection.range = { anchor: position, head: position };
+  const data = new Map<string, string>();
+  fixture.clipboard.copy(
+    {
+      preventDefault() {},
+      clipboardData: {
+        setData: (type: string, value: string) => data.set(type, value),
+      },
+    } as unknown as ClipboardEvent,
+    false,
+  );
+  assert.equal(data.get("text/plain"), "second");
+  assert.equal(data.has("obsidian/table"), false);
+});
+
+for (const [key, command] of [
+  ["c", "copy"],
+  ["x", "cut"],
+] as const) {
+  test(`Ctrl+${key.toUpperCase()} over selected cells runs the browser's ${command}, not the host's`, () => {
+    const fixture = clipboardFixture();
+    const commands: string[] = [];
+    Object.assign(fixture.clipboard, {
+      environment: {
+        browserCopy: (name: string) => commands.push(name) > 0,
+        copy: () => assert.fail("the host's clipboard is the last resort"),
+      },
+    });
+    fixture.selection.range = {
+      anchor: { row: 0, column: 0 },
+      head: { row: 1, column: 1 },
+    };
+    fixture.clipboard.keyDown({
+      key,
+      ctrlKey: true,
+      preventDefault() {},
+      stopPropagation() {},
+    } as unknown as KeyboardEvent);
+    assert.deepEqual(commands, [command]);
+  });
+}
+
+test("a cut block that is not whole lines is emptied, the caret in its first cell", () => {
+  const fixture = clipboardFixture();
+  const opened: unknown[] = [];
+  Object.assign(fixture.projection, {
+    open: (position: unknown, at: unknown) => opened.push([position, at]),
+  });
+  const range = {
+    anchor: { row: 1, column: 1 },
+    head: { row: 0, column: 0 },
+  };
+  fixture.clipboard.remove(range, true);
+  fixture.clipboard.remove(range, false);
+  assert.equal(
+    fixture.grid.block.source,
+    "|     |     |\n| --- | --: |\n|     |     |",
+  );
+  assert.deepEqual(opened, [
+    [{ row: 0, column: 0 }, 0],
+    [{ row: 1, column: 1 }, 0],
+  ]);
 });
 
 test("an obsidian/table payload that is not rows of text is ignored for the text", () => {
@@ -414,12 +504,13 @@ test("an obsidian/table payload that is not rows of text is ignored for the text
     const event = {
       defaultPrevented: false,
       clipboardData: {
+        types: [],
         getData: (type: string) =>
           type === "obsidian/table" ? JSON.stringify({ rows }) : "plain\ttext",
       },
       preventDefault() {},
     };
-    fixture.clipboard.paste(event as unknown as ClipboardEvent);
+    fixture.clipboard.pasting.paste(event as unknown as ClipboardEvent);
     assert.deepEqual(
       parseTable(fixture.grid.block.source)!.rows[1]!.map((cell) => cell.text),
       ["plain", "text"],
@@ -437,11 +528,12 @@ test("paste prefers obsidian/table rows over plain text", () => {
   fixture.selection.range = range;
   const event: {
     defaultPrevented: boolean;
-    clipboardData: { getData(type: string): string };
+    clipboardData: { types: string[]; getData(type: string): string };
     preventDefault(): void;
   } = {
     defaultPrevented: false,
     clipboardData: {
+      types: [],
       getData(type: string) {
         if (type === "obsidian/table") {
           return JSON.stringify({
@@ -456,8 +548,292 @@ test("paste prefers obsidian/table rows over plain text", () => {
       event.defaultPrevented = true;
     },
   };
-  fixture.clipboard.paste(event as unknown as ClipboardEvent);
+  fixture.clipboard.pasting.paste(event as unknown as ClipboardEvent);
   assert.match(fixture.grid.block.source, /Zed/);
   assert.match(fixture.grid.block.source, /99/);
   assert.doesNotMatch(fixture.grid.block.source, /ignored/);
+});
+
+test("cells copied from a table paste back cell for cell, quotes and tabs included", async () => {
+  const fixture = clipboardFixture();
+  const row = (index: number) => ({
+    anchor: { row: index, column: 0 },
+    head: { row: index, column: 1 },
+  });
+  const texts = () =>
+    parseTable(fixture.grid.block.source)!.rows.map((cells) =>
+      cells.map((cell) => cell.text),
+    );
+  for (const values of [
+    ['"yes"', '""'],
+    ["x\ty", "z"],
+  ]) {
+    fixture.grid.replace(serializeTable([["a", "b"], values], [null, null]));
+    fixture.selection.range = row(1);
+    await fixture.clipboard.copyFromMenu(row(1), false);
+    const copied = fixture.copied.at(-1)!;
+    assert.match(copied, /^\| .*\|\n\| -/);
+    fixture.clipboard.pasting.pasteText(copied, row(2));
+    assert.deepEqual(texts()[2], values);
+  }
+});
+
+function cellPaste(data: Record<string, string>) {
+  return {
+    target: {},
+    clipboardData: {
+      types: Object.keys(data),
+      getData: (type: string) => data[type] ?? "",
+    },
+  } as unknown as ClipboardEvent;
+}
+
+function openCellFixture() {
+  const fixture = clipboardFixture();
+  const opened: unknown[] = [];
+  Object.assign(fixture.inner, { dom: { contains: () => true } });
+  Object.assign(fixture.projection, {
+    close() {},
+    open: (position: unknown) => opened.push(position),
+  });
+  const paste = new CellPaste(
+    fixture.grid,
+    fixture.projection,
+    fixture.selection,
+    {},
+  );
+  return { ...fixture, paste, opened };
+}
+
+test("a paste into a cell fills cells from there, as a spreadsheet's or a table's text", () => {
+  for (const text of [
+    "x\ty\r\nz\tw\r\n",
+    "| x | y |\n| - | - |\n| z | w |",
+    "|x|y|\n|z|w|",
+  ]) {
+    const { paste, grid, opened } = openCellFixture();
+    assert.equal(paste.paste(cellPaste({ "text/plain": text })), true);
+    assert.deepEqual(
+      grid.model.rows.map((row) => row.map((cell) => cell.text)),
+      [
+        ["a", "b"],
+        ["x", "y"],
+        ["z", "w"],
+      ],
+      text,
+    );
+    assert.deepEqual(opened, [{ row: 2, column: 1 }]);
+  }
+});
+
+test("text that is one cell's stays with the cell's own paste", () => {
+  for (const text of ["x", "x\ny", "x | y", "x\n"]) {
+    const { paste, grid } = openCellFixture();
+    assert.equal(paste.paste(cellPaste({ "text/plain": text })), false, text);
+    assert.equal(grid.block.source, source);
+  }
+});
+
+test("whole rows or columns are removed, a block is only emptied", () => {
+  const table = parseTable(
+    "| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |\n| 4 | 5 | 6 |",
+  )!;
+  const cells = (top: number, left: number, bottom: number, right: number) => ({
+    anchor: { row: top, column: left },
+    head: { row: bottom, column: right },
+  });
+  assert.deepEqual(lineRemoval(table, cells(1, 0, 1, 2), true), {
+    operation: { type: "delete", axis: "row", from: 1, to: 1 },
+    focus: { row: 0, column: 2 },
+  });
+  assert.deepEqual(lineRemoval(table, cells(2, 2, 0, 1), false), {
+    operation: { type: "delete", axis: "column", from: 1, to: 2 },
+    focus: { row: 0, column: 1 },
+  });
+  // Rows off the top or the bottom leave a line beside the table.
+  assert.equal(lineRemoval(table, cells(0, 0, 1, 2), true)!.edge, -1);
+  assert.equal(lineRemoval(table, cells(2, 0, 2, 2), false)!.edge, 1);
+  const all = lineRemoval(table, cells(0, 0, 2, 2), true)!;
+  assert.equal(all.edge, undefined);
+  assert.equal(operateTable(table, all.operation), "");
+  assert.equal(lineRemoval(table, cells(1, 0, 2, 1), true), undefined);
+});
+
+test("Cut of a grid selection removes its lines; a menu Cut of one cell empties it", async () => {
+  const { clipboard, grid, selection } = clipboardFixture();
+  const removed: CellRange[] = [];
+  clipboard.removeLines = (range) => removed.push(range) > 0;
+  const row = {
+    anchor: { row: 1, column: 0 },
+    head: { row: 1, column: 1 },
+  };
+  selection.range = row;
+  await clipboard.copyFromMenu(row, true);
+  assert.deepEqual(removed, [row]);
+  assert.equal(grid.block.source, source);
+  delete selection.range;
+  Object.assign(clipboard, { projection: { inner: undefined } });
+  await clipboard.copyFromMenu({ anchor: row.anchor, head: row.anchor }, true);
+  assert.equal(removed.length, 1);
+  assert.equal(grid.model.rows[1]![0]!.text, "");
+});
+
+test("a paste into a cell is the table's when the clipboard shows several cells", () => {
+  const html = "<p>a <b>bold</b> word</p>";
+  const claims = (data: Record<string, string>) =>
+    openCellFixture().paste.claims(cellPaste(data));
+  for (const data of [
+    { "obsidian/table": '{"rows":[["x"]]}' },
+    { "text/html": "<table><tr><td>x</td></tr></table>", "text/plain": "x" },
+    { "text/html": html, "text/plain": "x\ty" },
+    { "text/html": html, "text/plain": "| x | y |" },
+    {
+      "vscode-editor-data": "{}",
+      "text/html": html,
+      "text/plain": "x\ty",
+    },
+  ] as Record<string, string>[]) {
+    assert.equal(claims(data), true, JSON.stringify(data));
+  }
+  for (const data of [
+    { "obsidian/table": '{"rows":[]}', "text/plain": "x" },
+    { "text/html": html, "text/plain": "a bold word" },
+    { "text/html": html, "text/plain": "this | that" },
+    {
+      "vscode-editor-data": "{}",
+      "text/html": "<table></table>",
+      "text/plain": "x",
+    },
+  ] as Record<string, string>[]) {
+    assert.equal(claims(data), false, JSON.stringify(data));
+  }
+});
+
+test("no paste is the table's without data, an open cell or a writable note", () => {
+  const event = cellPaste({ "text/plain": "x\ty" });
+  const { paste, inner, grid } = openCellFixture();
+  assert.equal(paste.claims({ ...event, clipboardData: null }), false);
+  Object.assign(inner, { dom: { contains: () => false } });
+  assert.equal(paste.claims(event), false);
+  Object.assign(inner, { dom: { contains: () => true } });
+  Object.assign(grid.outer, { state: { readOnly: true } });
+  assert.equal(paste.claims(event), false);
+});
+
+test("a table of one cell pasted into a cell is that cell's text", () => {
+  const { paste, inner, grid } = openCellFixture();
+  assert.equal(paste.paste(cellPaste({ "text/plain": "|x|" })), true);
+  assert.equal(inner.state.doc.toString(), "fxt");
+  assert.equal(grid.block.source, source);
+});
+
+test("lines pasted over a block of one row go into each of its cells", () => {
+  const fixture = clipboardFixture();
+  fixture.selection.range = {
+    anchor: { row: 1, column: 0 },
+    head: { row: 1, column: 1 },
+  };
+  fixture.clipboard.pasting.paste(cellPaste({ "text/plain": "one\ntwo" }));
+  assert.deepEqual(
+    parseTable(fixture.grid.block.source)!.rows[1]!.map((cell) => cell.text),
+    ["one<br>two", "one<br>two"],
+  );
+});
+
+test("a table with text after a blank line is not read as cells", () => {
+  const fixture = clipboardFixture();
+  const position = { row: 1, column: 0 };
+  fixture.selection.range = { anchor: position, head: position };
+  fixture.clipboard.pasting.paste(
+    cellPaste({ "text/plain": "| h |\n| - |\n\nrest" }),
+  );
+  assert.match(
+    parseTable(fixture.grid.block.source)!.rows[1]![0]!.text,
+    /<br><br>rest$/,
+  );
+});
+
+test("a paste over selected cells keeps them selected, the caret in the last cell written", () => {
+  const range = {
+    anchor: { row: 1, column: 0 },
+    head: { row: 1, column: 1 },
+  };
+  for (const [text, caret] of [
+    // One value fills the block.
+    ["z", { row: 1, column: 1 }],
+    // A larger grid runs past it, and the table grows.
+    ["| 1 |\n| - |\n| 2 |", { row: 2, column: 1 }],
+    ["1\t2\t3", { row: 1, column: 2 }],
+  ] as const) {
+    const fixture = clipboardFixture();
+    const { grid, selection } = fixture;
+    const replace = grid.replace.bind(grid);
+    // As the controller does for a table that changes shape.
+    grid.replace = (next: string) => {
+      delete selection.range;
+      return replace(next);
+    };
+    selection.range = range;
+    fixture.clipboard.pasting.paste(cellPaste({ "text/plain": text }));
+    assert.deepEqual(selection.range, { ...range, caret }, text);
+  }
+});
+
+test("Select all from a cell that only has a caret, as a menu opens one, takes the grid", () => {
+  const fixture = clipboardFixture();
+  fixture.inner.dispatch({ selection: { anchor: 2 } });
+  let selected: CellRange | undefined;
+  TableSelection.prototype.selectAll.call({
+    projection: fixture.projection,
+    grid: fixture.grid,
+    select(range: CellRange) {
+      selected = range;
+    },
+  } as unknown as TableSelection);
+  assert.deepEqual(selected, {
+    anchor: { row: 0, column: 0 },
+    head: { row: 1, column: 1 },
+  });
+});
+
+test("a paste over one selected cell goes in at its caret, as there is no block of one", () => {
+  const position = { row: 1, column: 0 };
+  const range = { anchor: position, head: position };
+  const opened: unknown[] = [];
+  const written: string[] = [];
+  let state = EditorState.create({ doc: "first", selection: { anchor: 5 } });
+  const selection = {
+    range: range as CellRange | undefined,
+    gridCursor: 5,
+  } as TableSelection;
+  const projection = {
+    inner: {
+      get state() {
+        return state;
+      },
+      dispatch(spec: TransactionSpec) {
+        state = state.update(spec).state;
+      },
+      focus() {},
+    },
+    active: position,
+    open(_position: unknown, at: unknown) {
+      opened.push(at);
+      delete selection.range;
+      return true;
+    },
+  } as unknown as CellProjection;
+  const pasting = new CellPaste(
+    {
+      outer: { state: EditorState.create() },
+      replace: (next: string) => written.push(next),
+    } as unknown as TableGrid,
+    projection,
+    selection,
+    {},
+  );
+  pasting.pasteText(" more", range);
+  assert.deepEqual(opened, [{ anchor: 5, head: 5 }]);
+  assert.equal(state.doc.toString(), "first more");
+  assert.deepEqual(written, []);
 });

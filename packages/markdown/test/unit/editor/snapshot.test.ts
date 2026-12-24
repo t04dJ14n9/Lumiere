@@ -85,7 +85,7 @@ test("a note's first screen is drawn with Live Preview's classes", () => {
   assert.match(html, /^<div class="mw-snapshot" aria-hidden="true"/);
   assert.match(
     html,
-    /<div class="cm-line md-heading md-h1 is-first-line"><span class="md-syntax-mark">#<\/span><span class="md-header-space"> <\/span>Title<\/div>/,
+    /<div class="cm-line md-heading md-h1 is-first-line"><wbr>Title<\/div>/,
   );
   // Hidden syntax leaves a place where a line may break, as the editor does.
   assert.match(html, /<wbr><span class="md-strong">bold<\/span><wbr>/);
@@ -108,7 +108,7 @@ test("a note's first screen is drawn with Live Preview's classes", () => {
     /<div class="cm-line md-quote" style="--quote-depth: 1">quote<\/div>/,
   );
   assert.deepEqual(text(html), [
-    "# Title",
+    "Title",
     "",
     "Some bold and italic text with code and a link and alias.",
     "",
@@ -240,7 +240,7 @@ test("the screen ends before what the editor draws as a widget", async (t) => {
       const html = snapshot(
         `# Before\n\nBefore text.\n\n${block}\n\nAfter text.\n`,
       );
-      assert.deepEqual(text(html), ["# Before", "", "Before text.", ""]);
+      assert.deepEqual(text(html), ["Before", "", "Before text.", ""]);
     });
   }
 });
@@ -248,14 +248,21 @@ test("the screen ends before what the editor draws as a widget", async (t) => {
 test("a note that starts with something it cannot draw has no snapshot", () => {
   for (const source of [
     "| a | b |\n| - | - |\n",
-    "**bold** first\n\nText",
-    "- item first\n\nText",
-    "> quote first\n\nText",
-    "```ts\ncode\n```\n",
     "---\nrule first? no, this is a rule\n",
     "",
   ]) {
     assert.equal(snapshot(source), "", JSON.stringify(source));
+  }
+});
+
+test("a note's first line is drawn as any other: nothing is revealed at opening", () => {
+  for (const [source, drawn] of [
+    ["**bold** first\n\nText", ["bold first", "", "Text"]],
+    ["- item first\n\nText", ["•item first", "", "Text"]],
+    ["> quote first\n\nText", ["quote first", "", "Text"]],
+    ["```ts\ncode\n```\n", ["", "code", "", ""]],
+  ] as const) {
+    assert.deepEqual(text(snapshot(source)), drawn, JSON.stringify(source));
   }
 });
 

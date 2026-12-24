@@ -1,5 +1,5 @@
 import { Schema } from "@workshop/core";
-import { matchLine } from "./protocol";
+import { details } from "./protocol";
 export const startup = Schema.object({ query: Schema.string().max(4096) });
 export const submission = Schema.object({
   id: Schema.number().min(1),
@@ -10,7 +10,7 @@ export const submission = Schema.object({
       tags: Schema.array(Schema.string()),
       properties: Schema.record(Schema.unknown()),
     }).optional(),
-    kind: Schema.union(["markdown", "canvas", "file"]).optional(),
+    kind: Schema.union(["markdown", "canvas", "base", "file"]).optional(),
   }),
 });
 const ready = Schema.object({
@@ -23,12 +23,14 @@ const failed = Schema.object({
   type: Schema.union(["error"]),
   message: Schema.string(),
 });
+/** A hit's rows are found in the worker, since they run user regexes. */
 const matched = Schema.object({
   type: Schema.union(["result"]),
   id: Schema.number().min(1),
   matched: Schema.boolean(),
-  /** A hit's content lines, found in the worker since they run user regexes. */
-  matches: Schema.array(matchLine).max(100).optional(),
+  /** A tag row needs the note's text: send the document again with it. */
+  needsText: Schema.boolean().optional(),
+  details: details.optional(),
 });
 const rejected = Schema.object({
   type: Schema.union(["rejected"]),

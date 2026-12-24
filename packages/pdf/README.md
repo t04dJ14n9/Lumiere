@@ -1,11 +1,12 @@
 # VSCodian PDF
 
-[![CI](https://github.com/t04dJ14n9/vscode-embedPDF/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/vscode-embedPDF/actions/workflows/ci.yml)
+[![CI](https://github.com/t04dJ14n9/VSCodian/actions/workflows/ci.yml/badge.svg)](https://github.com/t04dJ14n9/VSCodian/actions/workflows/ci.yml)
 
 A VSCodian PDF viewer for VS Code and Cursor, built on [EmbedPDF](https://www.embedpdf.com/)
 3 and its PDFium engine. Select text and choose **Copy Link for Agents**: the
-clipboard gets an `@papers/a.pdf#page=3` locator and the quoted text, ready
-to paste into an agent chat. Opening the PDF paints **backlink overlays**
+clipboard gets an `@papers/a.pdf#page=3` locator and the quoted text (a long
+selection: the locator alone, naming the passage), ready to paste into an
+agent chat. Opening the PDF paints **backlink overlays**
 from vault Markdown links to it (`[label](papers/a.pdf#page=3:~:text=…)`). Right-click
 selected text to **Highlight**, **Underline**, **Strikeout** or **Squiggly** it; the marks
 never change the PDF: they are kept in the workspace's `.vscodian/pdf-annotations/`. Region / box selection
@@ -45,11 +46,11 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   `AxisLock` decides it once per gesture, as in the Markdown editor. See
   [View controls](docs/view-controls.md) for settings, commands and native
   EmbedPDF support.
-- **Controls in VS Code's own UI.** By default the viewer has no toolbar of
+- **Controls in VS Code's own UI.** The viewer has no toolbar of
   its own: find, zoom, fit and the selection tool are buttons in the editor
   title bar, and the page, zoom and **View** are in the status bar. Click **Page 4 / 15**
   to go to a page, or the zoom to pick one (or type one, such as `140`). See
-  [Toolbar and shortcuts](#toolbar-and-shortcuts) for the other layouts.
+  [Toolbar and shortcuts](#toolbar-and-shortcuts).
 - **Select Region tool (opt-in).** Off by default. Turn on
   `vscodian.pdf.regions.enabled` to draw a region even over text (a paragraph
   with its equation, a table with its caption); Escape puts the tool down.
@@ -82,13 +83,14 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   with no button ends the drag), focus leaves the viewer, or the document
   ends. That is the accepted price of letting a still hold run over several
   pages.
-- **Passage highlights = vault Markdown.** A note's Markdown link to
+- **Passage highlights = vault Markdown.** A note's Markdown link, in its
+  text or as a property's whole value, to
   `papers/a.pdf#page=N:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
-  to highlight writes them; links written as `#page=N#:~:text=…` before still
-  work): the viewer paints
+  to highlight writes them): the viewer paints
   **backlink overlays** from those links (hover preview, click opens the
-  note; Del ignores overlays). **Copy Link for Notes** writes such a link for
+  note in VSCodian, beside the PDF or in the editor group that already has it;
+  Del ignores overlays). **Copy Link for Notes** writes such a link for
   a selection. The notes that link to the PDF in front, page-only links
   included, are listed by VSCodian's **Backlinks** view (in the VSCodian side
   bar, on by default; its status bar count follows the PDF tab too).
@@ -97,7 +99,7 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
 - **Annotate from the context menu.** There is no Annotate mode or button.
   Select text and right-click: **Highlight**, **Underline**, **Strikeout**
   or **Squiggly**, side by side, then **Highlight with Note**; **Copy Link for
-  Agents** hands the text to an agent. The keys are Preview's: ⌃⌘H
+  Agents** hands the selection to an agent. The keys are Preview's: ⌃⌘H
   highlights, ⌃⌘U underlines and ⌃⌘S strikes out the selected text
   (Ctrl+Alt+H / U / S on Windows and Linux). Right-click one of your marks
   for **Edit Note…**, **Change Color** ▸ (six colours; new highlights take the
@@ -125,23 +127,30 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   source, stay as they are. The same PDF anywhere (in `inbox/`, then
   captured into `.raw/`) shows the same annotations, and a renamed or moved
   copy keeps them. The file is an EmbedPDF annotation bundle
-  (`embedpdf/annotations`). VSCodian leaves annotation files written by
-  VSCodian 0.1.61 or earlier untouched and no longer reads them.
+  (`embedpdf/annotations`).
   - **The same PDF in two panes or windows.** Each pane sends the host the marks it
-    added, changed or deleted. The host applies those edits to the latest
-    annotation file and sends the result to all panes showing the PDF.
-    Edits awaiting a save remain visible. A pane in another VS Code window watches the
+    added, changed or deleted as soon as it has them, without waiting for the
+    save before. The host applies them in the order they were sent to the
+    latest annotation file, whether or not the tab is still open, and sends the
+    result to all panes showing the PDF. Saves that arrive while the file is
+    being written go into the next write together. If a write fails, it is
+    tried again with the saves that came meanwhile; with none, the pane keeps
+    its edits for the next save or **Retry**. A note still in its field when
+    the tab closes or the webview reloads is written too. Edits awaiting a save
+    remain visible. A pane in another VS Code window watches the
     annotation file and shows the change when it lands on disk, merged with
     the marks it has not saved yet (a local annotation file only: a remote
     or virtual one shows it when the PDF is reopened). A mark changed in
-    two panes at once keeps the last save's version.
-  - **PDF: Save Annotations into This PDF** writes them into the file after
+    two panes at once keeps the last save's version. A mark another pane or
+    window changes or deletes empties this pane's Undo and Redo, which would
+    otherwise take that change back.
+  - **VSCodian PDF: Save Annotations into This PDF** writes them into the file after
     you confirm (its SHA-256 changes). It refuses PDFs in
     `vscodian.pdf.annotations.protectedFolders` (default `[".raw"]`). The
     extension writes the PDF only for a save this command (or its Retry)
     asked the viewer for, and checks the protected folders again just
     before writing, for the path and for the file a symbolic link leads to.
-  - **PDF: Export Annotated Copy…** writes a new PDF with them, for sharing.
+  - **VSCodian PDF: Export Annotated Copy…** writes a new PDF with them, for sharing.
     It never replaces a file: a destination that already exists (a symbolic
     link to one included) or lies in a protected folder is refused, so choose
     a new name.
@@ -172,7 +181,7 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   `[Methods](paper.pdf#page=5)` with wikilinks off). The extension reads the
   bookmarks with its own PDFium, started on the first request, from PDFs up to
   200 MB, and rereads a PDF only when it changes.
-- **Copy Link for Agents.** Right-click the PDF (or run **PDF: Copy Link for
+- **Copy Link for Agents.** Right-click the PDF (or run **VSCodian PDF: Copy Link for
   Agents**). With text selected, the clipboard gets the page's `@` locator, a
   blank line, the quoted text and a newline:
 
@@ -182,13 +191,15 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   > selected text
   ```
 
+  A selection over 1,000 characters is not quoted: the locator alone, naming
+  the passage by its first and last words
+  (`@papers/paper.pdf#page=3:~:text=First%20words,last%20words`).
   With nothing selected, it copies the reading page's locator:
   `@papers/paper.pdf#page=N`. Clipboard only — it does
   **not** open agent chat. ⌘C / Ctrl+C still copies plain selected text,
   with its line and paragraph breaks.
   `vscodian.pdf.copyLinkForAgent.target` only chooses where **Send IDE
-  Context to Agent…** goes (`cursor` and `chat` remain for older settings and
-  only copy). Region `viewrect=` locators appear only when
+  Context to Agent…** goes. Region `viewrect=` locators appear only when
   `vscodian.pdf.regions.enabled` is on. Contract:
   `packages/agents/docs/agent-handoff-format.md`.
 
@@ -202,6 +213,9 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
 
   [p. 3](/papers/paper.pdf#page=3:~:text=selected%20text)
   ```
+
+  On one of your text marks (highlight, underline and so on) it copies what
+  the mark covers, the same way.
 
   Pasted into a note, the link opens the PDF at the selected passage,
   scrolled to near the top and flashed, and shows as a backlink overlay on it
@@ -217,7 +231,7 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   `vscodian.markdown.vault.rootMarkers`, and nothing checks that the note you
   paste into is in the same vault.
 
-- **Open Location.** **PDF: Open Location…** takes a link an agent printed and
+- **Open Location.** **VSCodian PDF: Open Location…** takes a link an agent printed and
   opens that page with the box highlighted, or scrolls to and flashes the
   passage its `#page=N:~:text=…` names.
 
@@ -231,7 +245,7 @@ editor, and the Outline shows only the active PDF's bookmarks. That is as it
 should be, and it is unchanged. The fix is a panel inside the viewer, which goes
 with the PDF wherever it is.
 
-- **Turning it on.** **PDF: Toggle Side Panel**, from the Command Palette or
+- **Turning it on.** **VSCodian PDF: Toggle Side Panel**, from the Command Palette or
   the viewer's right-click menu, or the button in the editor
   title bar (`layout-sidebar-left-off` to show it, `layout-sidebar-left` to hide
   it, as VS Code's own side bar toggles; a floating window has the title bar
@@ -319,7 +333,7 @@ the setting at the next move after it changes.
 
 ![The viewer with its controls in the editor title bar and the status bar](docs/images/toolbar-chrome-dark.png)
 
-`vscodian.pdf.toolbar.mode` is `chrome` (status bar) or `none`. **PDF: Choose
+`vscodian.pdf.toolbar.mode` is `chrome` (status bar) or `none`. **VSCodian PDF: Choose
 Toolbar Location…** (also in the editor's **…** menu) switches it, and every
 open PDF follows at once.
 
@@ -330,7 +344,7 @@ open PDF follows at once.
 
 ![The zoom picker, opened from the status bar](docs/images/toolbar-zoom-picker.png)
 
-Every action is also a **PDF:** command with a shortcut, active while a PDF
+Every action is also a **VSCodian PDF:** command with a shortcut, active while a PDF
 editor has focus (not in a text field, the side bar or the panel):
 
 | Action                 | Windows / Linux           | macOS               |
@@ -350,12 +364,16 @@ editor has focus (not in a text field, the side bar or the panel):
 
 ⌥Arrow on macOS is what Preview does to turn pages keeping the zoom (confirmed by the user, not by Apple documentation). Plain Alt+←/→ stay VS Code's Go Back / Forward, which is why Windows and Linux use Ctrl+Alt+Arrow.
 
+As in other PDF readers, Space and Shift+Space move a screen forward and back
+like Page Down and Page Up (on a button Space presses it instead),
+and Home and End go to the first and the last page; Back returns from those.
+
 By default (`vscodian.pdf.view.arrowsKeepPlace`) plain ←/→ turn the page keeping the zoom and the place in it, and ⌥←/→ (Ctrl+Alt+←/→ on Windows and Linux) take the arrows' other meaning: pan a zoomed page and turn it at its edge, to the top of the next page. Turn the setting off to swap them back. ↑/↓ always pan, and ⌥↑/↓ always keep the place.
 
 While a PDF has focus, these take over the editor-wide meanings of the same
 keys (Ctrl+G is Go to Line elsewhere, Ctrl+0 focuses the side bar, Ctrl+= zooms
 the window). Set `vscodian.pdf.keyboardShortcuts` to `false` to leave every key
-to VS Code (the **PDF:** commands remain, unbound, for **Keyboard Shortcuts**).
+to VS Code (the **VSCodian PDF:** commands remain, unbound, for **Keyboard Shortcuts**).
 Some desktops keep Ctrl+Alt+T for opening a terminal; rebind it there if so.
 
 The editor title bar keeps the viewer's actions in its **…** menu (the menu
@@ -371,11 +389,11 @@ ends in a strip with the same controls.
 
 ## Settings
 
-**PDF: Open Settings** opens the Settings editor on this extension; **PDF: Change Setting…** lists every setting and edits it by type; there are also toggles for smooth scrolling and keyboard shortcuts. See [docs/settings.md](docs/settings.md).
+**VSCodian PDF: Open Settings** opens the Settings editor on this extension; **VSCodian PDF: Change Setting…** lists every setting and edits it by type; there are also toggles for smooth scrolling and keyboard shortcuts. See [docs/settings.md](docs/settings.md).
 
 ## Zen mode
 
-**PDF: Enter Zen Mode** (`Ctrl+Alt+Z`, `Ctrl+Cmd+Z` on macOS) is VS Code's Zen Mode for the PDF. The status bar is hidden while it lasts, so the PDF controls are the keyboard shortcuts and the command palette (and the strip at the foot of the viewer's [side panel](#side-panel), if you leave it open: zen does not hide it); the same key, **PDF: Exit Zen Mode** or Escape Escape leaves it. See [docs/zen.md](docs/zen.md); not tried in Cursor.
+**VSCodian PDF: Enter Zen Mode** (`Ctrl+Alt+Z`, `Ctrl+Cmd+Z` on macOS) is VS Code's Zen Mode for the PDF. The status bar is hidden while it lasts, so the PDF controls are the keyboard shortcuts and the command palette (and the strip at the foot of the viewer's [side panel](#side-panel), if you leave it open: zen does not hide it); the same key, **VSCodian PDF: Exit Zen Mode** or Escape Escape leaves it. See [docs/zen.md](docs/zen.md); not tried in Cursor.
 
 ## macOS Look Up
 
@@ -405,17 +423,42 @@ A selection across pages has one locator line per page. A path with spaces,
 so the locator stays one token. It is not a Markdown link: pasted into a
 note, it is neither clickable nor a backlink overlay.
 
-Backlink overlays read a note's link path the way the Markdown editor opens
-it: `./`, `../` and a bare name from the note's folder, a leading `/` from the
-workspace folder's root, and any other foldered path (`papers/a.pdf`) from that
-root, or from the note's folder when the root has no such file. In a
-multi-root workspace a note's links reach only PDFs in its own workspace
-folder.
+A selection over 1,000 characters (as it would be quoted, before the `> `) is
+not quoted, only located. With no quote to say which passage was meant, a text
+selection's or text mark's locator names it, as a Copy Link for Notes link
+does (below), one line per selected page:
 
-**PDF: Open Location…** takes a pasted locator or link, and clicking a
+```text
+@papers/attention.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention,of%20the%20values
+```
+
+A page whose passage cannot be told is the page alone.
+
+Backlink overlays read a note's link path the way the Markdown editor opens
+it, which is the PDF a click on the link opens: `./` and `../` from the note's
+folder, a leading `/` from the vault's root, any other foldered path
+(`papers/a.pdf`) from that root, or from the note's folder when the root has no
+such file, and a bare name (`a.pdf`, what a suggested Markdown link writes for a
+unique name) beside the note, else at the root, else wherever the vault finds
+it. The vault is the nearest folder, from the PDF's own up to its workspace
+folder, that holds one of `vscodian.markdown.vault.rootMarkers` (`.obsidian`),
+else the workspace folder, and a note's links reach only PDFs in its own vault.
+
+The overlays come from the same vault index as the Backlinks view, so a link
+in an open note counts before it is saved. The index is built when it is first
+needed, in the background after the PDF shows its first page; the overlays
+appear when it is ready. Limits:
+
+- A PDF in a hidden folder (such as `.raw`), in `node_modules` or hidden by
+  `files.exclude` has no backlinks: the index does not list it, and notes
+  there are not indexed either.
+- A PDF outside every workspace folder shows the links that name it by an
+  absolute path or `file:` URL in the vaults already open in the window.
+
+**VSCodian PDF: Open Location…** takes a pasted locator or link, and clicking a
 Markdown link opens that page, and shows an overlay on a passage when the link
-names one. A link with a text directive (`#page=N:~:text=…`, or the older
-`#page=N#:~:text=…`) opens at the passage: the viewer finds it on that page
+names one. A link with a text directive (`#page=N:~:text=…`) opens at the
+passage: the viewer finds it on that page
 with the resolver the overlays use (no other page's text is read), scrolls so
 its first line is near the top, as a box link does, and flashes its lines. A
 passage that is not on the page, or a PDF whose text cannot be read, opens the
@@ -423,10 +466,9 @@ page alone, and a reader who scrolls or presses a key before the passage is
 found keeps their place. A link with a box (`&viewrect=…`) opens at the box.
 Native Cmd/Ctrl-click links in Markdown source and the agent bridge's
 `open_pdf_location` read the directive too. The text Copy Link for Notes
-copies opens as well when pasted into **PDF: Open Location…**: its path from
+copies opens as well when pasted into **VSCodian PDF: Open Location…**: its path from
 the vault root (`/papers/a.pdf`) is tried in the workspace folders after the
 same path on disk (it is the folder's when the vault is the workspace folder).
-Legacy `#page=N&viewrect=…` links still open best-effort.
 
 When **regions are enabled**, a region's locator may include RFC 8118
 `viewrect=left,top,width,height` (PDF points from the page's top-left). MCP
@@ -448,15 +490,15 @@ The quote is the one Copy Link for Agents writes (every line quoted with `> `,
 an empty line a bare `>`), then a blank line, then the link, then a newline.
 A selection across pages has one link per page on the one line, separated by
 `, ` (`[p. 4](…), [p. 5](…)`), each link with its own page's part of the text.
-A region adds `&viewrect=…` when regions are enabled, as the agent text does.
+A region adds `&viewrect=…` when regions are enabled, as the agent text does;
+a text mark whose link names its passage needs none.
 With nothing selected it is the reading page's link alone. A path with
 spaces, `#` or parentheses is percent-encoded, so the destination stays one
 token.
 
-A text selection's link ends in a WICG text directive, right after the page
+A text selection's link (and a text mark's) ends in a WICG text directive, right after the page
 (`#page=3:~:text=…`, one `#`), so the PDF can paint the passage as a backlink
-overlay where the note links to it. Notes written by older versions have
-`#page=3#:~:text=…`; both are read. The directive is short:
+overlay where the note links to it. The directive is short:
 
 - A passage of up to about ten words is named whole: `text=<passage>`.
 - A longer one by its two ends, `text=<start>,<end>`, about five words of each
@@ -477,13 +519,13 @@ overlay where the note links to it. Notes written by older versions have
 The viewer works the passages out with the page text it already has when it
 reports the selection (`webview/selection-passages.ts`,
 `shared/note-link-passage.ts`), so a page whose text cannot be read (a PDF
-that forbids copying) is linked by the page alone. Copy Link for Agents is
-unchanged: an `@` locator, no directive.
+that forbids copying) is linked by the page alone. Copy Link for Agents uses
+the same passages, only when it does not quote the selection.
 
 ## Agent bridge (MCP, experimental, off by default)
 
 Instead of pasting, an agent can ask the viewer for what you have selected.
-Turn on `vscodian.pdf.agentBridge.enabled` (or run **PDF: Copy MCP Setup
+Turn on `vscodian.pdf.agentBridge.enabled` (or run **VSCodian PDF: Copy MCP Setup
 for Claude Code / Codex…**, which offers to) and the extension starts a local
 [MCP](https://modelcontextprotocol.io/) server with these tools. In a folder
 that is not trusted the server does not run, and Copy MCP Setup says so; it
@@ -491,12 +533,12 @@ starts when the folder is trusted.
 
 | Tool                         | What it does                                                                                                                                                                                                                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_current_pdf_selection`  | The text or region selected in the PDF you last looked at: the same text Copy Link for Agents copies, and for a region its PNG snapshot.                                                                                                                                                           |
-| `get_current_note_selection` | The selection in VSCodian (the same extension), as `@path#lines` and the quoted text (the same text as its Copy Link for Agents; see `packages/agents/docs/agent-handoff-format.md`).                                                                                                              |
+| `get_current_pdf_selection`  | The text or region selected in the PDF you last looked at: its locator and the whole quote, however long (Copy Link for Agents leaves a long quote out), and for a region its PNG snapshot.                                                                                                       |
+| `get_current_note_selection` | The selection in VSCodian (the same extension), as `@path#lines` and the whole quoted text, however long (Copy Link for Agents leaves a long quote out; see `packages/agents/docs/agent-handoff-format.md`).                                                                                      |
 | `get_ide_context`            | Where you are in VSCodian's notes and PDFs, as JSON (below). Also the resource `vscodian://ide-context`, for agents that can @-mention MCP resources.                                                                                                                                              |
 | `open_pdf_location`          | Opens a `path#page=N&viewrect=…` or `path#page=N:~:text=…` link in the viewer, at the box or the passage, and says which page it opened. A PDF that is already open is shown where it is (no new tab); otherwise it opens beside the editor you are in. The keyboard focus, the active group and the editor in front do not change. The PDF must be in the workspace.                                                                                                                                        |
 | `get_pdf_info`               | A PDF's page count, the page and zoom you are at, its bookmarks (title, page and depth; the first 200), its SHA-256, and whether it is in `vscodian.pdf.annotations.protectedFolders`. `path` is optional: the last PDF you viewed. Page count, position, bookmarks and hash are those of the **open** viewer; a PDF that is not open reports only that. Document metadata is not read yet. |
-| `find_notes_citing_pdf`      | The Markdown notes that link to a PDF (`[p. 3](papers/paper.pdf#page=3)`), each with the page, the quoted passage and the region the link names (the first 100). `path` is optional: the last PDF you viewed. Notes are indexed in the background once a PDF is open in the window.            |
+| `find_notes_citing_pdf`      | The Markdown notes that link to a PDF (`[p. 3](papers/paper.pdf#page=3)`), each with the page, the quoted passage and the region the link names (the first 100). `path` is optional: the last PDF you viewed. Unsaved edits of open notes count. The first call in a vault waits while its notes are indexed. |
 | `get_pdf_page_text`          | The text of pages of a PDF (`firstPage`, optional `lastPage`; 1-based), as PDFium extracts it, line breaks as `\n`. At most 20 pages and about 50,000 characters a call: `truncated` and `nextPage` say where to carry on. |
 | `find_in_pdf`                | Where a text occurs in a PDF: case and whitespace (line breaks included) do not matter. The total `count`, and the first `maxResults` (default 20, at most 50) as page, a one-line snippet of about 160 characters and a link that opens the page at the match. Plain text, no patterns. |
 | `locate_pdf_quote`           | Which page holds a quoted passage (`quote`, optional `prefix`, `suffix` and `page`), matched like a browser's text fragment, with a link to it. One match per page (the first place on it), at most 10 pages; `ambiguous` is true when more than one page matches, and nothing found is `found: false`, not an error. |
@@ -521,7 +563,9 @@ folders** and nothing else: a path outside them, a `..` or a symbolic link
 that leads out, and a file that is missing all get the same refusal, which
 does not say whether the file exists. Left out, `path` is the PDF you last
 viewed, wherever it is. A path in two folders of a multi-root workspace is
-refused as ambiguous (give an absolute path).
+refused as ambiguous (give an absolute path). A leading `/` that names no PDF
+of the workspace on disk is read from the workspace folders, as **Copy Link for
+Notes** writes it.
 
 `get_ide_context` reads the IDE context packet that **Copy IDE Context** builds
 (`packages/agents/src/ide-context`: scrubbed and truncated to its caps, 8,000
@@ -560,7 +604,7 @@ needed.
   **Cursor Settings → Tools & MCPs**: the server is listed as
   `extension-agent-pdf-viewer`, connected, with its tools.
 - **Claude Code** and **Codex** connect through the same small stdio shim:
-  **PDF: Copy MCP Setup for Claude Code / Codex…** copies the `claude mcp add …`
+  **VSCodian PDF: Copy MCP Setup for Claude Code / Codex…** copies the `claude mcp add …`
   or `codex mcp add …` command (or a config snippet) to run once; on Windows
   each command comes in a PowerShell and a cmd form, and the cmd form is left
   out when the shim's path contains `%`, which cmd would expand. The shim picks
@@ -576,16 +620,6 @@ a real-VS Code test (`test/vscode/agent-bridge-mcp.spec.ts`), but the Cursor
 registration is checked by unit tests against the API's shape, not by an
 automated test against a running Cursor (it was checked by hand in Cursor
 3.30.14: **Cursor Settings → Tools & MCPs** listed the server as connected). The server now exposes 10 tools and 1 resource.
-
-## Selection envelope
-
-Other extensions can ask for the current PDF selection as data, without the
-clipboard. `vscodeEmbedPdf.bridge.envelope` returns a Workbench v1 envelope
-(`producer` `"pdf"`) for the PDF you last looked at: the same shape VSCodian's `parseBridgeEnvelope` already consumes (`capturedAt`,
-`source.identity` / `kind` / `media`, `locator`, `view`, `selection`,
-`revision`). VSCodian is the aggregator and may call this command;
-this command does not call VSCodian back. Copy Link for Agents still copies
-the same source-link text. See [docs/bridge-envelope.md](docs/bridge-envelope.md).
 
 ## Opening a location from another extension
 
@@ -631,7 +665,7 @@ src/
 │   ├── list-window.ts, thumbnails.ts, tree-keys.ts, outline-tree.ts,
 │   │                     annotation-rows.ts  what the panel's lists show and do
 │   ├── view-state.ts     page and zoom reported by the viewer; view actions
-│   ├── toolbar-settings.ts  toolbar modes; old floating-bar values still parse
+│   ├── toolbar-settings.ts  the toolbar modes
 │   ├── picture-swap.ts   a page keeps its picture until the next is decoded
 │   ├── annotation-merge.ts  two panes' saves of one annotation file, merged by mark
 │   └── geometry.ts       page rectangles
@@ -671,8 +705,7 @@ src/
     ├── password-prompt.tsx     a locked PDF's password
     ├── engine.tsx, plugins.ts  PDFium in a worker (main-thread fallback);
     │                           the plugins EmbedPDF 3 runs (stage, render, …)
-    ├── viewer.tsx              toolbar, search, the Stage and its pages
-    ├── toolbar.tsx             the slim bar's controls
+    ├── viewer.tsx              search, the side panel, the Stage and its pages
     ├── view-sync.ts            page and zoom to the extension, its actions back
     ├── tool-mode.ts            the Select Text and Select Region tools
     ├── page.tsx, page-links.tsx  one page's layers in the Stage
@@ -707,9 +740,9 @@ network requests.
 
 ### Local PDF jump history
 
-`PDF: Back to Previous Location` and `PDF: Forward to Next Location` return
+`VSCodian PDF: Back to Previous Location` and `VSCodian PDF: Forward to Next Location` return
 through deliberate jumps in the current PDF editor. They also appear in the
-editor title and the slim PDF toolbar. These are separate from Previous/
+editor title. These are separate from Previous/
 Next Page and VS Code's file-level Back/Forward. No native or Vim shortcut changes.
 
 Each open PDF pane keeps up to 100 locations in extension-host memory: page,
@@ -737,7 +770,7 @@ pnpm build            # dist/extension.js and dist/webview/
 pnpm check            # lint, typecheck, unit tests
 pnpm test:browser     # the viewer in Chromium, with a stand-in for VS Code
 pnpm test:vscode      # the packaged extension in a real VS Code window (CI runs it too)
-pnpm check:full       # check, test:browser and test:vscode, in that order
+pnpm check:full       # check, test:browser, test:quality and test:vscode, in that order
 pnpm package          # production build and .vsix
 ```
 
@@ -772,16 +805,9 @@ folder before it runs a `command:` link, and VSCodian's links to a PDF in a
 note are such links.) Run the native suites sequentially; they use the same
 throwaway test directory.
 
-**Before every push run `pnpm check` and `pnpm test:browser`. Before merging a
-pull request, and before pushing a change to editor integration, run the full
-local check, `pnpm check:full`**. It runs `pnpm check`, `pnpm test:browser` and
-`pnpm test:vscode` sequentially, stopping at the first failure. `pnpm check`
-already includes unit tests; no separate unit run is needed. The full local
-check does not include the separate CI packaging/size, secret-scan or advisory
-audit gates listed below. GitHub Actions runs the real-VS Code specs too (the
-`vscode` job, in the VS Code release pinned in the repository's
-`test/vscode/vscode-version`).
-AGENTS.md says what counts as editor integration.
+Which of these run before a push and before a merge is in
+[AGENTS.md](../../AGENTS.md). `pnpm check:full` stops at the first failure and
+does not include CI's packaging, size, secret-scan or audit jobs.
 
 On a shared machine, run one heavy suite at a time and use a private X display
 for the VS Code tests. The browser harness uses port 8990 and can reuse an
@@ -795,7 +821,7 @@ coordinate in the tests is known.
 
 ## CI and quality gates
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull
+[`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs on every pull
 request and on pushes to `main`. Each job, and how to run it locally:
 
 | Job                       | What it proves                                                                                                                                                                                         | Locally                                                       |
@@ -808,17 +834,16 @@ request and on pushes to `main`. Each job, and how to run it locally:
 | `secret-scan`             | gitleaks finds no secrets in the git history                                                                                                                                                           | `gitleaks git --redact .`                                     |
 | `audit (advisory)`        | `pnpm audit --prod`; a warning, never a failure                                                                                                                                                        | `pnpm audit --prod`                                           |
 
-The real-VS Code specs (`pnpm test:vscode`) are not a CI job: run them locally
-before merging (see Development). Cursor cannot run in CI either, so test it
-by hand with
+CI's `vscode` jobs run the real-VS Code specs (`pnpm test:vscode`) in a pinned
+VS Code release. Cursor cannot run in CI, so test it by hand with
 `VSCODE_EXECUTABLE=<cursor executable> pnpm test:vscode`. CI never
 uses API keys or other secrets. Dependabot proposes grouped npm and
 GitHub Actions updates weekly.
 
 Pushing a tag `v<version>` that matches `package.json` runs
-[`release.yml`](.github/workflows/release.yml). It checks that the tag's
-commit is on `main`, runs `pnpm test:browser` and `pnpm test:quality` on it,
-then `pnpm check`, Marketplace Trusted Publishing, and a GitHub Release
+[`release.yml`](../../.github/workflows/release.yml). It checks that the tag's
+commit is on `main`, runs `pnpm test:browser`, `pnpm test:quality` and the
+real-VS Code suites on it, then `pnpm check`, Marketplace Trusted Publishing, and a GitHub Release
 with the VSIX attached. The version's `CHANGELOG.md` heading picks the
 channel: `(pre-release, …)` packages with `pnpm package:pre-release` and
 publishes a pre-release (a GitHub pre-release too), any other heading
@@ -830,7 +855,7 @@ the repository.
 ## License
 
 MIT. Third-party licenses (EmbedPDF, PDFium, React) are in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ### Precise links from the built-in Markdown editor
 

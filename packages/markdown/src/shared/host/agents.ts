@@ -30,10 +30,10 @@ export interface AgentHost {
    * in this window or another, never replaces it.
    */
   writeScratchFile(name: string, text: string): Promise<string>;
-  /** The editor's tabs and diagnostics for an IDE context packet; absent where the editor has none. */
-  ideContextHost?(): IdeContextHostApis;
-  /** Where IDE context packets go for agents that read files (Codex); absent where none can. */
-  readonly ideContextTemp?: IdeContextTemp;
+  /** The editor's tabs and diagnostics for an IDE context packet. */
+  ideContextHost(): IdeContextHostApis;
+  /** Where IDE context packets go for agents that read files (Codex). */
+  readonly ideContextTemp: IdeContextTemp;
 }
 
 /** The shared temp folder agents read IDE context packets from. */

@@ -15,11 +15,13 @@ import { editGroup } from "../document/api";
 import { CellSource, cellSyntax } from "./cell-source";
 import { followNoteReadOnly, nestedSync, noteReadOnly } from "../editor/api";
 import { watchNoteReadOnly } from "./cell-read-only";
+import { cellCopy } from "./cell-copy";
 import type { Action, TableEnvironment } from "./environment";
 import { cellNavKey, cellNavigation, type CellStep } from "./navigation";
 import { installCellWordNavigation } from "./word-navigation";
 import type { WordMotion } from "./word-motion";
 import { t } from "@workshop/l10n";
+import { noteMotionKeys, type NoteMotion } from "./note-motion-keys";
 
 export type CellSelection = number | "all" | { anchor: number; head: number };
 
@@ -40,6 +42,9 @@ interface CellEditorOptions {
   arrow(step: CellStep, extend: boolean): boolean;
   word(motion: WordMotion, count: number): boolean;
   documentLine(line: number | "last"): boolean;
+  noteMotion: NoteMotion;
+  /** True when the table takes the paste (it fills cells). */
+  paste(event: ClipboardEvent): boolean;
 }
 
 let session = 0;
@@ -95,6 +100,7 @@ export class CellEditor {
           ),
           this.groups.extension,
           cellKeymap(options),
+          cellCopy(options.environment.cellHtml),
           // drawSelection hides the browser's selection; the note's layer
           // draws the cell's like the note's own. tables.css hides the stock
           // layer, which only the note's `.mw-editor` rule hid before.
@@ -266,6 +272,7 @@ export function cellKeymap(options: CellEditorOptions) {
   // run (BH-039). Insert-mode and Vim-off already reached the keymap path.
   return Prec.highest([
     EditorView.domEventHandlers({
+      paste: (event) => options.paste(event),
       keydown(event, view) {
         const nav = cellNavKey(event);
         if (!nav) {
@@ -283,6 +290,7 @@ export function cellKeymap(options: CellEditorOptions) {
     }),
     keymap.of([
       ...cellLinkKeys(options),
+      ...noteMotionKeys(options.noteMotion),
       {
         key: "Mod-s",
         run: () => options.action("save"),
@@ -300,12 +308,12 @@ export function cellKeymap(options: CellEditorOptions) {
       },
       {
         key: "Mod-b",
-        run: (view) => options.environment.wrap("**", view),
+        run: (view) => options.environment.wrap("**", view, { fromKey: true }),
         stopPropagation: true,
       },
       {
         key: "Mod-i",
-        run: (view) => options.environment.wrap("*", view),
+        run: (view) => options.environment.wrap("*", view, { fromKey: true }),
         stopPropagation: true,
       },
     ]),

@@ -21,7 +21,6 @@ const saved = viewState.parse({
   scrollTop: 25,
   scrollLeft: 3,
   mode: "source",
-  folds: { "old.md|callout": false },
 });
 
 test("view capture flushes before reading version and rejects concurrent changes", async () => {
@@ -116,16 +115,11 @@ test("restore clamps selection, replaces folds, and restores raw scroll without 
       state = state.update(spec).state;
     },
   } as unknown as EditorView;
-  const restore = {
-    ...saved,
-    anchor: 100,
-    head: 90,
-    folded: [
-      { from: 4, to: 7 },
-      { from: 9, to: 100 },
-    ],
-  };
-  foldedViewState.restore(view, restore.folded);
+  const restore = { ...saved, anchor: 100, head: 90 };
+  foldedViewState.restore(view, [
+    { from: 4, to: 7, edges: ["two", "two"] },
+    { from: 9, to: 100, edges: ["three", "three"] },
+  ]);
   createViewState(root).restoreViewState(view, restore);
   assert.equal(state.selection.main.head, state.doc.length);
   const folds: number[][] = [];
@@ -137,7 +131,7 @@ test("restore clamps selection, replaces folds, and restores raw scroll without 
   assert.equal(view.scrollDOM.scrollLeft, 3);
 });
 
-test("view-state rejects malformed fold ranges and accepts fractional scroll anchors", () => {
+test("view-state rejects malformed positions and accepts fractional scroll anchors", () => {
   assert.equal(
     viewState.parse({ ...saved, scrollAnchor: { from: 0, offset: -9.5 } })
       .scrollAnchor?.offset,
@@ -149,9 +143,6 @@ test("view-state rejects malformed fold ranges and accepts fractional scroll anc
     { scrollTop: NaN },
     { scrollTop: -1 },
     { scrollAnchor: { from: 0, offset: Infinity } },
-    { folded: [{ from: 5, to: 2 }] },
-    { folded: [{ from: 2, to: 2 }] },
-    { folds: { key: "false" } },
   ]) {
     assert.throws(() => viewState.parse({ ...saved, ...patch }));
   }

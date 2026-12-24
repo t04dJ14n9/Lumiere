@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
+import { WidgetType } from "@codemirror/view";
 import { documentTree } from "./document-tree";
 import { inlineRenderers } from "./registry";
 import { bareUrlTarget, inlineDecorations, linkClass } from "./inline";
@@ -122,6 +123,43 @@ test("custom inline renderers can retain detached context functions and replace 
     classes.push(value.spec.class);
   });
   assert.deepEqual(classes, ["custom"]);
+});
+
+test("what spans lines is replaced line by line: a plugin may not replace a line break", () => {
+  const widget = new (class extends WidgetType {
+    toDOM(): HTMLElement {
+      throw new Error("No DOM");
+    }
+  })();
+  const drawn = (doc: string) => {
+    const state = EditorState.create({
+      doc,
+      selection: { anchor: doc.length },
+      extensions: [
+        documentTree,
+        inlineRenderers.of({
+          nodes: ["Emphasis"],
+          decorate: (node, cx) => cx.replace(node.from, node.to, widget),
+        }),
+      ],
+    });
+    const replaced: string[] = [];
+    inlineDecorations(state, [{ from: 0, to: doc.length }]).between(
+      0,
+      doc.length,
+      (from, to, value) => {
+        if (value.point && from < to) {
+          const text = state.sliceDoc(from, to);
+          replaced.push(value.spec.widget ? `<${text}>` : text);
+        }
+      },
+    );
+    return replaced;
+  };
+  assert.deepEqual(drawn("a *x\ny\nz* b\n\nend"), ["<*x>", "y", "z*"]);
+  assert.deepEqual(drawn('a [x](u\n"t") b\n\nend'), ["[", "](u", '"t")']);
+  assert.deepEqual(drawn("a [x](\nu) b\n\nend"), ["[", "](", "u)"]);
+  assert.deepEqual(drawn("a *x* b\n\nend"), ["<*x*>"]);
 });
 
 test("persistent inline renderers stay decorated outside the visible range", () => {
@@ -339,7 +377,12 @@ test("labelled links leaving the vault are marked external once rendered", () =>
     linkClass(true, "Missing.md", true),
     "md-link md-link-rendered is-unresolved",
   );
-  assert.equal(linkClass(false, "https://example.com"), "md-link");
+  // Revealed, an address keeps its mark, as in Obsidian.
+  assert.equal(
+    linkClass(false, "https://example.com"),
+    "md-link md-link-external",
+  );
+  assert.equal(linkClass(false, "Target.md"), "md-link");
 });
 
 test("lazy quote continuation lines keep the quote bar (Obsidian LP / CommonMark)", () => {
@@ -457,4 +500,95 @@ test("ATX heading matches Obsidian formatting-header: single delimiter space and
     { cls: "md-syntax-mark", text: "#" },
     { cls: "md-header-space", text: " " },
   ]);
+});
+
+test("a list item that is a heading sizes its text, not its line", () => {
+  const doc =
+    "- ## 标题\r\n  - ### nested\n\n> - # quoted\n\n1. # one\n\n# plain\n\nend";
+  const state = EditorState.create({
+    doc,
+    extensions: [documentTree],
+  });
+  const lines: string[] = [];
+  const marked: [string, string][] = [];
+  inlineDecorations(state, [{ from: 0, to: state.doc.length }]).between(
+    0,
+    state.doc.length,
+    (from, to, value) => {
+      const cls: unknown = value.spec.class;
+      if (typeof cls !== "string") {
+        return;
+      }
+      if (cls.startsWith("md-heading")) {
+        lines.push(state.doc.lineAt(from).text);
+      } else if (cls.startsWith("md-list-heading")) {
+        marked.push([cls, state.sliceDoc(from, to)]);
+      }
+    },
+  );
+  assert.deepEqual(lines, ["# plain"]);
+  assert.deepEqual(marked, [
+    ["md-list-heading md-h2", "## 标题"],
+    ["md-list-heading md-h3", "### nested"],
+    ["md-list-heading md-h1", "# quoted"],
+    ["md-list-heading md-h1", "# one"],
+  ]);
+});
+
+test("HTML comments are marked like %% comments, inline and as blocks", () => {
+  const doc = [
+    "a <!-- inline --> b",
+    "",
+    "<!-- block",
+    "of two lines -->",
+    "",
+    "<!-- one --> shown <!-- two -->",
+    "",
+    "`<!-- code -->` and %%note%%",
+    "",
+    "<!-- unterminated",
+  ].join("\n");
+  const state = EditorState.create({
+    doc,
+    selection: { anchor: 0 },
+    extensions: [documentTree],
+  });
+  const comments: string[] = [];
+  inlineDecorations(state, [{ from: 0, to: doc.length }]).between(
+    0,
+    doc.length,
+    (from, to, value) => {
+      if (value.spec.class === "md-comment") {
+        comments.push(doc.slice(from, to));
+      }
+    },
+  );
+  assert.deepEqual(comments, [
+    "<!-- inline -->",
+    "<!-- block\nof two lines -->",
+    "<!-- one -->",
+    "<!-- two -->",
+    "%%note%%",
+    "<!-- unterminated",
+  ]);
+});
+
+test("a rendered link's mark takes in what is drawn at either end of its text", () => {
+  const doc = "[<kbd title=t>K</kbd>](url)\n\nend";
+  const state = EditorState.create({
+    doc,
+    selection: { anchor: doc.length },
+    extensions: [documentTree],
+  });
+  const inclusive: unknown[] = [];
+  inlineDecorations(state, [{ from: 0, to: doc.length }]).between(
+    0,
+    doc.length,
+    (_from, _to, value) => {
+      if (value.spec.attributes?.["data-href"]) {
+        inclusive.push(value.spec.inclusive);
+      }
+    },
+  );
+  assert.deepEqual(inclusive, [true]);
 });

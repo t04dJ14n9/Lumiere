@@ -6,13 +6,13 @@ superscript number in the text colour, numbered in order of first reference
 (named labels too; a repeated reference reuses its number), in Live Preview
 and inside rendered blocks. An inline `^[text]` keeps its body visible after
 the number (brackets hide; Obsidian shows the whole `^[text]` as superscript).
-Selections, Ctrl+A included, keep it rendered; only a caret inside its source
-(or the find bar's current match, as Obsidian's search highlight reveals)
-shows the faint `[^label]` for editing. Hovering or focusing it previews the
+Selections, Ctrl+A included, keep it rendered; only a caret inside its source,
+in a focused note (or a match the find bar highlights, as Obsidian's search
+highlight reveals), shows the faint `[^label]` for editing. Hovering or focusing it previews the
 footnote; clicking jumps to the definition (an inline footnote puts the caret
 in itself). A definition shows the same number before its text, set a little
-smaller; a selection touching its first line shows the faint `[^label]:`
-source. Insert Footnote adds a reference and definition in one edit.
+smaller; a selection touching its marker (`[` to `:`) shows the faint
+`[^label]:` source, as in Obsidian. Insert Footnote adds a reference and definition in one edit.
 
 ## How it works
 
@@ -35,20 +35,22 @@ inline renderer replaces each reference with a numbered widget unless a caret
 (`md-syntax-mark`). It marks definition lines (`mw-footnote-def`,
 `is-continued` for indented lines) and replaces a definition's `[^label]: `
 with its number (`mw-footnote-number`), or marks the marker
-(`mw-footnote-marker`) while a selection touches the first line. Inline widgets and
+(`mw-footnote-marker`) while a selection touches the marker. Inline widgets and
 references inside rendered blocks mount the same accessible control.
 Render preprocessing resolves references against the owning note and substitutes
 opaque placeholders; postprocessing mounts controls with pass-owned cleanup.
 Changing definitions invalidates rendered blocks. Plugin disposal removes all
 remaining references, render passes, listeners and commands.
 
-Insert Footnote works as in Obsidian 1.14: the reference goes before the
-selection (the caret after it) and the definition at the end of the note,
+Insert Footnote works as in Obsidian 1.16.2: the reference goes at the caret,
+or after the selected text, with the caret after it, and the definition at the
+end of the note,
 one blank line after the text (including when the caret is at EOF on trailing
 blanks — those blanks stay before the reference), and a popover under the
 reference edits the definition: what is typed goes there, Enter continues it
 on an indented line, and Escape or a click elsewhere closes it, back at the
 reference (`definition-popover.ts`).
+While a table cell is being edited the command does nothing.
 On an ATX or Setext heading, the reference goes in a new paragraph after the
 whole heading so its text and outline entry stay intact.
 
@@ -88,10 +90,15 @@ The feature switch is `vscodian.markdown.plugins.footnotes.enabled`.
 ## Limits and differences from Obsidian
 
 Editing and undo use the native TextDocument. Definition ranges include multiline
-continuations. Obsidian's Live Preview shows a reference as its own
+continuations. A definition inside a quote or callout counts as the note's own (an unquoted one
+with the same label wins), though a
+plain quote shows one whose body is a single word or link as raw source, and a
+rendered callout hides it. Obsidian's Live Preview shows a reference as its own
 `[^label]` source; this plugin shows numbers instead (owner decision). Like
 Obsidian's Live Preview there is no rendered footnotes
 section and no back-reference links. Obsidian's Reading view adds a
 footnotes section at the end of the note; it is declined with Reading view
-itself (owner decision, #699). Preview ancestry prevents recursive footnote enhancement. Rendered
+itself (owner decision, #699). An inline footnote already rendered in a table cell
+keeps its number and jump target when text above the table changes, until the
+cell renders again. Preview ancestry prevents recursive footnote enhancement. Rendered
 embedded-note links re-enter the host's authorized navigation path.

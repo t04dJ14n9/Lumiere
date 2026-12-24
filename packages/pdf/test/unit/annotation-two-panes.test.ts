@@ -6,7 +6,7 @@ import type {
   AnnotationRef,
 } from "@embedpdf/react/annotation";
 import { AnnotationStore } from "../../src/host/viewer/annotation-store";
-import type { PdfAnnotationFiles, PdfFiles } from "../../src/shared/host";
+import type { PdfFiles } from "../../src/shared/host";
 import { parseViewerMessage } from "../../src/shared/messages";
 import {
   parseAnnotations,
@@ -17,6 +17,7 @@ import {
   type SessionHost,
 } from "../../src/webview/annotation-store-session";
 import { bundle, refOn } from "./support/bundle";
+import { fakeAnnotationFiles, fakePdfFiles } from "./support/pdf-files";
 
 /**
  * Two panes of one PDF, each a real `StoreSession` (the viewer) with the parts
@@ -55,15 +56,16 @@ function gate() {
   return { closed, open };
 }
 
-function annotationFile(withFiles = true) {
+function annotationFile() {
   const file: {
     text: string | undefined;
     failWrites: boolean;
+    writes: number;
     /** Reads and writes wait for these, when set: a slow disk. */
     readGate?: Promise<void> | undefined;
     writeGate?: Promise<void> | undefined;
-  } = { text: undefined, failWrites: false };
-  const annotations: PdfAnnotationFiles = {
+  } = { text: undefined, failWrites: false, writes: 0 };
+  const annotations = fakeAnnotationFiles({
     read: async () => {
       activity += 1;
       await file.readGate;
@@ -71,17 +73,15 @@ function annotationFile(withFiles = true) {
     },
     write: async (_uri, _sha256, text) => {
       activity += 1;
+      file.writes += 1;
       await file.writeGate;
       if (file.failWrites) {
         throw new Error("disk full");
       }
       file.text = text;
     },
-  };
-  const files = {
-    ...(withFiles ? { annotations } : {}),
-    displayPath: () => "paper.pdf",
-  } as unknown as PdfFiles;
+  });
+  const files = fakePdfFiles({ annotations, displayPath: () => "paper.pdf" });
   return { file, files };
 }
 
@@ -138,15 +138,23 @@ async function openPane(
     },
     delete: async (ref: { objectNumber: number }) => {
       activity += 1;
+      pane.redrawn += 1;
       if (engineHooks.failDelete) {
         throw new Error("delete refused");
       }
+      const gone = present.get(ref.objectNumber)!;
+      // EmbedPDF records every delete for Undo; only an import can opt out.
+      undoSteps.push(() => {
+        present.set(ref.objectNumber, gone);
+        session.resynced();
+      });
       present.delete(ref.objectNumber);
       session.committed("delete", [refOn(ref.objectNumber)], {});
     },
     // As EmbedPDF does: a name the page already has is dropped.
     import: async (incoming: AnnotationBundle) => {
       activity += 1;
+      pane.redrawn += 1;
       await engineHooks.importGate;
       const names = new Set([...present.values()].map((mark) => mark.nm));
       const chosen = incoming.items
@@ -169,6 +177,7 @@ async function openPane(
     },
   } as unknown as AnnotationCapability;
 
+  const undoSteps: Array<() => void> = [];
   const heldConfirmations: Array<() => void> = [];
 
   const pane = {
@@ -180,6 +189,7 @@ async function openPane(
     saves: 0,
     answers: 0,
     changes: 0,
+    redrawn: 0,
     errors: [] as string[],
   };
   let hostText: string | undefined;
@@ -192,6 +202,9 @@ async function openPane(
         pane.saves += 1;
         void store.save(parsed);
       }
+      if (parsed?.type === "annotationNoteDraft") {
+        store.holdDraft(parsed);
+      }
     },
     loadState: () => ({
       load: LOAD,
@@ -200,6 +213,9 @@ async function openPane(
     }),
     keepStoreText: (text) => {
       hostText = text;
+    },
+    forgetUndoSteps: () => {
+      undoSteps.length = 0;
     },
   };
   const store = new AnnotationStore("file:///paper.pdf", files, {
@@ -238,6 +254,16 @@ async function openPane(
   return {
     session,
     store,
+    /** The tab closes: nothing more reaches the page, and its editor goes. */
+    close: () => {
+      pane.holdConfirmations = true;
+      store.dispose();
+    },
+    /** `text` is in the note field of mark `nm`, not committed. */
+    type: (nm: string, text: string | null) =>
+      session.noteDraft(refOn(numberOf(nm)) as AnnotationRef, text),
+    /** The marks the session deleted or imported in this pane's engine. */
+    redrawn: () => pane.redrawn,
     engineHooks,
     holdConfirmations: () => {
       pane.holdConfirmations = true;
@@ -269,6 +295,8 @@ async function openPane(
     hostText: () => hostText,
     shown: () =>
       [...present.values()].map((mark) => `${mark.nm}=${mark.contents}`).sort(),
+    /** Undo of the newest step EmbedPDF still has. */
+    undo: () => undoSteps.pop()?.(),
     create: (mark: Mark) => session.committed("create", [add(mark)], {}),
     edit: (nm: string, contents: string) => {
       present.set(numberOf(nm), { nm, contents });
@@ -376,13 +404,17 @@ for (const { name, peerFirst, hold } of interleavings) {
     }
     const saveOwn = () => one.create({ nm: "uuid-m2", contents: "M2" });
     const savePeers = () => two.create({ nm: "uuid-p", contents: "P" });
-    if (peerFirst) {
-      savePeers();
-      saveOwn();
-    } else {
-      saveOwn();
-      savePeers();
-    }
+    const [first, second] = peerFirst
+      ? [savePeers, saveOwn]
+      : [saveOwn, savePeers];
+    // The second comes while the first is being written: a write of its own.
+    const slow = gate();
+    file.writeGate = slow.closed;
+    first();
+    await settle();
+    second();
+    await settle();
+    slow.open();
     await settle();
     assert.deepEqual(one.shown(), ["uuid-m2=M2", "uuid-p=P"]);
     one.releaseConfirmations();
@@ -702,19 +734,15 @@ test("a pane whose saves keep failing holds none of them for an answer, and each
   assert.equal(one.saves(), 65);
 });
 
-test("a save the host refused, or had nowhere to keep, is answered and held for nothing", async () => {
+test("a save the host refused is answered and held for nothing", async () => {
   const refused = await openPane(annotationFile().files, 1);
   refused.refuseSaves();
-  const nowhere = await openPane(annotationFile(false).files, 1);
-  for (const pane of [refused, nowhere]) {
-    for (let edit = 0; edit < 20; edit++) {
-      pane.create({ nm: `uuid-x${edit}`, contents: "x" });
-      await settle();
-    }
-    assert.equal(pane.retained(), 0);
-    assert.equal(pane.answers(), 20);
+  for (let edit = 0; edit < 20; edit++) {
+    refused.create({ nm: `uuid-x${edit}`, contents: "x" });
+    await settle();
   }
-  assert.equal(nowhere.errors().length, 1);
+  assert.equal(refused.retained(), 0);
+  assert.equal(refused.answers(), 20);
 });
 
 test("a save the host kept is answered once, in the pane that sent it and not in the other", async () => {
@@ -746,7 +774,7 @@ test("another window commits after the first read; the writer retries its operat
   const { file, files } = annotationFile();
   const peer = serializeAnnotations(bundle([{ ref: refOn(1), ...N }]))!;
   let attempts = 0;
-  files.annotations!.replace = async (_uri, _hash, { disk, written }) => {
+  files.annotations.replace = async (_uri, _hash, { disk, written }) => {
     if (++attempts === 1) {
       file.text = peer;
     }
@@ -850,14 +878,14 @@ test("a queued highlight saves both edits after the first write fails", async ()
   const { file, files } = annotationFile();
   const pane = await openPane(files, 1);
   const first = gate();
-  const write = files.annotations!.write;
+  const replace = files.annotations.replace;
   let attempts = 0;
-  files.annotations!.write = async (...args) => {
+  files.annotations.replace = async (...args) => {
     if (++attempts === 1) {
       await first.closed;
       throw new Error("disk full");
     }
-    await write(...args);
+    return replace(...args);
   };
   pane.create(M);
   await settle();
@@ -902,4 +930,228 @@ test("editing a note beside an image stamp exports the pane once", async () => {
   await settle();
   assert.deepEqual(await marksIn(file.text), ["stamp=", "uuid-m=updated"]);
   assert.equal(exports, 1);
+});
+
+for (const change of ["edited", "deleted"] as const) {
+  test(`undo cannot take back a mark the other pane ${change}`, async () => {
+    const { file, one, two } = await twoPanes();
+    one.create(M);
+    await settle();
+    if (change === "edited") {
+      two.edit(M.nm, "written in pane two");
+    } else {
+      two.remove(M.nm);
+    }
+    await settle();
+    const theirs = change === "edited" ? ["uuid-m=written in pane two"] : [];
+    one.undo();
+    await settle();
+    assert.deepEqual(one.shown(), theirs);
+    await assertAgree(file, one, two);
+  });
+}
+
+// A slow disk: the page sends every save as soon as it is ready, and the host
+// takes those that wait for a write into the next one.
+
+test("saves go out without waiting for an answer, and those behind one write are written together", async () => {
+  const { file, one, two } = await twoPanes();
+  const slow = gate();
+  file.writeGate = slow.closed;
+  one.create(M);
+  await settle();
+  one.edit(M.nm, "A");
+  await settle();
+  one.create(N);
+  await settle();
+  two.create({ nm: "uuid-p", contents: "P" });
+  await settle();
+  assert.deepEqual([one.saves(), two.saves()], [3, 1]);
+  slow.open();
+  await settle();
+  const all = ["uuid-m=A", "uuid-n=N", "uuid-p=P"];
+  assert.deepEqual(await stateOf(file, one, two), {
+    disk: all,
+    shown: [all, all],
+  });
+  assert.equal(file.writes, 2);
+  assert.deepEqual([one.answers(), two.answers()], [3, 1]);
+  assert.deepEqual([one.retained(), two.retained()], [0, 0]);
+});
+
+test("a pane's own answers, one for each save, cost no engine work", async () => {
+  const { file, one } = await twoPanes();
+  const first = gate();
+  file.writeGate = first.closed;
+  one.create(M);
+  await settle();
+  one.create(N);
+  await settle();
+  one.edit(M.nm, "A");
+  await settle();
+  // The next write is held too: the save made now waits behind it.
+  const second = gate();
+  file.writeGate = second.closed;
+  first.open();
+  await settle();
+  one.create({ nm: "uuid-o", contents: "O" });
+  await settle();
+  let exports = 0;
+  one.engineHooks.beforeExport = async () => {
+    exports++;
+  };
+  second.open();
+  await settle();
+  assert.equal(one.answers(), 4);
+  assert.equal(exports, 0);
+  assert.equal(one.redrawn(), 0);
+});
+
+test("an own answer takes away a peer's mark shown since the save and deleted by its write", async () => {
+  const { file, one, two } = await twoPanes();
+  const slow = gate();
+  file.writeGate = slow.closed;
+  two.create(N);
+  await settle();
+  // Both wait for the peer's write, and go into the next one.
+  one.create(M);
+  await settle();
+  two.remove(N.nm);
+  await settle();
+  slow.open();
+  await settle();
+  // The answer's file holds what pane 1 sent, but its engine has N by now.
+  assert.deepEqual(await stateOf(file, one, two), {
+    disk: ["uuid-m=old note"],
+    shown: [["uuid-m=old note"], ["uuid-m=old note"]],
+  });
+});
+
+test("what a pane sent is written though its tab closes before the first answer", async () => {
+  const { file, one, two } = await twoPanes();
+  const slow = gate();
+  file.writeGate = slow.closed;
+  one.create({ nm: "uuid-m", contents: "" });
+  await settle();
+  one.edit(M.nm, "the note");
+  await settle();
+  one.create(N);
+  await settle();
+  one.close();
+  slow.open();
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=the note", "uuid-n=N"]);
+  assert.deepEqual(two.shown(), ["uuid-m=the note", "uuid-n=N"]);
+});
+
+test("saves waiting for one write are applied in the order they came", async () => {
+  const { file, one, two } = await twoPanes();
+  one.create(N);
+  await settle();
+  const slow = gate();
+  file.writeGate = slow.closed;
+  one.edit(N.nm, "busy");
+  await settle();
+  one.create(M);
+  await settle();
+  one.edit(M.nm, "B");
+  await settle();
+  const undo = one.remove(M.nm);
+  await settle();
+  undo();
+  await settle();
+  one.remove(N.nm);
+  await settle();
+  slow.open();
+  await settle();
+  assert.deepEqual(await stateOf(file, one, two), {
+    disk: ["uuid-m=B"],
+    shown: [["uuid-m=B"], ["uuid-m=B"]],
+  });
+  assert.equal(file.writes, 3);
+});
+
+test("a write that fails with nothing behind it refuses every save it held, and they go again", async () => {
+  const { file, one } = await twoPanes();
+  const slow = gate();
+  file.writeGate = slow.closed;
+  one.create(M);
+  await settle();
+  one.create(N);
+  await settle();
+  file.failWrites = true;
+  slow.open();
+  await settle();
+  assert.equal(file.text, undefined);
+  assert.equal(one.answers(), 2);
+  assert.equal(one.retained(), 0);
+
+  file.failWrites = false;
+  one.session.saveStore();
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=old note", "uuid-n=N"]);
+});
+
+// The note field commits when it loses the focus. A tab closed with the focus
+// in it commits nothing, so the page hands the text over while it is typed.
+
+test("a note still being typed is written when its tab closes", async () => {
+  const { file, one, two } = await twoPanes();
+  one.create(M);
+  await settle();
+  one.type(M.nm, "half a sen");
+  one.type(M.nm, "half a sentence");
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=old note"]);
+  one.close();
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=half a sentence"]);
+  assert.deepEqual(two.shown(), ["uuid-m=half a sentence"]);
+});
+
+test("a note typed behind a slow write is written after it, on the mark that write makes", async () => {
+  const { file, one } = await twoPanes();
+  const slow = gate();
+  file.writeGate = slow.closed;
+  one.create(M);
+  await settle();
+  one.type(M.nm, "typed");
+  one.close();
+  await settle();
+  slow.open();
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=typed"]);
+});
+
+test("a typed note is dropped once it is cancelled, or committed by a save", async () => {
+  const { file, files, one, two } = await twoPanes();
+  one.create(M);
+  await settle();
+  one.type(M.nm, "cancelled");
+  one.type(M.nm, null);
+  one.close();
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=old note"]);
+
+  two.type(M.nm, "committed");
+  two.edit(M.nm, "committed");
+  await settle();
+  const three = await openPane(files, 3);
+  three.edit(M.nm, "written later");
+  await settle();
+  two.close();
+  await settle();
+  assert.deepEqual(await marksIn(file.text), ["uuid-m=written later"]);
+});
+
+test("a note typed for a mark another pane deletes meanwhile does not bring it back", async () => {
+  const { file, one, two } = await twoPanes();
+  one.create(M);
+  await settle();
+  one.type(M.nm, "too late");
+  two.remove(M.nm);
+  await settle();
+  one.close();
+  await settle();
+  assert.equal(file.text, undefined);
 });

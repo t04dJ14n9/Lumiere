@@ -13,6 +13,8 @@
  * chords.
  */
 
+import { isDrawnControl } from "../../webview/ui/drawn-control";
+
 export interface EditKey {
   key: string;
   keyCode?: number;
@@ -55,7 +57,7 @@ export function editActionFor(
   return undefined;
 }
 
-/** INPUT/TEXTAREA, property fields, and table cell editors keep native clipboard chords. */
+/** INPUT/TEXTAREA, property fields, and tables keep native clipboard chords. */
 function leavesNativeEdit(target: EventTarget | null): boolean {
   if (!target || !("tagName" in target)) {
     return isNestedNativeEditor(target);
@@ -74,10 +76,11 @@ function isNestedNativeEditor(target: EventTarget | null): boolean {
   if (!element || typeof element.closest !== "function") {
     return false;
   }
-  // Table cells are nested CM editors; note-level Select All/Cut must not steal
-  // their Ctrl+A/X (browser tables-parity / tables-measured specs).
+  // Table cells are nested CM editors, and a table's selected cells have the
+  // focus without being one: note-level keys must not steal theirs. The open
+  // cell is marked selected too (`is-editing`), and it exempts only itself.
   return !!element.closest(
-    "[data-property-input], [data-property-list-input], .table-cell-content",
+    "[data-property-input], [data-property-list-input], .table-cell-content, .hybrid-table:has(.table-cell-selected:not(.is-editing))",
   );
 }
 
@@ -110,6 +113,17 @@ export interface EditKeyHandlers {
 }
 
 /**
+ * Cut or Paste pressed on a focused control of an element drawn in a line: it
+ * would change the note at a caret the reader is not looking at.
+ */
+function wouldEditFromControl(
+  action: EditAction,
+  target: EventTarget | null,
+): boolean {
+  return (action === "cut" || action === "paste") && isDrawnControl(target);
+}
+
+/**
  * Own Mod/Ctrl+A always, Mod/Ctrl+V when Paste succeeds, and Mod/Ctrl+X/C when
  * Cut/Copy succeed (non-empty selection), so Vim cannot steal those shortcuts.
  */
@@ -129,7 +143,7 @@ export function keepEditKeys(
       return;
     }
     const action = editActionFor(event, isMac);
-    if (!action) {
+    if (!action || wouldEditFromControl(action, event.target)) {
       return;
     }
     if (action === "cut") {

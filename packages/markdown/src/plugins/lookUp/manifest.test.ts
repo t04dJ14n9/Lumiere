@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { contributions } from "../../../scripts/contributions";
-import { switchesUnavailableIn } from "../catalog";
 
 test("Look Up is in the note's menu on macOS only, over the note's text", async () => {
   const generated = await contributions();
@@ -43,16 +42,5 @@ test("Look Up follows Copy Link for Agents in the menu and stays out of the pale
       (entry) => entry.command === "vscodian.markdown.lookUp",
     )?.when,
     "false",
-  );
-});
-
-test("outside VS Code and Cursor, where the menu has no isMac to show the item, Look Up stays off", () => {
-  assert.ok(
-    switchesUnavailableIn([]).has("vscodian.markdown.plugins.lookUp.enabled"),
-  );
-  assert.ok(
-    !switchesUnavailableIn(["workbench"]).has(
-      "vscodian.markdown.plugins.lookUp.enabled",
-    ),
   );
 });

@@ -50,6 +50,7 @@ function press(
 ) {
   const hooks = fakeReact();
   const steps: unknown[][] = [];
+  const ends: number[] = [];
   let listener: (event: unknown) => void = () => undefined;
   const module = loadHook(
     "paging-input.ts",
@@ -82,6 +83,7 @@ function press(
       mode: options.mode ?? "continuous",
       direction: options.direction ?? "vertical",
       step: (...args: unknown[]) => steps.push(args),
+      goToEnd: (delta: number) => ends.push(delta),
     }),
   );
   const event = {
@@ -99,7 +101,7 @@ function press(
     },
   };
   listener(event);
-  return { event, steps };
+  return { event, steps, ends };
 }
 
 const middle = {
@@ -166,4 +168,47 @@ test("modified keys, keys of fields and menus, and handled keys are left alone",
     assert.equal(event.prevented, false);
     assert.deepEqual(steps, []);
   }
+});
+
+test("Space pans as Page Down does, and Shift+Space as Page Up", () => {
+  const { stage, scrolls } = fakeStage(middle);
+  press(" ", { stage });
+  press(" ", { stage, modifiers: { shiftKey: true } });
+  assert.deepEqual(scrolls, [
+    { left: 0, top: 525, behavior: "instant" },
+    { left: 0, top: -300, behavior: "instant" },
+  ]);
+});
+
+test("Home and End go to the ends of the document", () => {
+  const { stage } = fakeStage(middle);
+  assert.deepEqual(press("Home", { stage }).ends, [-1]);
+  assert.deepEqual(press("End", { stage }).ends, [1]);
+});
+
+/** A focused element of one kind: `closest` finds it when the selector names it. */
+class Control extends Element {
+  constructor(private readonly tag: string) {
+    super(false);
+  }
+  override closest(selector: string): Element | null {
+    return selector.split(", ").includes(this.tag) ? this : null;
+  }
+}
+
+test("Space on a button presses it, and pages nowhere", () => {
+  const { stage, scrolls } = fakeStage(middle);
+  const { event } = press(" ", { stage, target: new Control("button") });
+  assert.equal(event.prevented, false);
+  assert.deepEqual(scrolls, []);
+  // The arrows are not a button's.
+  press("ArrowDown", { stage, target: new Control("button") });
+  assert.equal(scrolls.length, 1);
+});
+
+test("Space on a link pages: only Enter follows a link", () => {
+  const { stage, scrolls } = fakeStage(middle);
+  const { event } = press(" ", { stage, target: new Control("a") });
+  assert.equal(event.prevented, true);
+  assert.deepEqual(scrolls, [{ left: 0, top: 525, behavior: "instant" }]);
 });

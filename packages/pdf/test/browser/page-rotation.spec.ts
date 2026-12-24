@@ -36,8 +36,7 @@ async function expectOrientation(page: Page): Promise<void> {
     .toBe(true);
 }
 
-const open = (page: Page, settings: object) =>
-  openView(page, settings, "slim", PDF);
+const open = (page: Page, settings: object) => openView(page, settings, PDF);
 
 for (const [name, settings] of [
   ["continuous single", {}],
@@ -100,7 +99,7 @@ test("search finds text on a rotated page and its hit lies on the page", async (
 }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
   await open(page, { defaultZoom: "fitPage" });
-  await page.getByRole("button", { name: "Find in PDF" }).click();
+  await act(page, { action: "find" });
   await page
     .getByRole("searchbox", { name: "Find in PDF" })
     .fill("Rotated page 2");

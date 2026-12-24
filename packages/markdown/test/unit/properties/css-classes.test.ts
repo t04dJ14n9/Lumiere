@@ -12,13 +12,14 @@ import { loadVaultCssSnippets } from "../../../src/plugins/properties/snippets";
 import { applyCustomCalloutStyles } from "../../../src/plugins/callouts/webview";
 import { calloutIcon, resolveCalloutIcon } from "../../../src/webview/ui/icons";
 
-test("frontmatterCssClasses and noteCssClasses extract sanitized tokens from cssclasses and legacy cssclass", () => {
+test("frontmatterCssClasses and noteCssClasses extract sanitized tokens from cssclasses alone", () => {
   assert.deepEqual(
     frontmatterCssClasses({
       cssclasses: ["wide-page", "cards, compact", "cm-editor", "bad!class"],
-      cssclass: "legacy-view wide-page",
+      // Obsidian reads only the plural name.
+      cssclass: "single-name",
     }),
-    ["wide-page", "cards", "compact", "legacy-view"],
+    ["wide-page", "cards", "compact"],
   );
 
   const md =
@@ -44,7 +45,7 @@ test("noteCssClassesExtension provides editorAttributes and contentAttributes an
     changes: {
       from: 0,
       to: state.doc.length,
-      insert: "---\ncssclass: minimal-note\n---\nBody\n",
+      insert: "---\ncssclasses: minimal-note\n---\nBody\n",
     },
   }).state;
   assert.deepEqual(state.facet(EditorView.editorAttributes).at(-1), {
@@ -171,10 +172,13 @@ test("loadVaultCssSnippets loads only the snippets appearance.json enables", asy
 
   const workspace: HostWorkspace = {
     folders: () => ["file:///vault"],
+    onDidChangeFolders: () => () => {},
+    realContains: async () => true,
     isTrusted: () => true,
     onDidGrantTrust: () => () => {},
     read: async () => new Uint8Array(),
     stat: async () => ({ mtime: 1, symbolicLink: false }),
+    isWritable: async () => true,
     watch: () => () => {},
     revealTextEditor: async () => {},
     files: {

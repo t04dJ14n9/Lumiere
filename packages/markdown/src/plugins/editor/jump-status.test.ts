@@ -9,13 +9,12 @@ interface Shown {
   command: string | undefined;
 }
 
-function fakeViews(statusBar = true) {
+function fakeViews() {
   const entries = new Map<
     string,
     { priority: number; shown: Shown | undefined; disposed: boolean }
   >();
   const views = {
-    statusBar,
     status(id: string, priority: number): StatusHandle {
       const entry: {
         priority: number;
@@ -67,12 +66,7 @@ test("the arrows show while a note is active, with a command only where they can
   assert.ok(back.disposed && forward.disposed);
 });
 
-test("without a status bar the arrows are never made", () => {
-  const { views, entries } = fakeViews(false);
-  const status = createJumpStatus(views);
-  status.update({ isNoteActive: true, canBack: true, canForward: true });
-  status.dispose();
-  assert.equal(entries.size, 0);
+test("without the views service the arrows do nothing", () => {
   createJumpStatus(undefined).update({
     isNoteActive: true,
     canBack: false,

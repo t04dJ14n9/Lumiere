@@ -17,7 +17,7 @@ const expect = baseExpect.configure({ timeout: 30_000 });
 
 // PDF zen mode is core Zen Mode, entered and left with the extension's own
 // commands and keys. The status bar goes while it lasts, and the viewer adds
-// no bar of its own (the floating bar was removed): the PDF controls are the
+// no bar of its own: the PDF controls are the
 // command palette and the keyboard until zen ends (docs/zen.md). Whether the
 // window goes full screen is VS Code's business (and needs a window manager);
 // what is tested is what the extension adds.
@@ -39,7 +39,7 @@ async function leaveZen(page: Page): Promise<void> {
   if (await statusBar(page).isVisible()) {
     return;
   }
-  await command(page, "PDF: Exit Zen Mode");
+  await command(page, "VSCodian PDF: Exit Zen Mode");
   await expect(statusBar(page)).toBeVisible();
 }
 
@@ -73,14 +73,14 @@ test("Enter and Exit Zen Mode from the palette: the status bar goes and comes ba
   await expect(viewer.locator(".page img").first()).toBeVisible();
   try {
     await expect(statusBarEntry(page, PAGE_STATUS)).toBeVisible();
-    await command(page, "PDF: Enter Zen Mode");
+    await command(page, "VSCodian PDF: Enter Zen Mode");
     await expect(statusBar(page)).toBeHidden();
     await page.screenshot({ path: "test-results/zen-on.png" });
     await goToPageInZen(page, viewer, 3);
     // Checked once the viewer has answered a key in zen: a bar zen brought
     // would be drawn by then.
     await expect(viewerBar(viewer)).toHaveCount(0);
-    await command(page, "PDF: Exit Zen Mode");
+    await command(page, "VSCodian PDF: Exit Zen Mode");
     // Leaving zen lays the pages out again, which can move the place by a
     // page: only the entry's return is checked.
     await expect(statusBar(page)).toBeVisible();

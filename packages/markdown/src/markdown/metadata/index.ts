@@ -1,10 +1,11 @@
+import { headingTitle } from "./heading-title";
 import { Text } from "@codemirror/state";
 import { parseMarkdown, markdownParser } from "../dialect/parser";
 import { frontmatter } from "../properties";
-import { validTag } from "../tags/grammar";
+import { tagsPropertyKey, validTag } from "../tags/grammar";
 import { footnoteRegistry, type Footnote } from "./footnote-extract";
 import { frontmatterLinks } from "./frontmatter";
-import { extractHeadings } from "./heading-extract";
+import { extractHeadings, headingText } from "./heading-extract";
 import { extractBlocks } from "./block-extract";
 import { linkReferences, MetadataCollector } from "./collect";
 import { positionIn } from "./position";
@@ -50,11 +51,18 @@ function extractMetadata(doc: Text): NoteMetadata {
     links: [],
     embeds: [],
     tags: [],
-    headings: extractHeadings(source, tree).map((h) => ({
-      ...h,
-      heading: h.label,
-      position: position(h.from, h.to),
-    })),
+    headings: extractHeadings(source, tree).map((h) => {
+      const block = source.slice(h.from, h.to);
+      const title = headingTitle(block);
+      const written = headingText(block);
+      return {
+        ...h,
+        heading: h.label,
+        ...(title && title !== h.label && { title }),
+        ...(written !== h.label && { written }),
+        position: position(h.from, h.to),
+      };
+    }),
     sections: [],
     blocks: Object.create(null) as NoteMetadata["blocks"],
     footnotes: footnoteRegistry(doc, tree),
@@ -71,7 +79,7 @@ function extractMetadata(doc: Text): NoteMetadata {
   collector.collect({ text: source, syntax: tree });
   collectDefinitions(collector, result.footnotes.definitions);
   result.blocks = extractBlocks(source, tree, position);
-  for (const value of frontmatterTagValues(header?.values?.tags)) {
+  for (const value of frontmatterTagValues(header?.values ?? {})) {
     // Obsidian trims before it drops the `#`: `" #a "` is the tag `a`, and
     // `"# a"` is none.
     const tag =
@@ -80,9 +88,7 @@ function extractMetadata(doc: Text): NoteMetadata {
       result.tags.push({ tag, position: position(0, header!.end) });
     }
   }
-  result.aliases = aliasValues(
-    header?.values?.aliases ?? header?.values?.alias,
-  );
+  result.aliases = aliasValues(header?.values?.aliases);
   result.frontmatterLinks = frontmatterLinks(source, position, header?.yaml);
   return result;
 }
@@ -114,7 +120,9 @@ function collectDefinitions(
   }
 }
 
-function frontmatterTagValues(value: unknown): unknown[] {
+function frontmatterTagValues(values: Record<string, unknown>): unknown[] {
+  const key = tagsPropertyKey(Object.keys(values));
+  const value = key === undefined ? undefined : values[key];
   if (Array.isArray(value)) {
     return value;
   }

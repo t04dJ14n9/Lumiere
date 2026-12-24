@@ -2,16 +2,31 @@ import DOMPurify from "dompurify";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import type { Context, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
+import type {} from "../commands/api";
+import { pastePlainText } from "./paste-plain";
 import { markdownFromHtml } from "./conversion";
-import { acceptsHtml, pasteEditTracker, pasteTransformed } from "./paste";
+import { pasteEditTracker } from "../../webview/ui/slow-insert";
+import { acceptsHtml, pasteTransformed } from "./paste";
+import { clipboardHtml } from "../../markdown/clipboard-html";
 export const pasteHtmlWebview: Plugin = {
   name: "pasteHtml",
-  inject: { required: ["editor"] },
+  inject: { required: ["editor", "commands"] },
   apply(ctx) {
     registerHtmlTransform(ctx);
     registerPasteCapture(ctx);
+    registerPlainPaste(ctx);
   },
 };
+function registerPlainPaste(ctx: Context): void {
+  ctx.effect(() =>
+    ctx.commands.register("editor:paste-plain-text", () =>
+      pastePlainText(
+        ctx.bail("editor/activeView") ?? ctx.editor.view,
+        ctx.editor.clipboard.read,
+      ),
+    ),
+  );
+}
 function registerHtmlTransform(ctx: Context): void {
   ctx.on("paste/transform", (data) => {
     if (!data.html) {
@@ -51,12 +66,13 @@ function registerPasteCapture(ctx: Context): void {
             if (bypass || !target || !acceptsHtml(target.state)) {
               return;
             }
-            // Rectangular table selections retain their TSV paste semantics.
+            // Selected table cells take their own paste.
             if (target === outer && ctx.bail("editor/projectSelection")) {
               return;
             }
-            const html = event.clipboardData?.getData("text/html") ?? "";
-            if (!html.trim()) {
+            const html = clipboardHtml(event.clipboardData);
+            // A table cell takes a paste that fills cells itself.
+            if (!html || ctx.bail("paste/claim", event)) {
               return;
             }
             event.preventDefault();

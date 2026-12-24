@@ -53,7 +53,7 @@ test("what follows [[ asks for notes, headings or blocks, and where accepting re
   });
 });
 
-test("[[Note^ lists blocks with the # to come, and an alias keeps the note offered", () => {
+test("[[Note^ lists blocks with the # to come, and an alias asks for its display text", () => {
   assert.deepEqual(linkTrigger("[[Note^ab"), {
     kind: "block",
     query: "ab",
@@ -63,12 +63,18 @@ test("[[Note^ lists blocks with the # to come, and an alias keeps the note offer
     closeLink: true,
   });
   assert.deepEqual(linkTrigger("[[Note|an alias"), {
-    kind: "link",
-    query: "Note",
-    from: 15,
+    kind: "display",
+    query: "an alias",
+    note: "Note",
+    from: 7,
     closeLink: true,
-    keepTyped: true,
   });
+  // A subpath is not the note's name; in a table the `|` is written `\|`.
+  for (const before of ["[[Note#H1|a", "| [[Note\\|a"]) {
+    assert.equal(linkTrigger(before)?.note, "Note", before);
+  }
+  // After an image's `|` comes its size.
+  assert.equal(linkTrigger("![[shot.png|3"), undefined);
 });
 
 test("only an unfinished link on the line opens a list", () => {
@@ -105,7 +111,7 @@ test("the owner's text: [progress](progress.md#Entries asks for that note's head
     note: "progress.md",
     from: before.length - "Entries".length,
     closeLink: true,
-    destination: "relative",
+    destination: "format",
   });
   assert.equal(before.slice(linkTrigger(before)!.from), "Entries");
 });
@@ -116,14 +122,14 @@ test("[text]( asks for notes, and what is typed after it filters them", () => {
     query: "",
     from: 11,
     closeLink: true,
-    destination: "relative",
+    destination: "format",
   });
   assert.deepEqual(linkTrigger("see [a](Target"), {
     kind: "link",
     query: "Target",
     from: 8,
     closeLink: true,
-    destination: "relative",
+    destination: "format",
   });
   // The link text may be empty, hold brackets, or be an image.
   for (const before of [
@@ -147,7 +153,7 @@ test("a typed destination is read decoded, while where accepting replaces stays 
     note: "Target Note.md",
     from: before.indexOf("#") + 1,
     closeLink: true,
-    destination: "relative",
+    destination: "format",
   });
   assert.equal(before.slice(linkTrigger(before)!.from), "Second%20Se");
   assert.equal(
@@ -165,7 +171,7 @@ test("a destination with # asks for the file's headings, ^ for its blocks, and a
     note: "",
     from: 5,
     closeLink: true,
-    destination: "relative",
+    destination: "format",
   });
   assert.deepEqual(linkTrigger("[x](#"), {
     kind: "heading",
@@ -173,7 +179,7 @@ test("a destination with # asks for the file's headings, ^ for its blocks, and a
     note: "",
     from: 5,
     closeLink: true,
-    destination: "relative",
+    destination: "format",
   });
   assert.deepEqual(linkTrigger("[x](Note.md#^ab"), {
     kind: "block",
@@ -181,7 +187,7 @@ test("a destination with # asks for the file's headings, ^ for its blocks, and a
     note: "Note.md",
     from: 13,
     closeLink: true,
-    destination: "relative",
+    destination: "format",
   });
   assert.deepEqual(linkTrigger("[x](#^"), {
     kind: "block",
@@ -189,7 +195,7 @@ test("a destination with # asks for the file's headings, ^ for its blocks, and a
     note: "",
     from: 6,
     closeLink: true,
-    destination: "relative",
+    destination: "format",
   });
 });
 
@@ -238,7 +244,7 @@ test("no list for web and other schemes, finished or spaced destinations, or tex
 test("a wikilink still wins when both could be read, and the nearer opening is the one typed", () => {
   assert.equal(linkTrigger("[a](b.md) and [[Ta")?.destination, undefined);
   assert.equal(linkTrigger("[a](b.md) and [[Ta")?.query, "Ta");
-  assert.equal(linkTrigger("[[Done]] then [a](Ta")?.destination, "relative");
+  assert.equal(linkTrigger("[[Done]] then [a](Ta")?.destination, "format");
 });
 
 test("the editor's trigger for a destination is the caret's line, in document offsets", () => {

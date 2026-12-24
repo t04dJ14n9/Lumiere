@@ -1,3 +1,9 @@
+import {
+  encodeLinkFragment,
+  encodeLinkPath,
+} from "@workshop/agents/link-destination";
+import { escapeLabel, linkPathAsTyped } from "../shared/link-path";
+import { mediaKind } from "../shared/media-kinds";
 import { decodeLinkPath, isExternalLink } from "../shared/vault-path";
 
 /**
@@ -7,7 +13,8 @@ import { decodeLinkPath, isExternalLink } from "../shared/vault-path";
  * Code's text editor (a line of the document) read a trigger the same way.
  */
 export interface LinkTrigger {
-  kind: "link" | "heading" | "block";
+  /** `display`: the text after `|`, for which `note`'s aliases are offered. */
+  kind: "link" | "heading" | "block" | "display";
   query: string;
   /** The note a heading or block belongs to; empty for the note being edited. */
   note?: string;
@@ -17,16 +24,13 @@ export interface LinkTrigger {
   from: number;
   closeLink: true;
   /**
-   * Accepting keeps what was typed and only finishes the link, as Obsidian
-   * does while an alias is typed after `|`.
-   */
-  keepTyped?: true;
-  /**
    * The text is the destination of a Markdown link, so `)` finishes it, and
-   * `query` and `note` are the typed text decoded (`%20` is a space). `root`:
-   * the path was typed with a leading `/`, which names the vault's root.
+   * `query` and `note` are the typed text decoded (`%20` is a space). How the
+   * path was begun says how it is completed: `root` after a leading `/` (the
+   * vault's root), `relative` after `./` or `../`, else `format`, the New
+   * link format.
    */
-  destination?: "relative" | "root";
+  destination?: "format" | "relative" | "root";
 }
 
 /** `before` is the text of the caret's line up to the caret. */
@@ -43,15 +47,7 @@ function wikilinkTrigger(before: string): LinkTrigger | undefined {
   const end = before.length;
   const bar = typed.indexOf("|");
   if (bar >= 0) {
-    // An alias is being typed: the note stays offered, as in Obsidian, and
-    // accepting keeps what was typed and finishes the link.
-    return {
-      kind: "link",
-      query: typed.slice(0, bar),
-      from: end,
-      closeLink: true,
-      keepTyped: true,
-    };
+    return displayTrigger(typed, bar, end);
   }
   const base = { from: end - typed.length, closeLink: true } as const;
   if (typed.startsWith("^^")) {
@@ -88,6 +84,29 @@ function wikilinkTrigger(before: string): LinkTrigger | undefined {
 }
 
 /**
+ * After `|` the note's aliases are offered; after an image's, its size is
+ * typed, so nothing is. A table writes the `|` as `\|`.
+ */
+function displayTrigger(
+  typed: string,
+  bar: number,
+  end: number,
+): LinkTrigger | undefined {
+  const note = typed.slice(0, bar).replace(/\\$/u, "").split("#")[0]!;
+  if (mediaKind(note) === "image") {
+    return undefined;
+  }
+  const query = typed.slice(bar + 1);
+  return {
+    kind: "display",
+    query,
+    note,
+    from: end - query.length,
+    closeLink: true,
+  };
+}
+
+/**
  * The end of the link text and the destination typed so far: `](` and then
  * no space, parenthesis or `<` (an angle-bracketed destination may hold
  * spaces, which this does not follow). `![alt](` is the same, as `![[` is.
@@ -111,7 +130,7 @@ function destinationTrigger(before: string): LinkTrigger | undefined {
   const end = before.length;
   const base = {
     closeLink: true,
-    destination: typed.startsWith("/") ? "root" : "relative",
+    destination: destinationStart(typed),
   } as const;
   const hash = typed.indexOf("#");
   if (hash < 0) {
@@ -132,6 +151,13 @@ function destinationTrigger(before: string): LinkTrigger | undefined {
     note: decodeLinkPath(typed.slice(0, hash)),
     from: end - query.length,
   };
+}
+
+function destinationStart(typed: string): "format" | "relative" | "root" {
+  if (typed.startsWith("/")) {
+    return "root";
+  }
+  return /^\.\.?\//.test(typed) ? "relative" : "format";
 }
 
 /**
@@ -168,4 +194,87 @@ function isEscaped(text: string, at: number): boolean {
 function withoutDirectoryPrefix(path: string): string {
   const name = path.replace(/^(?:\.{1,2}\/|\/)+/, "");
   return name === "." || name === ".." ? "" : name;
+}
+
+/** What follows the caret inside a wikilink that `]]` already closes. */
+export interface LinkRest {
+  /** What is left of the old target, up to `|` or `]]`. */
+  target: string;
+  /** The alias with its `|` (`\|` in a table), or empty. */
+  alias: string;
+  /** The length of both and the `]]`. */
+  length: number;
+}
+
+const LINK_REST = /^((?:(?!\\?\|)[^[\]])*)(\\?\|(?:(?!\[\[|\]\]).)*)?\]\]/u;
+
+/** `after` is the text of the caret's line from the caret on. */
+export function linkRest(after: string): LinkRest | undefined {
+  const match = LINK_REST.exec(after);
+  return match
+    ? { target: match[1]!, alias: match[2] ?? "", length: match[0].length }
+    : undefined;
+}
+
+/** The `[[…` around the caret, as the Markdown link that says the same. */
+export interface TypedLink {
+  /** Where the `[[` is in the text before the caret. */
+  from: number;
+  /** How much of the text after the caret the link takes: the rest and `]]`. */
+  replaceAfter: number;
+  insert: string;
+  /** Where the caret goes in `insert`: after it, or inside empty brackets. */
+  caret: number;
+}
+
+/** The `[[…` around the caret, split at its `|`. */
+function typedWikilink(before: string, after: string) {
+  const from = before.lastIndexOf("[[");
+  const rest = linkRest(after);
+  const typed = `${before.slice(from + 2)}${rest?.target ?? ""}${rest?.alias ?? ""}`;
+  // A table row writes the `|` as `\|`.
+  const bar = /\\?\|/u.exec(typed);
+  return {
+    from,
+    replaceAfter: rest?.length ?? 0,
+    target: bar ? typed.slice(0, bar.index) : typed,
+    words: bar ? typed.slice(bar.index + bar[0].length) : "",
+  };
+}
+
+/** What a typed link shows and names besides what was typed. */
+export interface TypedLinkChoice {
+  /** A picked alias: the text, and its note's destination, already encoded. */
+  alias?: { text: string; destination: string } | undefined;
+  /** Without a `|words`, the last heading named is the text. */
+  namesHeading?: boolean | undefined;
+}
+
+/**
+ * What Obsidian writes for the text typed after `[[` with Use Wikilinks off
+ * (Shift+Enter, or Enter with no match): `[words](the%20path)`, the path as
+ * typed and `words` what follows `|`.
+ */
+export function typedMarkdownLink(
+  before: string,
+  after: string,
+  { alias, namesHeading }: TypedLinkChoice = {},
+): TypedLink {
+  const typed = typedWikilink(before, after);
+  const [path = "", ...names] = typed.target.split("#");
+  const heading = namesHeading ? names.at(-1) : undefined;
+  const words = alias?.text ?? (typed.words || (heading ?? ""));
+  // `[[#Goals|` is of the note itself, whose heading needs no path.
+  const isFragmentOnly = path === "" && names.length > 0;
+  const picked = isFragmentOnly ? undefined : alias?.destination;
+  const insert = `[${escapeLabel(words)}](${[
+    picked ?? encodeLinkPath(linkPathAsTyped(path)),
+    ...names.map((name) => encodeLinkFragment(name)),
+  ].join("#")})`;
+  return {
+    from: typed.from,
+    replaceAfter: typed.replaceAfter,
+    insert,
+    caret: words ? insert.length : 1,
+  };
 }

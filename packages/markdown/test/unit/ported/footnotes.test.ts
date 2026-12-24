@@ -1,11 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Text } from "@codemirror/state";
-import {
-  footnotes,
-  fragmentWithFootnotes,
-} from "../../../src/markdown/metadata/footnotes";
-import { noteFragment } from "../../../src/markdown/metadata/fragments";
+import { footnotes } from "../../../src/markdown/metadata/footnotes";
 
 test("footnotes number references in reading order and retain exact source positions", () => {
   const source =
@@ -69,23 +65,6 @@ test("references inside definition bodies map through removed indentation", () =
   ]);
   assert.equal(notes.definitions[1]!.number, 2);
   assert.equal(notes.references.size, 3);
-});
-
-test("section fragments include only needed definitions and terminate cyclic dependencies", () => {
-  const source =
-    "# Note\n\n## Selected\n\nReference[^a].\n\n## Outside\n\nUnrelated prose.\n\n[^a]: Depends on[^b]\n  continuation\n[^b]: Cycle[^a]\n[^unused]: Unrelated definition";
-  const result = fragmentWithFootnotes(
-    source,
-    noteFragment(source, "Selected")!,
-  );
-  assert.ok(result.includes("[^a]: Depends on[^b]\n    continuation"));
-  assert.ok(result.includes("[^b]: Cycle[^a]"));
-  assert.ok(!result.includes("Unrelated"));
-  assert.equal(result.split("[^a]:").length, 2);
-  assert.equal(
-    fragmentWithFootnotes(source, noteFragment(source, "")!),
-    source,
-  );
 });
 
 test("multiline inline notes omit surrounding quote and list markers from their body", () => {

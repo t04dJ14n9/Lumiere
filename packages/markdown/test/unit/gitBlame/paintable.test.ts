@@ -17,7 +17,6 @@ import { blameField, setBlame } from "../../../src/plugins/gitBlame/state";
 
 const blame = {
   commit: "a".repeat(40),
-  shortCommit: "aaaaaaa",
   authorName: "Ada",
   authorEmail: "ada@example.com",
   authorDate: 1700000000,

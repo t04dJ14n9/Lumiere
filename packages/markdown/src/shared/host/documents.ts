@@ -10,9 +10,9 @@ export interface HostDocument {
   readonly isUntitled: boolean;
   /**
    * How many editor tabs show the document, in every group and as text or a
-   * custom editor; undefined where the host cannot tell.
+   * custom editor.
    */
-  readonly tabs?: number;
+  readonly tabs: number;
   readonly eol: "\n" | "\r\n";
   getText(): string;
   save(): Promise<boolean>;
@@ -55,22 +55,26 @@ export interface TextCompletion {
   detail: string;
   /**
    * Replaces the line from column `replaceFrom` (UTF-16, as VS Code counts)
-   * up to the caret, and as much of `absorbs` as follows the caret.
+   * up to the caret, then the `replaceAfter` characters after it and as much
+   * of `absorbs` as comes next.
    */
   insert: string;
   replaceFrom: number;
   absorbs?: string;
+  replaceAfter?: number;
+  /** Where the caret goes in `insert`, when not after it. */
+  caret?: number;
 }
 
 /** Answers for the caret of a text document. */
 export interface TextCompletionProvider {
   /**
    * The entries for a caret in the document at `uri` that follows `before`,
-   * the text of its line up to it. Best first; VS Code keeps this order and
+   * the text of its line up to it; `after` is the rest of the line. Best first; VS Code keeps this order and
    * asks again as the user types.
    */
   complete(
-    request: { uri: string; before: string },
+    request: { uri: string; before: string; after: string },
     token: Cancellation,
   ): Promise<readonly TextCompletion[]>;
 }
@@ -83,6 +87,17 @@ export interface HostDocuments {
   /** A stable hash of a text, to tell whether a document changed. */
   fingerprint(text: string): string;
   apply(document: HostDocument, edits: readonly TextEdit[]): Promise<boolean>;
+  /**
+   * Replacements in several documents as one edit, so one undo takes them all
+   * back. Nothing is changed, and the answer is false, when any of them
+   * changed while the edit was on its way.
+   */
+  applyAll(
+    changes: readonly {
+      document: HostDocument;
+      edits: readonly TextEdit[];
+    }[],
+  ): Promise<boolean>;
   onChange(
     listener: (document: HostDocument, changes?: readonly SourceEdit[]) => void,
   ): Disposer;
@@ -104,16 +119,13 @@ export interface HostDocuments {
    * Before files are deleted in VS Code, from the Explorer or by a workspace
    * edit (not by another program, which only the file watchers see). The
    * listener sees the files while they still exist and may return what to do
-   * once they are gone. Hosts that report no deletions never call it.
+   * once they are gone.
    */
   onWillDelete(
     listener: (
       uris: readonly string[],
     ) => AfterDelete | undefined | Promise<AfterDelete | undefined>,
   ): Disposer;
-  /**
-   * VS Code's suggest list for Markdown notes opened as text. Hosts without
-   * a text editor of their own leave it out.
-   */
-  registerCompletions?(provider: TextCompletionProvider): Disposer;
+  /** VS Code's suggest list for Markdown notes opened as text. */
+  registerCompletions(provider: TextCompletionProvider): Disposer;
 }

@@ -97,26 +97,11 @@ test("Insert Callout includes the line a selection ends at the start of, as Obsi
   assert.equal(next.sliceDoc(from, to), "NOTE");
 });
 
-test("Insert Callout inserts the template above an existing callout", () => {
+test("Insert Callout in an existing callout removes it, as Obsidian 1.16 does", () => {
   const doc = "> [!NOTE]\n> body\nafter";
-  const atTitle = applyInsertCallout(doc, 0);
-  assert.equal(atTitle.doc.toString(), "\n> [!NOTE] Title\n> Contents\n" + doc);
-  assert.equal(
-    atTitle.sliceDoc(atTitle.selection.main.from, atTitle.selection.main.to),
-    "NOTE",
-  );
-
-  // The one trailing newline leaves an adjacent `>` line in the same
-  // blockquote, as the shipped insertion does. Rendering is out of scope here.
-  const atBody = applyInsertCallout(doc, doc.indexOf("> body"));
-  assert.equal(
-    atBody.doc.toString(),
-    "> [!NOTE]\n\n> [!NOTE] Title\n> Contents\n> body\nafter",
-  );
-  assert.equal(
-    atBody.sliceDoc(atBody.selection.main.from, atBody.selection.main.to),
-    "NOTE",
-  );
+  for (const at of [0, doc.indexOf("> body")]) {
+    assert.equal(applyInsertCallout(doc, at).doc.toString(), "body\nafter");
+  }
 });
 
 test("one undo removes the column-0 callout template", () => {

@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { bootstrap } from "../../../src/host/bootstrap";
 import type { PanelShell } from "../../../src/shared/host";
 import { Endpoint } from "../../../src/shared/rpc/endpoint";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 import { MemoryFileSystem, memorySystem } from "../vault/memory-fs";
 import { fakeViews } from "../views/fakes";
 import type { ListedFile } from "../../../src/plugins/vault/api";
 import { protocol } from "../../../src/plugins/editor/protocol";
-import { INITIAL_READY_BUDGET_MS } from "../../../src/plugins/vault/indexer";
+import { INITIAL_READY_BUDGET_MS } from "../../../src/plugins/vault/delays";
 
 const ROOT = "memory:///vault";
 const NOTE_URI = `${ROOT}/notes/guide.md`;
@@ -36,6 +36,7 @@ function connectedShell(uri: string, text: string) {
     id: "panel-ceph",
     column: undefined,
     document: fakeDocument({ uri, getText: () => text }),
+    ...quietShell,
     cspSource: "test",
     trusted: true,
     transport: {

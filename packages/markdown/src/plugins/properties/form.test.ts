@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import {
   PropertyElement,
@@ -162,4 +162,91 @@ test("Enter on the Properties heading does not toggle collapse (Obsidian)", (t) 
   assert.deepEqual(collapsedCalls, []);
   heading.dispatchEvent(propertyKey("ArrowLeft"));
   assert.deepEqual(collapsedCalls, [true]);
+});
+
+/** A pending row on a note holding `Status`, with `names` known to the vault. */
+async function pendingName(t: TestContext, names: string[], typed: string) {
+  const document = installPropertyDOM(t);
+  const panel = new PropertyElement(document);
+  const list = new PropertyElement(document);
+  const add = new PropertyElement(document);
+  const controls: Record<string, PropertyElement> = {
+    "[data-properties-heading]": new PropertyElement(document),
+    ".metadata-properties": list,
+    "[data-property-add]": add,
+  };
+  panel.find = (selector) => controls[selector] ?? null;
+  const input = new PropertyNativeInput(document);
+  input.parentElement = new PropertyElement(document);
+  const row = new PropertyElement(document);
+  row.find = () => input;
+  let isRowNeeded = true;
+  t.mock.method(document, "createElement", () => {
+    const element = new PropertyElement(document);
+    if (isRowNeeded) {
+      isRowNeeded = false;
+      element.children = [row];
+    }
+    return element;
+  });
+  const added: string[] = [];
+  bindPropertyForm(
+    panel as unknown as HTMLElement,
+    {
+      source: "current",
+      currentSource: () => "---\nStatus: open\n---\n",
+      set: () => true,
+      edit: () => true,
+      names: async () => names,
+    },
+    (operation) => {
+      added.push(operation.type === "add" ? operation.key : operation.type);
+      return true;
+    },
+  );
+  add.dispatchEvent(new Event("click"));
+  await Promise.resolve();
+  input.value = typed;
+  input.dispatchEvent(new Event("input"));
+  const suggested = input.parentElement.children[0]!.children.map(
+    (option) => option.textContent,
+  );
+  return { input, added, suggested };
+}
+
+for (const { pressed, keys, expected } of [
+  { pressed: "Enter", keys: [["Enter"]], expected: "subtitle" },
+  { pressed: "Shift+Enter", keys: [["Enter", "shift"]], expected: "title" },
+  { pressed: "Tab", keys: [["Tab"]], expected: "title" },
+  {
+    pressed: "an arrow, then Tab",
+    keys: [["ArrowDown"], ["Tab"]],
+    expected: "subtitle",
+  },
+  {
+    pressed: "an arrow, then Shift+Enter",
+    keys: [["ArrowDown"], ["Enter", "shift"]],
+    expected: "title",
+  },
+]) {
+  test(`${pressed} on a new property name that is part of a known one adds ${expected}`, async (t) => {
+    const { input, added } = await pendingName(t, ["subtitle"], "title ");
+    for (const [key, modifier] of keys) {
+      input.dispatchEvent(
+        propertyKey(key!, { shiftKey: modifier === "shift" }),
+      );
+    }
+    assert.deepEqual(added, [expected]);
+  });
+}
+
+test("saving with an unfinished new property keeps the typed name", async (t) => {
+  const { input, added } = await pendingName(t, ["subtitle"], "title");
+  input.dispatchEvent(new Event("property-commit", { cancelable: true }));
+  assert.deepEqual(added, ["title"]);
+});
+
+test("names the note already has are not suggested", async (t) => {
+  const { suggested } = await pendingName(t, ["status", "statusline"], "stat");
+  assert.deepEqual(suggested, ["statusline"]);
 });

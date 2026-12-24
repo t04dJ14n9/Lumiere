@@ -107,7 +107,7 @@ function bindPanelEvents(
   },
 ): void {
   const { panel, shell, editors, setFocus, notify } = options;
-  shell.bindViewState?.({
+  shell.bindViewState({
     capture: () => editors.capture(panel.id),
     restore: async (state) => {
       await panel.ready;
@@ -123,7 +123,7 @@ function bindPanelEvents(
     "selectionChanged",
     ({ hasSelection, anchor, head }) => {
       if (anchor !== undefined && head !== undefined) {
-        shell.reportSelection?.({ anchor, head });
+        shell.reportSelection({ anchor, head });
       }
       notify(() => ctx.emit("editor/selectionChanged", panel, hasSelection));
     },

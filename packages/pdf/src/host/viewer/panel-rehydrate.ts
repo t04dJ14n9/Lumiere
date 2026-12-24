@@ -1,4 +1,4 @@
-import type { HostMessage, PdfDelivery } from "../../shared/messages";
+import type { HostMessage } from "../../shared/messages";
 import type { PageColorsState } from "../../shared/page-colors";
 import type { ReadingPosition } from "../../shared/reading-position";
 import type { SidePanelState } from "../../shared/side-panel";
@@ -33,7 +33,7 @@ export function rehydrateViewerChrome(args: {
 export function postLoadThenRehydrate(args: {
   post: (message: HostMessage) => void;
   id: number;
-  delivery: PdfDelivery;
+  data: ArrayBuffer;
   settings: ViewSettings;
   sha256: string;
   position?: ReadingPosition | undefined;
@@ -50,7 +50,7 @@ export function postLoadThenRehydrate(args: {
   post({
     type: "load",
     load: args.id,
-    ...args.delivery,
+    data: args.data,
     settings: args.settings,
     sha256: args.sha256,
     ...(args.position ? { position: args.position } : {}),

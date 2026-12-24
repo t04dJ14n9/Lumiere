@@ -1,6 +1,6 @@
 # Zen mode
 
-**PDF: Enter Zen Mode** (`Ctrl+Alt+Z`, `Ctrl+Cmd+Z` on macOS, or *Zen Mode* in the viewer's right-click menu) reads
+**VSCodian PDF: Enter Zen Mode** (`Ctrl+Alt+Z`, `Ctrl+Cmd+Z` on macOS, or *Zen Mode* in the viewer's right-click menu) reads
 the PDF with nothing else on screen. It is VS Code's own Zen Mode, with the part a PDF needs added.
 
 ## What it does
@@ -9,8 +9,8 @@ the PDF with nothing else on screen. It is VS Code's own Zen Mode, with the part
   settings, and puts everything back when it ends. The extension does not close or reopen anything itself.
 - The status bar is hidden in zen, so PDF controls are **command palette / keyboard only** until zen ends, unless the
   viewer's side panel is open: the strip at its foot has the status bar's controls, and zen does not hide it.
-  Slim and floating viewer bars were removed; `vscodian.pdf.toolbar.mode` is never changed for zen.
-- **Exit**: `Ctrl+Alt+Z` again (`Ctrl+Cmd+Z`), **PDF: Exit Zen Mode**, Escape Escape, or VS Code's own `Ctrl+K Z`
+  `vscodian.pdf.toolbar.mode` is never changed for zen.
+- **Exit**: `Ctrl+Alt+Z` again (`Ctrl+Cmd+Z`), **VSCodian PDF: Exit Zen Mode**, Escape Escape, or VS Code's own `Ctrl+K Z`
   (`Cmd+K Z` on macOS). VS Code binds Escape Escape to leave zen as well.
 
 All of the PDF shortcuts are turned off by `vscodian.pdf.keyboardShortcuts`, these too.
@@ -32,5 +32,4 @@ All of the PDF shortcuts are turned off by `vscodian.pdf.keyboardShortcuts`, the
 - **Not verified in Cursor.** The real-VS Code spec (`packages/pdf/test/vscode/zen.spec.ts`) passes in VS Code on
   macOS: the palette commands and `Ctrl+Cmd+Z` enter and leave zen, and Go to Page works in it. Escape Escape leaves
   zen there too, but VS Code's own binding would do that alone, so the spec cannot tell the PDF's binding works. VS
-  Code 1.141 on Linux was tried before the floating bar was removed. Cursor has its own panes in zen; they were not
-  tried.
+  Code on Linux was last tried with 1.141. Cursor has its own panes in zen; they were not tried.

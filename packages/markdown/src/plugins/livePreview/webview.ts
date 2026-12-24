@@ -24,11 +24,13 @@ import {
   refreshRender,
 } from "./blocks";
 import { updateBlockEstimate } from "./block-estimate";
-import { blockDecorations, blockViewportSupport } from "./viewport-decorations";
+import { blockDecorations } from "./viewport-decorations";
 import { documentTree, documentTreeParser } from "./document-tree";
 import { forgetSheetHeights } from "../../markdown/properties/sheet-height-memory";
 import { endPendingBlocks, pendingBlocks } from "./pending-blocks";
 import { hybridInline } from "./inline-plugin";
+import { htmlRenderer } from "./inline-html";
+import { multilineHtml } from "./html-multiline";
 import { headingDragStart } from "./heading-drag";
 import type {} from "../render/api";
 import {
@@ -38,14 +40,19 @@ import {
 import { markdownBlockWidthTracker } from "../../webview/ui/markdown-block-height";
 import {
   escapeBlock,
+  revealCaretBlock,
+  typeAtUnplacedCaret,
   verticalBlock,
   moveTo,
   renderedWidgets,
   revealedSourceBlocks,
   foldedRanges,
 } from "./motion";
+import { movesWithinLine } from "../../webview/ui/visual-row";
+import { EditorView } from "@codemirror/view";
 import { sourceVisibleAt } from "./source-visibility";
-import { editorFocusTracking } from "./editor-focus-tracking";
+import { isLiteralHtml } from "./inline-html";
+import { editorFocusTracking } from "../../webview/ui/editor-focus";
 export const livePreviewWebview: Plugin<{
   mode: "source" | "livePreview";
   /** Kinds of block whose renderers are still to load: their places are held until they do. */
@@ -105,11 +112,12 @@ function registerEngine(
           ctx.editor.extend(inlineRenderers.of(renderer), { owner }),
       };
     },
-    inlineExtensions: () => [documentTree, persistentNodesCarry, hybridInline],
+    inlineExtensions: () => inlineExtensions(ctx),
     position: renderedPosition,
     updateBlockEstimate: (at, kind) => updateBlockEstimate(view, at, kind),
     visiblePosition,
     verticalPosition: verticalBlock,
+    revealCaretBlock,
     renderedWidgets,
     revealedSourceBlocks,
     foldedRanges,
@@ -136,6 +144,16 @@ function registerEngine(
   return service;
 }
 
+/** What draws a part of the note in an editor of its own (a table's cell). */
+function inlineExtensions(ctx: Context) {
+  return [
+    documentTree,
+    persistentNodesCarry,
+    htmlRenderer.of(ctx.render),
+    hybridInline,
+  ];
+}
+
 function registerRenderInvalidation(ctx: Context, service: LivePreview): void {
   const view = ctx.editor.view;
   ctx.on("render/changed", () => {
@@ -157,7 +175,9 @@ function registerFallbackBlocks(ctx: Context): void {
         kind: "HTMLBlock",
         nodes: ["HTMLBlock"],
         editing: "reveal",
-        match: (node) => node.name === "HTMLBlock",
+        match: (node, state) =>
+          node.name === "HTMLBlock" &&
+          !isLiteralHtml(state.sliceDoc(node.from, node.to)),
         // Replace whole lines, including up to three spaces of indentation.
         range: (node, state) => ({
           from: state.doc.lineAt(node.from).from,
@@ -204,7 +224,20 @@ function modeReporter(ctx: Context) {
 function registerModeCommand(ctx: Context, service: LivePreview): void {
   ctx.effect(() =>
     ctx.commands.register("editor:toggle-source", () => {
+      const { view } = ctx.editor;
+      const focused = view.dom.ownerDocument.activeElement;
+      const isInBlock =
+        focused !== view.contentDOM && view.contentDOM.contains(focused);
+      // A table cell or property field goes with its block. It saves what was
+      // typed as it loses the focus, so the note takes it first, and again
+      // from the row that a renamed property then moves to.
+      if (isInBlock) {
+        view.focus();
+      }
       service.setMode(service.mode === "source" ? "livePreview" : "source");
+      if (isInBlock) {
+        view.focus();
+      }
       return true;
     }),
   );
@@ -224,16 +257,29 @@ function engineExtensions(ctx: Context) {
     ruleClick,
     headingDragStart,
     persistentNodesCarry,
+    htmlRenderer.of(ctx.render),
     hybridInline,
+    multilineHtml,
     blockIndex,
-    ...blockViewportSupport,
     blockDecorations((error) =>
       ctx.logger.error("Block renderer failed", error),
     ),
     keymap.of([
       { key: "Escape", run: moveTo(escapeBlock) },
-      { key: "ArrowDown", run: moveTo((state) => verticalBlock(state, 1)) },
-      { key: "ArrowUp", run: moveTo((state) => verticalBlock(state, -1)) },
+      { key: "ArrowDown", run: enterBlock(1), shift: revealCaretBlock },
+      { key: "ArrowUp", run: enterBlock(-1), shift: revealCaretBlock },
+      // A line's end is read off the rows too.
+      { key: "End", run: revealCaretBlock, shift: revealCaretBlock },
     ]),
+    EditorView.domEventHandlers({ keydown: typeAtUnplacedCaret }),
   ];
+}
+
+/** ArrowUp/ArrowDown into a rendered block, from the row beside it only. */
+function enterBlock(direction: -1 | 1) {
+  const enter = moveTo((state) => verticalBlock(state, direction));
+  return (view: EditorView) => {
+    revealCaretBlock(view);
+    return !movesWithinLine(view, direction) && enter(view);
+  };
 }

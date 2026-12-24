@@ -4,17 +4,17 @@ Every setting of this extension can be changed without opening a settings file.
 
 | Command | What it does |
 |---|---|
-| **PDF: Open Settings** | Opens VS Code's Settings editor filtered to its settings (`@ext:t04dj14n9.vscodian-editor vscodian.pdf`). Also in the viewer's right-click menu and as **Settings…** in the **View…** picker. |
-| **PDF: Change Setting…** | Lists *all* of the extension's settings, grouped, with the current value and the description; picking one edits it by its type (below). |
-| **PDF: Toggle Smooth Scrolling** | Flips `view.smoothScrolling` (from what is in effect now, also when it followed the editor). |
-| **PDF: Toggle Keyboard Shortcuts** | Flips `keyboardShortcuts`. |
-| **PDF: Choose Toolbar Location…** | `toolbar.mode` (`chrome` status bar or `none`; `none` also hides the side panel's strip of controls). |
-| **PDF: Cycle Page Colors** | `pageColors` (Follow → Normal → Dark). Dark paper is drawn by the engine, on every page and tile (see `embedpdf-page-colors-patch.md`). |
-| **PDF: Set Default Zoom… / Page Layout… / Scrolling…** | `view.defaultZoom`, `view.pageLayout`, `view.scrollMode`. |
+| **VSCodian PDF: Open Settings** | Opens VS Code's Settings editor filtered to its settings (`@ext:t04dj14n9.vscodian-editor vscodian.pdf`). Also in the viewer's right-click menu and as **Settings…** in the **View…** picker. |
+| **VSCodian PDF: Change Setting…** | Lists *all* of the extension's settings, grouped, with the current value and the description; picking one edits it by its type (below). |
+| **VSCodian PDF: Toggle Smooth Scrolling** | Flips `view.smoothScrolling` (from what is in effect now, also when it followed the editor). |
+| **VSCodian PDF: Toggle Keyboard Shortcuts** | Flips `keyboardShortcuts`. |
+| **VSCodian PDF: Choose Toolbar Location…** | `toolbar.mode` (`chrome` status bar or `none`; `none` also hides the side panel's strip of controls). |
+| **VSCodian PDF: Cycle Page Colors** | `pageColors` (Follow → Normal → Dark). Dark paper is drawn by the engine, on every page and tile (see `embedpdf-page-colors-patch.md`). |
+| **VSCodian PDF: Set Default Zoom… / Page Layout… / Scrolling…** | `view.defaultZoom`, `view.pageLayout`, `view.scrollMode`. |
 
-![PDF: Change Setting… in the Command Palette](images/change-setting.png)
+![VSCodian PDF: Change Setting… in the Command Palette](images/change-setting.png)
 
-## How PDF: Change Setting… edits
+## How VSCodian PDF: Change Setting… edits
 
 The list is generated from the extension's `package.json` (`contributes.configuration`), so a new setting appears in it
 without code and it cannot drift from the Settings editor.
@@ -25,7 +25,7 @@ without code and it cannot drift from the Settings editor.
 - **a number**: an input box that checks the manifest's minimum and maximum.
 - **text**: an input box.
 - **anything else** (the default zoom, which is a keyword or a percentage): opens the Settings editor on that setting;
-  **PDF: Set Default Zoom…** edits it.
+  **VSCodian PDF: Set Default Zoom…** edits it.
 
 ## Same settings, no separate state
 

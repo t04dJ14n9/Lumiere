@@ -113,20 +113,54 @@ test("long property names retain their full identity, accessible label and toolt
   assert.ok(html.includes(`aria-label="Property name: ${key}"`));
 });
 
-test("registry property types retain mismatch warnings and choose the expected control", () => {
-  const source = "---\ncount: abc\nflag: text\nempty:\n---\n";
-  const normal = renderProperties(source, {
+test("a mismatched value stays visible in its own control under the type's icon and warning", () => {
+  const source =
+    "---\ndue: next week\ncount: many\nflag: yes please\nsize: 5\nempty:\n---\n";
+  const types = {
+    due: "date",
     count: "number",
     flag: "checkbox",
+    size: "text",
     empty: "list",
-  });
-  assert.match(normal, /Type mismatch, expected Number/);
-  assert.match(normal, /type="number" data-property-input="count"/);
-  assert.match(normal, /type="checkbox" data-property="flag"/);
-  assert.doesNotMatch(normal, /data-property="flag"[^>]* checked/);
-  assert.match(normal, /Type mismatch, expected Checkbox/);
+  } as const;
+  const normal = renderProperties(source, types);
+  for (const [key, text] of [
+    ["due", "next week"],
+    ["count", "many"],
+    ["flag", "yes please"],
+  ]) {
+    assert.match(
+      normal,
+      new RegExp(
+        `data-property-input="${key}" data-property-kind="text">${text}<`,
+      ),
+    );
+  }
+  assert.match(normal, /type="number" data-property-input="size"/);
+  assert.match(normal, /data-lucide="calendar"/);
+  assert.match(normal, /Type mismatch, expected Date/);
+  assert.match(normal, /Type mismatch, expected Text/);
   assert.match(normal, /data-property-list="empty"/);
   assert.doesNotMatch(normal, /data-property-convert/);
+
+  const switched = renderProperties(source, types, {
+    showsAssigned: (key) => key === "due" || key === "flag",
+  });
+  assert.match(
+    switched,
+    /data-property-input="due" data-property-kind="date"[^>]* data-value=""/,
+  );
+  assert.match(switched, /type="checkbox" data-property="flag"/);
+  assert.doesNotMatch(switched, /data-property="flag"[^>]* checked/);
+  assert.match(switched, /Type mismatch, expected Date/);
+  assert.match(switched, /data-property-kind="text">many</);
+});
+
+test("a tags or aliases value of another kind keeps that kind's control", () => {
+  const html = renderProperties("---\ntags: 5\naliases: true\n---\n");
+  assert.match(html, /type="number" data-property-input="tags"/);
+  assert.match(html, /type="checkbox" data-property="aliases"[^>]* checked/);
+  assert.match(html, /Type mismatch, expected Tags/);
 });
 
 test("property rendering bounds recursive aliases and leaves absent frontmatter alone", () => {
@@ -197,11 +231,11 @@ test("top-level !!timestamp date scalars render editable Date controls", () => {
   );
   assert.match(
     html,
-    /type="date"[^>]*data-property-input="created"[^>]*value="2026-10-15"|data-property-input="created"[^>]*type="date"[^>]*value="2026-10-15"/,
+    /data-property-input="created" data-property-kind="date"[^>]* data-value="2026-10-15"/,
   );
   assert.match(
     html,
-    /type="datetime-local"[^>]*data-property-input="updated"[^>]*value="2026-10-15T14:30"|data-property-input="updated"[^>]*type="datetime-local"[^>]*value="2026-10-15T14:30"/,
+    /data-property-input="updated" data-property-kind="datetime"[^>]* data-value="2026-10-15T14:30"/,
   );
   assert.doesNotMatch(html, /data-property-key="created"[\s\S]*Source mode/);
   assert.doesNotMatch(html, /data-property-key="updated"[\s\S]*Source mode/);
@@ -213,13 +247,13 @@ test("!!timestamp with +08:00 or Z keeps wall-clock in datetime-local value", ()
   );
   assert.match(
     html,
-    /data-property-input="local"[^>]*value="2026-10-15T14:30"|value="2026-10-15T14:30"[^>]*data-property-input="local"/,
+    /data-property-input="local"[^>]* data-value="2026-10-15T14:30"/,
   );
   assert.match(
     html,
-    /data-property-input="utc"[^>]*value="2026-10-15T14:30"|value="2026-10-15T14:30"[^>]*data-property-input="utc"/,
+    /data-property-input="utc"[^>]* data-value="2026-10-15T14:30"/,
   );
-  assert.doesNotMatch(html, /value="2026-10-15T06:30"/);
+  assert.doesNotMatch(html, /data-value="2026-10-15T06:30"/);
 });
 
 test("maps with nested !!timestamp do not fall back to Source mode when Date is settable", () => {
@@ -367,12 +401,27 @@ test("only a standalone safe link gets link controls in a text field or list", (
   }
 });
 
-test("a list with a Text type mismatch keeps its warning and text editor", () => {
+test("the sheet asks about a switched row while its value fits, so the switch can end", () => {
+  const asked: string[] = [];
+  renderProperties(
+    "---\ndue: 2026-01-02\n---\n",
+    { due: "date" },
+    {
+      showsAssigned: (key) => {
+        asked.push(key);
+        return false;
+      },
+    },
+  );
+  assert.deepEqual(asked, ["due"]);
+});
+
+test("a list with a Text type mismatch keeps its warning and list control", () => {
   const html = renderProperties('---\nlink: ["[PDF](./paper.pdf)"]\n---', {
     link: "text",
   });
   assert.match(html, /metadata-property-warning-icon" role=/);
-  assert.doesNotMatch(html, /class="metadata-link"/);
+  assert.match(html, /data-property-list="link"/);
 });
 
 test("HTML in Markdown link labels is escaped even before sheet sanitization", () => {
@@ -389,4 +438,78 @@ test("tags and aliases retain their own pill text for Markdown link syntax", () 
     `---\ntags: ['#[label](url)']\naliases: ['[label](url)']\n---`,
   );
   assert.doesNotMatch(html, /class="metadata-link"/);
+});
+
+test("a bare web address or email is a link in text and list values, as in Obsidian", () => {
+  for (const [value, href] of [
+    ["https://example.com/a?b=1&c=2", "https://example.com/a?b=1&amp;c=2"],
+    ["HTTP://例子.cn/路径", "HTTP://%E4%BE%8B%E5%AD%90.cn/%E8%B7%AF%E5%BE%84"],
+    ["mailto:a@b.co", "mailto:a@b.co"],
+    ["first.last+tag@mail.example.co", "mailto:first.last+tag@mail.example.co"],
+  ] as const) {
+    for (const yaml of [`v: ${value}`, `v:\r\n  - ${value}`]) {
+      const html = renderProperties(`---\r\n${yaml}\r\n---\r\n`);
+      assert.ok(html.includes(`<a href="${href}"`), value);
+      assert.ok(html.includes("md-link md-link-external"), value);
+      assert.ok(html.includes(`>${value.replace("&", "&amp;")}</a>`), value);
+    }
+  }
+  for (const yaml of [
+    "v: see https://example.com",
+    "v: https://",
+    "v: example.com",
+    "v: a@b",
+    "v: javascript:alert(1)",
+    "v: 'TODO:later'",
+    "tags: [a@b.co]",
+    "aliases: ['https://example.com']",
+  ]) {
+    assert.doesNotMatch(renderProperties(`---\n${yaml}\n---\n`), /<a /, yaml);
+  }
+});
+
+test("a checkbox with no value is marked indeterminate, unlike false", () => {
+  const box = (yaml: string) =>
+    /<input type="checkbox"[^>]*>/.exec(
+      renderProperties(`---\n${yaml}\n---\n`, { done: "checkbox" }),
+    )![0];
+  for (const yaml of ["done:", "done: null", "done: ~"]) {
+    assert.match(box(yaml), /data-indeterminate="true"/, yaml);
+  }
+  for (const yaml of ["done: false", "done: true"]) {
+    assert.doesNotMatch(box(yaml), /data-indeterminate/, yaml);
+  }
+});
+
+test("only a whole email address is a mail link", () => {
+  for (const [address, href] of [
+    ["ann@example.com", "mailto:ann@example.com"],
+    [
+      "Ann.Lee+notes@mail.example.co.uk",
+      "mailto:Ann.Lee+notes@mail.example.co.uk",
+    ],
+    ["josé@example.org", "mailto:jos%C3%A9@example.org"],
+    ["a?b#c%41/d@example.com", "mailto:a%3Fb%23c%2541%2Fd@example.com"],
+  ] as const) {
+    const html = renderProperties(`---\nv: "${address}"\n---\n`);
+    assert.ok(html.includes(`<a href="${href}"`), address);
+    assert.ok(html.includes(`>${address}</a>`), address);
+  }
+  for (const value of [
+    "ann@localhost",
+    "ann@example.c",
+    "ann@example.c0m",
+    "ann@@example.com",
+    "@example.com",
+    "ann..lee@example.com",
+    "ann@example..com",
+    "ann @example.com",
+    " ann@example.com",
+    "write to ann@example.com",
+    "ann@example.com, bob@example.com",
+    "<ann@example.com>",
+  ]) {
+    const html = renderProperties(`---\nv: "${value}"\n---\n`);
+    assert.doesNotMatch(html, /<a /, value);
+  }
 });

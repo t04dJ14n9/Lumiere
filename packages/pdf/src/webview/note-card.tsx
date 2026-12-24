@@ -12,12 +12,16 @@ import { useOptionalCapability } from "@embedpdf/react/runtime";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isNoteLink, renderNote } from "../shared/mark-note";
-import { createNoteHover, type NoteHover } from "../shared/note-hover";
+import {
+  changedText,
+  createNoteHover,
+  type NoteHover,
+} from "../shared/note-hover";
 import { postToHost } from "./host";
 import { NOTE_CARD_CLASS, scrollsNoteCard } from "./note-card-target";
 import { noteOf, usePointerOverMarks } from "./note-card-pointer";
 import { onNoteEditRequest } from "./note-edit-request";
-import { NoteEditor } from "./note-editor";
+import { NoteEditor, type NoteDraft } from "./note-editor";
 import { t } from "@workshop/l10n";
 
 type Shown = { key: string | undefined; editing: boolean };
@@ -35,9 +39,12 @@ type Shown = { key: string | undefined; editing: boolean };
  */
 export function NoteCard({
   isOwn,
+  onDraft,
 }: {
   /** Whether a mark is VSCodian's own, kept in its annotation file. */
   isOwn: (ref: AnnotationRef) => boolean;
+  /** The note being typed on a mark; null once there is nothing to keep. */
+  onDraft: (ref: AnnotationRef, text: string | null) => void;
 }): React.JSX.Element | null {
   const annotation = useOptionalCapability(AnnotationToken);
   const [shown, setShown] = useState<Shown>({ key: undefined, editing: false });
@@ -49,6 +56,7 @@ export function NoteCard({
   const anchor = useAnnotationAnchor(mark?.ref ?? null);
   useCloseWhenMarkGone(hover, { key: shown.key, drawable: !!anchor && !!mark });
   useForgetSavedCallback(shown.key, onSaved);
+  const draft = useNoteDraft(shown.editing, commit, onDraft);
   if (!anchor || !mark || !annotation) {
     return null;
   }
@@ -58,14 +66,12 @@ export function NoteCard({
     return null;
   }
   const writable = isOwn(mark.ref) || annotation.isPending(mark.ref);
-  const save = (text: string | undefined): void => {
-    const kept = text ?? note;
-    hover.endEdit({ close: !kept.trim() });
-    if (text !== undefined && text !== note) {
-      saveNote(annotation, mark, text, onSaved.current);
-    }
-    onSaved.current = undefined;
-  };
+  const writing = writingIn(draft, shown, mark);
+  const save = (text: string | undefined): void =>
+    endNoteEdit({ hover, annotation, mark, draft, onSaved, onDraft }, text);
+  commit.current = writing
+    ? () => save(changedText(writing.started, writing.text))
+    : null;
   return (
     <Anchored anchor={anchor} placement="bottom-start" gap={4}>
       <div
@@ -76,12 +82,12 @@ export function NoteCard({
         onPointerEnter={() => hover.cardEntered()}
         onPointerLeave={() => hover.cardLeft()}
       >
-        {shown.editing ? (
+        {writing ? (
           <NoteEditor
-            key={shown.key}
-            initial={note}
+            key={writing.key}
+            draft={writing}
             onDone={save}
-            commit={commit}
+            onType={() => handOverDraft(writing, onDraft)}
           />
         ) : (
           <NoteBody
@@ -92,6 +98,69 @@ export function NoteCard({
       </div>
     </Anchored>
   );
+}
+
+/** Where the card keeps the note being written; emptied when none is. */
+function useNoteDraft(
+  editing: boolean,
+  commit: React.RefObject<(() => void) | null>,
+  onDraft: (ref: AnnotationRef, text: null) => void,
+): React.RefObject<NoteDraft | null> {
+  const draft = useRef<NoteDraft | null>(null);
+  if (!editing) {
+    // Closed with the edit unended (its mark went): what was typed is given up.
+    if (draft.current) {
+      onDraft(draft.current.ref, null);
+    }
+    draft.current = null;
+    commit.current = null;
+  }
+  return draft;
+}
+
+/** The draft of the note being written, begun from the note; null when none is. */
+function writingIn(
+  draft: React.RefObject<NoteDraft | null>,
+  { key, editing }: Shown,
+  mark: Annotation,
+): NoteDraft | null {
+  if (!editing) {
+    return null;
+  }
+  if (draft.current?.key !== key) {
+    const note = noteOf(mark);
+    draft.current = { key: key!, ref: mark.ref, started: note, text: note };
+  }
+  return draft.current;
+}
+
+/** End the note being written: keep `text` on the mark, or (undefined) leave the note. */
+function endNoteEdit(
+  card: {
+    hover: NoteHover;
+    annotation: AnnotationCapability;
+    mark: Annotation;
+    draft: React.RefObject<NoteDraft | null>;
+    onSaved: React.RefObject<((mark: Annotation) => void) | undefined>;
+    onDraft: (ref: AnnotationRef, text: null) => void;
+  },
+  text: string | undefined,
+): void {
+  const { hover, annotation, mark, draft, onSaved, onDraft } = card;
+  // Once: the field's blur can follow the press that already ended the edit.
+  if (!draft.current) {
+    return;
+  }
+  draft.current = null;
+  const note = noteOf(mark);
+  const kept = text ?? note;
+  hover.endEdit({ close: !kept.trim() });
+  if (text !== undefined && text !== note) {
+    saveNote(annotation, mark, text, onSaved.current);
+  } else {
+    onDraft(mark.ref, null);
+  }
+  onSaved.current = undefined;
 }
 
 /**
@@ -143,6 +212,20 @@ function NoteBody({
   );
 }
 
+/** Hand over the field's text as ending the edit now would keep it. */
+function handOverDraft(
+  { ref, started, text }: NoteDraft,
+  onDraft: (ref: AnnotationRef, text: string | null) => void,
+): void {
+  const typed = changedText(started, text);
+  onDraft(ref, typed === undefined ? null : noteContents(typed));
+}
+
+/** What a mark keeps of a written note: a blank one is none. */
+function noteContents(text: string): string {
+  return text.trim() ? text : "";
+}
+
 /** Keep the written note on the mark; an empty one removes it. */
 function saveNote(
   annotation: AnnotationCapability,
@@ -151,7 +234,7 @@ function saveNote(
   onSaved: ((mark: Annotation) => void) | undefined,
 ): void {
   annotation
-    .update(mark.ref, { contents: text.trim() ? text : "" })
+    .update(mark.ref, { contents: noteContents(text) })
     .then(({ annotation: updated }) => onSaved?.(updated))
     .catch((error: unknown) =>
       postToHost({

@@ -27,12 +27,18 @@ test("every editor manifest command routes to its registered webview ID", async 
   const panel = {
     id: "panel",
     document: fakeDocument(),
+    active: () => true,
     rpc: {
+      on: () => () => {},
       call: async (
         _protocol: unknown,
         method: string,
         params: { command: string },
       ) => {
+        // A note in Source mode: Toggle Source runs in its page.
+        if (method === "captureView") {
+          return { mode: "source" };
+        }
         assert.equal(method, "run");
         calls.push(params.command);
         return true;
@@ -106,7 +112,7 @@ for (const [mode, expected] of [
   ["livePreview", { host: ["toggleTextEditor"], webview: [] }],
   ["source", { host: [], webview: ["editor:toggle-source"] }],
 ] as const) {
-  test(`Toggle Live Preview/Source Mode from ${mode} where the host has a text editor`, async () => {
+  test(`Toggle Live Preview/Source Mode from ${mode}`, async () => {
     const native = new Map<string, () => unknown>();
     const executed: string[] = [];
     const webview: string[] = [];
@@ -115,7 +121,10 @@ for (const [mode, expected] of [
       all: () => [],
       active: () =>
         ({
+          id: "panel",
+          active: () => true,
           rpc: {
+            on: () => () => {},
             call: async (
               _protocol: unknown,
               method: string,
@@ -134,7 +143,6 @@ for (const [mode, expected] of [
     provideHostServices(
       root,
       fakeHost({
-        activeEditor: { hasTextEditor: true },
         hostCommands: {
           register: (id, run) => {
             native.set(id, run);

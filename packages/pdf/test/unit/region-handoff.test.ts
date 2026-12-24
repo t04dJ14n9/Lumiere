@@ -64,7 +64,6 @@ function regionPanel(image: string): PdfPanel {
       text: "base 6 512 2048",
     },
     sha256: "9f86d0",
-    selectedAt: "2026-10-11T12:00:00.000Z",
     image,
   };
   const panel = {

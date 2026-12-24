@@ -10,7 +10,8 @@ export interface ParseQueueOptions {
   parse: NoteParser;
   hash: (text: string) => string;
   /** Called after the snapshot changed, to schedule a save. */
-  onSnapshotChanged: () => void;
+  /** `isEdit`: a note the snapshot already had was read again. */
+  onSnapshotChanged: (change: { isEdit: boolean }) => void;
   /** Called each time the queue drains. */
   onDrained: () => void;
   onError: (path: string, error: unknown) => void;
@@ -108,13 +109,15 @@ export class ParseQueue {
         return;
       }
       if (!isUnsaved) {
+        const isEdit = this.options.snapshot.files[path]?.hash !== undefined;
         this.options.snapshot.setFile(path, {
           uri: file.uri,
           mtime: file.mtime,
+          ctime: file.ctime,
           size: file.size,
           hash,
         });
-        this.options.onSnapshotChanged();
+        this.options.onSnapshotChanged({ isEdit });
       }
       index.setMetadata(path, metadata, isUnsaved ? text : undefined);
     } catch (error) {

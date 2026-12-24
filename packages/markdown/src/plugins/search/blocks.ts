@@ -2,14 +2,14 @@ import type { RenderPass, Fence } from "../render/api";
 import type { QueryClient, SearchUpdate } from "./client";
 import type { SearchResponse } from "./protocol";
 import { SEARCH_RESULT_LIMIT, SEARCH_SKIP_LIMIT } from "./limits";
+import {
+  Folds,
+  paintResults,
+  type OpenSearchResult,
+  type ResultActions,
+} from "./results";
+import { invalidateWidgetHeight } from "../../webview/ui/widget-measure";
 import { t } from "@workshop/l10n";
-
-/** Open a vault path from a search result (match line carries an offset). */
-export type OpenSearchResult = (target: {
-  path: string;
-  offset?: number;
-  side?: boolean;
-}) => void;
 
 /** Each rendered block owns one subscription, including manual refresh and teardown. */
 export function bindSearchBlock(input: {
@@ -40,7 +40,16 @@ export function bindSearchBlock(input: {
   fence.element.replaceChildren(header, status, results);
   let stop: (() => void) | undefined;
   let live = true;
-  const render = resultsView({ status, results }, open);
+  // CodeMirror does not see a block shrink in a note shorter than its pane.
+  const measure = () => {
+    invalidateWidgetHeight(fence.element);
+    pass.measure();
+  };
+  // What is folded stays so when the search runs again.
+  const render = resultsView(
+    { status, results },
+    { folded: new Folds(), open, resized: measure },
+  );
   const start = () => {
     stop?.();
     stop = client.watch(fence.source, source, (update) => {
@@ -48,7 +57,7 @@ export function bindSearchBlock(input: {
         return;
       }
       render(update);
-      pass.measure();
+      measure();
     });
   };
   refresh.onclick = (event) => {
@@ -71,13 +80,16 @@ export function bindSearchBlock(input: {
  */
 function resultsView(
   elements: { status: HTMLElement; results: HTMLElement },
-  open?: OpenSearchResult,
+  actions: ResultActions,
 ): (update: SearchUpdate) => void {
   const { status, results } = elements;
   let shown = 0;
   const show = (matches: SearchResponse["results"]) => {
+    // The box keeps its scroll place while its results are replaced.
+    const { scrollTop } = results;
     results.replaceChildren();
-    paintMatches(results, matches, open);
+    paintResults(results, matches, actions);
+    results.scrollTop = scrollTop;
     shown = matches.length;
   };
   return (update) => {
@@ -86,7 +98,7 @@ function resultsView(
       return;
     }
     if (update.loading && "added" in update) {
-      paintMatches(results, update.added, open);
+      paintResults(results, update.added, actions);
       shown += update.added.length;
       status.textContent =
         shown === 0
@@ -146,98 +158,4 @@ function tooSlowNote(tooSlow: boolean | undefined): string {
         SEARCH_SKIP_LIMIT,
       )
     : "";
-}
-function paintMatches(
-  results: HTMLElement,
-  matches: SearchResponse["results"],
-  open?: OpenSearchResult,
-): void {
-  const doc = results.ownerDocument;
-  for (const result of matches) {
-    const item = doc.createElement("li");
-    item.className = "search-result-file-title";
-    const link = doc.createElement("a");
-    link.href = result.href;
-    link.textContent = result.path;
-    if (open) {
-      wireSearchOpen(link, { path: result.path }, open);
-    }
-    item.append(link);
-    const lines = result.matches ?? [];
-    if (lines.length > 0) {
-      const nest = doc.createElement("div");
-      nest.className = "search-result-file-matches";
-      for (const line of lines) {
-        const row = doc.createElement("div");
-        row.className = "search-result-file-match";
-        row.setAttribute("data-offset", String(line.offset));
-        row.setAttribute("role", "button");
-        row.tabIndex = 0;
-        row.setAttribute("aria-label", t("Open {0} at match", result.path));
-        paintMatchText(row, line);
-        if (open) {
-          wireSearchOpen(row, { path: result.path, offset: line.offset }, open);
-        }
-        nest.append(row);
-      }
-      item.append(nest);
-    }
-    results.append(item);
-  }
-}
-
-function wireSearchOpen(
-  node: HTMLElement,
-  target: { path: string; offset?: number },
-  open: OpenSearchResult,
-): void {
-  const go = (event: MouseEvent | KeyboardEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    const side =
-      ("metaKey" in event || "ctrlKey" in event) &&
-      Boolean((event.metaKey || event.ctrlKey) && event.altKey);
-    open({ ...target, ...(side ? { side: true } : {}) });
-  };
-  node.onclick = go;
-  node.onkeydown = (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      go(event);
-    }
-  };
-}
-function paintMatchText(
-  row: HTMLElement,
-  line: NonNullable<SearchResponse["results"][number]["matches"]>[number],
-): void {
-  const mark = line.mark;
-  if (
-    !mark ||
-    mark.from < 0 ||
-    mark.to <= mark.from ||
-    mark.to > line.text.length
-  ) {
-    row.textContent = line.text;
-    return;
-  }
-  const doc = row.ownerDocument;
-  if (mark.from > 0) {
-    row.append(doc.createTextNode(line.text.slice(0, mark.from)));
-  }
-  const span = doc.createElement("span");
-  span.className = "search-result-file-matched-text";
-  span.textContent = line.text.slice(mark.from, mark.to);
-  row.append(span);
-  if (mark.to < line.text.length) {
-    row.append(doc.createTextNode(line.text.slice(mark.to)));
-  }
-}
-
-/** Test helper: paint results into a detached list. */
-export function paintSearchMatchesForTest(
-  results: HTMLElement,
-  matches: SearchResponse["results"],
-  open?: OpenSearchResult,
-): void {
-  paintMatches(results, matches, open);
 }

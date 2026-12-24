@@ -1,13 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { metadata } from "../../../src/markdown/metadata";
+import type { FileScope } from "../../../src/markdown/bases/file-scope";
 import { isBaseFence } from "../../../src/plugins/embeds/base-block";
 import {
   leadingTabsAsSpaces,
   mountBaseBlock,
+  mountBaseEmbed,
 } from "../../../src/plugins/embeds/base-mount";
 import { RENDER_PENDING_ATTRIBUTE } from "../../../src/plugins/render/api";
 import type { Resources } from "../../../src/plugins/resources/api";
+import { decodeFiles } from "../../../src/plugins/resources/base-file-columns";
 import { NoteResources } from "../../../src/plugins/resources/note-resources";
 import { PageBaseSnapshot } from "../../../src/plugins/resources/page-base-snapshot";
 import { MemoryVaultIndex } from "../../../src/plugins/vault/memory-index";
@@ -52,11 +55,14 @@ function noteResources(notes: Record<string, string>): NoteResources {
   });
 }
 
-/** The page's `resources.bases`, answered by `host` as the RPC would. */
+/** The page's `resources.bases` and `baseFiles`, as the RPC would answer. */
 function pageResources(host: NoteResources): Resources & { calls: number } {
   const page = new PageBaseSnapshot();
+  const files = new PageBaseSnapshot();
   const resources = {
     calls: 0,
+    baseFiles: async (scope: FileScope) =>
+      files.entriesAfter(decodeFiles(host.baseFileList(scope, files.have))),
     load: () => Promise.reject(new Error("unused")),
     bases: async (source?: string) => {
       resources.calls++;
@@ -183,7 +189,7 @@ test("a base block's invalid YAML says why, in place of the view", async () => {
     await done;
     assert.match(
       block.querySelector(".bases-error")?.textContent ?? "",
-      /Invalid base syntax/,
+      /Unable to parse your base file/,
     );
   });
 });
@@ -209,4 +215,143 @@ test("a note's base blocks download no Bases runtime until one is shown", async 
     inputs.filter((file) => file.includes("markdown/bases/")),
     [],
   );
+});
+
+/** The notes a table lists for `filter`, in a base block of `Projects/Alpha.md`. */
+async function listedBy(
+  filter: string,
+  notes: Record<string, string>,
+): Promise<(string | undefined)[]> {
+  const host = noteResources({ ...notes, "Home.md": "" });
+  host["known"].add(`${root}/Projects/Alpha.md`);
+  let listed: (string | undefined)[] = [];
+  await withDomAsync(FENCE, async (window) => {
+    const { block, done } = mount(window, {
+      text: `filters: '${filter}'\nviews:\n  - type: table\n    name: T\n`,
+      resources: pageResources(host),
+      source: `${root}/Projects/Alpha.md`,
+    });
+    await done;
+    listed = [...block.querySelectorAll<HTMLElement>("tr[data-path]")].map(
+      (row) => row.dataset.path,
+    );
+  });
+  return listed;
+}
+
+test("file.hasLink follows links to the file they resolve to", async () => {
+  const notes = {
+    "Projects/Alpha.md": "",
+    "Archive/Alpha.md": "",
+    "Projects/Road Map.md": "",
+    "Projects/a.md": '---\nproject: "[[Alpha]]"\n---\n',
+    "Projects/b.md": "[[Alpha#Goals]]",
+    "Projects/c.md": "[[Projects/Alpha|the project]]",
+    "Projects/d.md": "![[Alpha]]",
+    "Projects/e.md": "[[Archive/Alpha]]",
+    "Projects/f.md": "[r](Road%20Map.md#Now)",
+    "Projects/g.md": "[[Gone/Alpha]]",
+  };
+  const linksHere = [
+    "Projects/a.md",
+    "Projects/b.md",
+    "Projects/c.md",
+    "Projects/d.md",
+  ];
+  assert.deepEqual(await listedBy("file.hasLink(this.file)", notes), linksHere);
+  assert.deepEqual(
+    await listedBy('file.hasLink("Projects/Alpha")', notes),
+    linksHere,
+  );
+  assert.deepEqual(
+    await listedBy('file.hasLink(link("Projects/Road Map"))', notes),
+    ["Projects/f.md"],
+  );
+  // A link to a note that does not exist is matched by what it says.
+  assert.deepEqual(await listedBy('file.hasLink("Gone/Alpha")', notes), [
+    "Projects/g.md",
+  ]);
+});
+
+test("file.links lists property links first, decoded and with their subpaths", async () => {
+  const host = noteResources({
+    "Home.md": '---\nup: "[[Index]]"\n---\n[r](Road%20Map.md#Now) [[B#h]]',
+  });
+  const entry = host.baseSnapshot(undefined).thisEntry!;
+  assert.deepEqual(entry.links, ["Index", "Road Map.md#Now", "B#h"]);
+  // What a link shows is kept only where its target does not say it.
+  assert.deepEqual(entry.linkLabels, { "1": "r" });
+});
+
+const IMAGES = `filters: file.ext == "png"
+views:
+  - type: table
+    name: Images
+`;
+
+/** The paths of the rows drawn in `element`. */
+function drawnRows(element: HTMLElement): (string | undefined)[] {
+  return [...element.querySelectorAll<HTMLElement>("tr[data-path]")].map(
+    (row) => row.dataset.path,
+  );
+}
+
+test("a base over files that are not notes asks for them, in a block and embedded", async () => {
+  const host = noteResources({ "Home.md": "", "a.png": "", "b.pdf": "" });
+  await withDomAsync(FENCE, async (window) => {
+    const resources = pageResources(host);
+    const { block, done } = mount(window, { text: IMAGES, resources });
+    await done;
+    assert.deepEqual(drawnRows(block), ["a.png"]);
+
+    const node = window.document.createElement("div");
+    await mountBaseEmbed({
+      node,
+      target: "Images.base",
+      resource: {
+        kind: "base",
+        source: "",
+        url: "",
+        text: IMAGES,
+        entries: [],
+      },
+      from: { resources },
+      wiki: true,
+      signal: new AbortController().signal,
+      open() {},
+    });
+    assert.deepEqual(drawnRows(node), ["a.png"]);
+  });
+});
+
+test("Show more leaves the keyboard on the first of the new rows", async () => {
+  const files = Array.from({ length: 1100 }, (_, index) => [
+    `${String(index).padStart(4, "0")}.png`,
+    "",
+  ]);
+  const host = noteResources(Object.fromEntries(files));
+  for (const view of ["table", "list", "cards"]) {
+    // The list without a link column has nothing in a row to focus but it.
+    for (const order of ["file.name", "file.ext"]) {
+      await withDomAsync(FENCE, async (window) => {
+        const { block, done } = mount(window, {
+          text: `views:\n  - type: ${view}\n    name: V\n    order: [${order}]\n`,
+          resources: pageResources(host),
+        });
+        await done;
+        window.document.body.append(block);
+        const more = () =>
+          block.querySelector<HTMLButtonElement>(".bases-more-button")!;
+        const focusedRow = () =>
+          window.document.activeElement?.closest<HTMLElement>("[data-path]")
+            ?.dataset.path;
+        more().focus();
+        more().click();
+        assert.equal(focusedRow(), "0500.png", `${view} ${order}`);
+        more().focus();
+        more().click();
+        assert.equal(focusedRow(), "1000.png", `${view} ${order}`);
+      });
+    }
+  }
 });

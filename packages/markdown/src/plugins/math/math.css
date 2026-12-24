@@ -18,6 +18,9 @@
   display: block;
   padding: 1em 0;
   overflow-x: auto;
+  /* A formula is left to right: inheriting a right-to-left note's direction
+   * would open the scrollport at a wide formula's end. */
+  direction: ltr;
   text-align: center;
   line-height: normal;
 }
@@ -49,6 +52,8 @@ mjx-container svg {
   overflow: hidden;
 }
 .math-display mjx-container svg {
+  /* Shrinking a long formula to the pane made it unreadable: it scrolls. */
+  max-width: none;
   overflow: visible;
 }
 /*

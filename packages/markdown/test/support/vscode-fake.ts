@@ -1,6 +1,11 @@
 import type { Configuration } from "../../src/shared/configuration";
 import type { DiffViews, GitAccess } from "../../src/shared/git";
-import type { HostDocument, HostServices } from "../../src/shared/host";
+import type {
+  HostDocument,
+  HostServices,
+  IdeContextTemp,
+  PanelShell,
+} from "../../src/shared/host";
 import type { WorkspaceFiles } from "../../src/shared/workspace-files";
 import type { WorkerLauncher } from "../../src/shared/workers";
 
@@ -44,6 +49,7 @@ function defaultHost(): HostServices {
     hostDocuments: {
       fingerprint: (text) => text,
       apply: async () => false,
+      applyAll: async () => false,
       onChange: none,
       onSave: none,
       onWillSave: none,
@@ -52,6 +58,7 @@ function defaultHost(): HostServices {
       text: () => undefined,
       onWillRename: none,
       onWillDelete: none,
+      registerCompletions: none,
     },
     hostCommands: { register: none, execute: async () => undefined },
     clipboard: { read: async () => "", write: async () => {} },
@@ -60,6 +67,11 @@ function defaultHost(): HostServices {
       inform() {},
       statusMessage: () => () => {},
       ask: async () => undefined,
+      progress: async (_title, task) =>
+        task(
+          () => {},
+          () => false,
+        ),
       pick: async () => undefined,
       pickMany: async () => undefined,
       input: async () => undefined,
@@ -70,7 +82,10 @@ function defaultHost(): HostServices {
         setMessage() {},
         async reveal() {},
         async expand() {},
-        async collapse() {},
+        async collapseAll() {},
+        keepsExpansion: true,
+        onExpansionChanged: none,
+        selected: undefined,
         visible: true,
         onVisibilityChanged: none,
         dispose() {},
@@ -107,10 +122,13 @@ function defaultHost(): HostServices {
     },
     workspace: {
       folders: () => [],
+      onDidChangeFolders: none,
       isTrusted: () => true,
       onDidGrantTrust: none,
       read: async () => new Uint8Array(),
       stat: async () => ({ mtime: 0, symbolicLink: false }),
+      realContains: async () => true,
+      isWritable: async () => true,
       watch: none,
       files: unavailableFiles(),
       revealTextEditor: async () => {},
@@ -118,6 +136,10 @@ function defaultHost(): HostServices {
     storage: { get: (_key, fallback) => fallback, update: async () => {} },
     extensions: { isInstalled: () => false, workers: noWorkers() },
     navigation: {
+      begin: () => ({
+        requestId: 0,
+        token: { cancelled: false, onCancel: none, cancel() {} },
+      }),
       registerReveal: none,
       registerNativeLinks: none,
       scheme: "vscode",
@@ -126,7 +148,10 @@ function defaultHost(): HostServices {
       resolve: async () => undefined,
       open: async () => {},
     },
-    customEditors: { register: none },
+    customEditors: {
+      register: none,
+      registerExplorerAttachmentReclaim: none,
+    },
     agentHost: {
       appName: "Visual Studio Code",
       environment: async () => ({
@@ -137,6 +162,16 @@ function defaultHost(): HostServices {
         chatDisabled: false,
       }),
       writeScratchFile: async (name) => `file:///tmp/${name}`,
+      ideContextHost: () => ({
+        listTabs: () => ({ visible: [], open: [] }),
+        getDiagnostics: () => [],
+      }),
+      // No shared folder: publishing a packet fails.
+      ideContextTemp: {
+        fs: {} as IdeContextTemp["fs"],
+        dir: "/fake/ide-context",
+        fileUri: (path) => `file://${path}`,
+      },
     },
     git: noGit(),
     diffViews: noDiffViews(),
@@ -160,6 +195,7 @@ function unavailableFiles(): WorkspaceFiles {
     throw new Error("No workspace files in this fake host");
   };
   return {
+    authorize: async () => {},
     readText: async () => undefined,
     writeText: unavailable,
     createText: unavailable,
@@ -219,12 +255,29 @@ export function fakeDocument(
     version: 1,
     isDirty: true,
     isUntitled: false,
+    tabs: 0,
     eol: "\n",
     getText: () => "note",
     save: async () => true,
     ...overrides,
   };
 }
+
+/** The members of a panel shell that most tests leave alone. */
+export const quietShell: Pick<
+  PanelShell,
+  | "pdfEngine"
+  | "preload"
+  | "preloadWithFrontmatter"
+  | "reportSelection"
+  | "bindViewState"
+> = {
+  pdfEngine: "asset:webview/embedpdf.wasm",
+  preload: [],
+  preloadWithFrontmatter: [],
+  reportSelection() {},
+  bindViewState: () => () => {},
+};
 
 /** `host` with some members replaced, per service; `host` itself is unchanged. */
 export function withHost(

@@ -194,7 +194,7 @@ test("pinching in is as smooth as pinching out", async ({ page }) => {
   expect(frames.settledBlankMs).toBeLessThan(250);
 });
 
-test("Ctrl+wheel notches, zoom buttons and keys step through the zoom levels without a scale jump larger than a step", async ({
+test("Ctrl+wheel notches and the zoom commands step through the zoom levels without a scale jump larger than a step", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 500, height: 1200 });
@@ -220,16 +220,16 @@ test("Ctrl+wheel notches, zoom buttons and keys step through the zoom levels wit
   // Looser than a pinch: a loaded machine can sample a frame late.
   expect(notch.drift).toBeLessThan(24);
   expect(notch.settledBlankMs).toBeLessThan(250);
-  const button = await page.evaluate(async () => {
+  const command = await page.evaluate(async () => {
     const widths: number[] = [];
     const page0 = () =>
       document.querySelector(".page")!.getBoundingClientRect().width;
     widths.push(page0());
-    (
-      document.querySelector(
-        'button[aria-label="Zoom in"]',
-      ) as HTMLButtonElement | null
-    )?.click();
+    // What the status bar button and the key send.
+    (window as unknown as { hostSend(message: unknown): void }).hostSend({
+      type: "action",
+      action: { action: "zoomIn" },
+    });
     // Sample once a frame is painted.
     for (let i = 0; i < 30; i++) {
       await new Promise((resolve) =>
@@ -242,15 +242,15 @@ test("Ctrl+wheel notches, zoom buttons and keys step through the zoom levels wit
     return widths;
   });
   console.log(
-    "BUTTON",
+    "COMMAND",
     JSON.stringify({
-      biggestStep: biggestStep(button),
-      from: button[0],
-      to: button.at(-1),
+      biggestStep: biggestStep(command),
+      from: command[0],
+      to: command.at(-1),
     }),
   );
-  expect(button.at(-1)).toBeGreaterThan(button[0]!);
-  expect(biggestStep(button)).toBeLessThan(1.22);
+  expect(command.at(-1)).toBeGreaterThan(command[0]!);
+  expect(biggestStep(command)).toBeLessThan(1.22);
   await act(page, { action: "zoomOut" });
 });
 
@@ -317,7 +317,6 @@ test("a zoom step never paints the old pages at the new scroll offset, however l
   await openView(
     page,
     { defaultZoom: 100, smoothScrolling: false },
-    "slim",
     "&pdf=large.pdf",
   );
   await act(page, { action: "goToPage", page: 300 });

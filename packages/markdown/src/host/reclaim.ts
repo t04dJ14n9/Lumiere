@@ -23,10 +23,6 @@ import {
   shouldTransferSelection,
 } from "./reclaim-selection";
 import {
-  usesTextFirstRoute,
-  routesMarkdownThroughText,
-} from "./workspace-editor-heal";
-import {
   hasVSCodianTabInGroup,
   kindOf,
   labelUri,
@@ -79,18 +75,11 @@ export function registerReclaim(
   const transfer = createReclaimTransfer(navigation, recentTransfers);
   const swaps = new TabSwaps(tabModel);
   readerText.restore(memory);
-  const workspaceDefault = () =>
-    usesTextFirstRoute(memory) && routesMarkdownThroughText();
-  const scheduler = createReclaimScheduler({
-    open: transfer.open,
-    readSelection: nativeSelectionRange,
-    waitForTextSelection: workspaceDefault,
-  });
+  const scheduler = createReclaimScheduler({ open: transfer.open });
   const judge = createReclaimJudge({
     recentTransfers,
 
     swaps,
-    workspaceDefault,
     schedule: scheduler.schedule,
   });
   const tabs = vscode.window.tabGroups.onDidChangeTabs((event) => {
@@ -105,7 +94,7 @@ export function registerReclaim(
     registerSelectionReclaim({
       capture: transfer.capture,
       ready: scheduler.ready,
-      shouldTransfer: selectionTransfers(workspaceDefault),
+      shouldTransfer: selectionTransfers,
       transfer: transfer.open,
     }),
     scheduler,
@@ -120,34 +109,44 @@ export function registerReclaim(
     adoptOpenTabs() {
       // Kept notes whose text tab the last window closed are not kept now.
       readerText.forgetClosed();
+      // A note the first activation moves is not judged here: judging keeps it
+      // as text where reclaim is off, before it can move.
+      const moving = new Set(
+        pendingFirstActivation(memory).map((note) => note.tab),
+      );
       swaps
         .adopt(vscode.window.tabGroups.all.flatMap((group) => group.tabs))
+        .filter(({ tab }) => !moving.has(tab))
         .forEach(judge);
     },
     /**
-     * Once per workspace: move notes that opened in the text editor before
-     * VSCodian started (a Codespace's first file) into VSCodian, in place.
+     * Once per workspace: move the note in front that opened in the text editor
+     * before VSCodian started (a Codespace's first file) into VSCodian.
      */
     reopenOnFirstActivation: () =>
-      reopenOnFirstActivation(memory, workspaceDefault(), scheduler.schedule),
+      reopenOnFirstActivation(memory, scheduler.schedule),
   };
 }
 
 function reopenOnFirstActivation(
   memory: vscode.Memento | undefined,
-  workspaceDefault: boolean,
   schedule: ReturnType<typeof createReclaimScheduler>["schedule"],
 ): void {
-  if (!memory || memory.get(FIRST_ACTIVATION_KEY, false)) {
-    return;
-  }
-  void memory.update(FIRST_ACTIVATION_KEY, true);
-  for (const { tab, uri } of firstActivationNotes(workspaceDefault)) {
-    schedule(tab, uri, "text");
+  const notes = pendingFirstActivation(memory);
+  void memory?.update(FIRST_ACTIVATION_KEY, true);
+  for (const { tab, uri } of notes) {
+    schedule(tab, uri, "immediate");
   }
 }
 
-function firstActivationNotes(workspaceDefault: boolean) {
+/** The notes this activation moves, if it is the workspace's first. */
+function pendingFirstActivation(memory: vscode.Memento | undefined) {
+  return memory && !memory.get(FIRST_ACTIVATION_KEY, false)
+    ? firstActivationNotes()
+    : [];
+}
+
+function firstActivationNotes() {
   const active = vscode.window.tabGroups.activeTabGroup.activeTab;
   const tabs = vscode.window.tabGroups.all.flatMap((group) =>
     group.tabs.flatMap((tab): OpenTab<vscode.Tab>[] => {
@@ -166,29 +165,30 @@ function firstActivationNotes(workspaceDefault: boolean) {
     }),
   );
   return notesToReopen(tabs, {
-    isNote: (uri) => reclaimContext(uri, workspaceDefault).isNote(uri),
-    isVSCodians: (uri) => reclaimContext(uri, workspaceDefault).associated(uri),
-    isOptedOut: (uri) => reclaimContext(uri, workspaceDefault).bypassed(uri),
+    isNote: (uri) => reclaimContext(uri).isNote(uri),
+    isVSCodians: (uri) => reclaimContext(uri).associated(uri),
+    isOptedOut: (uri) => {
+      const context = reclaimContext(uri);
+      return context.turnedOff || context.bypassed(uri);
+    },
   });
 }
 
 /** Whether a command's selection change moves the note into VSCodian. */
-function selectionTransfers(workspaceDefault: () => boolean) {
-  return (tab: vscode.Tab, uri: string) =>
-    shouldTransferSelection(
-      () =>
-        shouldReclaim(
-          { uri, before: "none", after: kindOf(tab) },
-          reclaimContext(uri, workspaceDefault(), kindOf(tab)),
-        ),
-      () => hasSelectionTarget(nativeSelectionRange(tab, uri)),
-    );
+function selectionTransfers(tab: vscode.Tab, uri: string): boolean {
+  return shouldTransferSelection(
+    () =>
+      shouldReclaim(
+        { uri, before: "none", after: kindOf(tab) },
+        reclaimContext(uri, kindOf(tab)),
+      ),
+    () => hasSelectionTarget(nativeSelectionRange(tab, uri)),
+  );
 }
 
 function createReclaimJudge(options: {
   recentTransfers: Bypass;
   swaps: TabSwaps<vscode.Tab>;
-  workspaceDefault: () => boolean;
   schedule: ReturnType<typeof createReclaimScheduler>["schedule"];
 }) {
   return ({ tab, swap }: { tab: vscode.Tab; swap: TabSwap }) => {
@@ -196,11 +196,7 @@ function createReclaimJudge(options: {
       options.swaps.hold(tab, swap);
       return;
     }
-    const context = reclaimContext(
-      swap.uri,
-      options.workspaceDefault(),
-      swap.after,
-    );
+    const context = reclaimContext(swap.uri, swap.after);
     if (!shouldReclaim(swap, context)) {
       keepSkippedText(swap, context);
       return;
@@ -225,11 +221,7 @@ function createReclaimJudge(options: {
       }
       return;
     }
-    options.schedule(
-      tab,
-      swap.uri,
-      swap.after === "text" ? "text" : "immediate",
-    );
+    options.schedule(tab, swap.uri, "immediate");
   };
 }
 

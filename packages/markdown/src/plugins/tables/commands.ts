@@ -24,6 +24,54 @@ export function insertTable(state: EditorState): TransactionSpec {
   };
 }
 
+/**
+ * What Delete, Backspace and Cut remove from a grid selection, as in Obsidian:
+ * the rows of a selection across every column, or the columns of one down
+ * every row (the whole table when both, as its rows). `back` puts the focus on
+ * the line before the removed ones. Rows taken from the top or the bottom
+ * instead leave an empty line beside the table (`edge`: -1 above, 1 below).
+ * Undefined for a block, which is emptied.
+ */
+export function lineRemoval(
+  table: { rows: readonly unknown[]; alignments: readonly unknown[] },
+  range: CellRange,
+  back: boolean,
+):
+  | { operation: TableOperation; focus: CellPosition; edge?: -1 | 1 }
+  | undefined {
+  const { top, bottom, left, right } = rectangle(range);
+  const step = back ? 1 : 0;
+  if (left === 0 && right === table.alignments.length - 1) {
+    const edge = emptiedEdge(top, bottom, table.rows.length);
+    return {
+      operation: { type: "delete", axis: "row", from: top, to: bottom },
+      focus: { row: top - step, column: range.head.column },
+      ...(edge && { edge }),
+    };
+  }
+  if (top === 0 && bottom === table.rows.length - 1) {
+    return {
+      operation: { type: "delete", axis: "column", from: left, to: right },
+      focus: { row: range.head.row, column: left - step },
+    };
+  }
+  return undefined;
+}
+
+/** The end of the table that rows `top` to `bottom` leave bare, if one. */
+function emptiedEdge(
+  top: number,
+  bottom: number,
+  rows: number,
+): -1 | 1 | undefined {
+  const isFirst = top === 0;
+  const isLast = bottom === rows - 1;
+  if (isFirst === isLast) {
+    return undefined;
+  }
+  return isFirst ? -1 : 1;
+}
+
 /** A handle drag's move: one row or column to `destination`. */
 export function moveOperation(
   axis: Axis,
@@ -43,6 +91,9 @@ export function tableOperation(
 ): TableOperation | undefined {
   const range = "anchor" in target ? target : { anchor: target, head: target };
   const area = rectangle(range);
+  if (id === "delete-table") {
+    return { type: "delete-table" };
+  }
   const alignment = alignmentOperation(id, area.left, area.right);
   if (alignment) {
     return alignment;
@@ -100,6 +151,9 @@ function alignmentOperation(
 ): TableOperation | undefined {
   if (id.startsWith("align-")) {
     const alignment = id.slice(6);
+    if (alignment === "default") {
+      return { type: "align", from, to, alignment: null };
+    }
     if (
       alignment === "left" ||
       alignment === "center" ||

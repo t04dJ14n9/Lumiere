@@ -15,10 +15,10 @@ import { contributedProperties } from "../../support/manifest";
 
 const blame = {
   commit: "a".repeat(40),
-  shortCommit: "aaaaaaa",
   authorName: "Ada",
   authorEmail: "ada@example.com",
   authorDate: 1700000000,
+  body: "",
   subject: "Hello",
 };
 

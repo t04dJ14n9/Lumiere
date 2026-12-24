@@ -4,6 +4,7 @@ import { parse } from "yaml";
 import {
   installPropertyDOM,
   PropertyElement,
+  propertyKey,
 } from "../../../test/support/property-dom";
 import { PropertySelection } from "./selection";
 
@@ -89,5 +90,33 @@ for (const type of ["copy", "cut"]) {
     assert.deepEqual([...clipboard], [["text/plain", "source-01"]]);
     assert.deepEqual(values.sources, sources);
     assert.deepEqual(removed, []);
+  });
+}
+
+for (const { platform, isRemoving } of [
+  { platform: "MacIntel", isRemoving: true },
+  { platform: "Linux x86_64", isRemoving: false },
+  { platform: "Win32", isRemoving: false },
+]) {
+  test(`Meta+Backspace on a property row ${isRemoving ? "removes it" : "does nothing"} on ${platform}`, (t) => {
+    const document = installPropertyDOM(t);
+    Object.assign(document, { defaultView: { navigator: { platform } } });
+    const panel = new PropertyElement(document);
+    const row = new PropertyElement(document);
+    row.dataset.propertyRow = "status";
+    panel.findAll = () => [row];
+    const removed: string[][] = [];
+    new PropertySelection(panel as unknown as HTMLElement, {
+      values: () => ({ status: "open" }),
+      remove(keys) {
+        removed.push(keys);
+        return true;
+      },
+      merge() {},
+    });
+    for (const modifiers of [{}, { ctrlKey: true }, { metaKey: true }]) {
+      panel.dispatchEvent(propertyKey("Backspace", modifiers, row));
+    }
+    assert.deepEqual(removed, isRemoving ? [["status"]] : []);
   });
 }

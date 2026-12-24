@@ -147,8 +147,6 @@ class EditorPersistence {
       head: view.state.selection.main.head,
       scrollTop: view.scrollDOM.scrollTop,
       scrollLeft: view.scrollDOM.scrollLeft,
-      folded: [],
-      folds: {},
       contributions: this.contributions.capture(options),
       mode: this.editor.mode,
     };
@@ -157,13 +155,7 @@ class EditorPersistence {
   /** `reloaded`: `state` was saved before the page reloaded. */
   restore(state: SavedView, options: { reloaded?: boolean } = {}): void {
     this.editor.mode = state.mode;
-    // Legacy top-level keys remain readable by their owning contributors.
-    this.contributions.restore(
-      state.contributions,
-      state.source,
-      { folded: state.folded, folds: state.folds },
-      options,
-    );
+    this.contributions.restore(state.contributions, state.source, options);
     this.presentation.restoreViewState(this.editor.view, state);
     this.modeRestored(state.mode);
   }

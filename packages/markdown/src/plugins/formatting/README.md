@@ -11,12 +11,25 @@ in Obsidian 1.14, a selection anywhere inside a span unwraps the whole span,
 and one over or around spans merges them into one (`spans.ts`). As in
 Obsidian 1.15, a selection is wrapped line by line after each line's quote,
 list, task and heading markers, the spaces at its ends left outside, and a
-table, code or math line it runs past is skipped (`line-parts.ts`).
+table, code or math line it runs past is skipped (`line-parts.ts`). With
+several carets or selections, one decision covers them all, as in Obsidian
+1.16: the format is applied unless every one already has it, and carets in
+one word or one span edit it once (`combine.ts`). Run by Ctrl/Cmd+B or I
+with a caret right before the closing marker, the toggle steps past it and
+keeps the text formatted; the menu and the Command Palette remove the format
+there (a key bound in VS Code to another chord counts as the Command Palette).
+Off a word the toggle writes an empty pair, which is taken out again when the
+caret leaves it with nothing typed, on Escape or on Enter; Enter right before
+the closing marker of a hotkey's pair steps past it before breaking the line
+(`pending-pair.ts`). Obsidian 1.16 writes no marks until text is typed. Table
+cells and the colour highlight commands keep their empty pairs.
 Swap Line Up and Down move a list item with the lines under it, as Obsidian
 1.15 does while Smart lists is on (`swap-lines.ts`, `list-blocks.ts`): past
 a sibling item, a paragraph line, or out of and into a parent's next or
 previous sibling, numbers staying in place; elsewhere, or with several
-selections, CodeMirror moves the selected lines.
+selections, CodeMirror moves the selected lines. No move takes a line into or
+out of the note's properties (`src/markdown/move-lines.ts`, also ahead of
+CodeMirror's Alt+Up and Down).
 Clear Formatting strips the syntax markers of inline, image, reference,
 autolink and link-definition forms, keeping label, URL and reference text
 (`[l](u)` becomes `lu`, as in Obsidian); escaped literals, code text, bare URLs,
@@ -36,11 +49,15 @@ square one when merging highlights of its colour. Typing `==` that opens a highl
 Default and the six colours; taking one wraps an immediately following word,
 reuses its closing `==` if present, or opens an empty pair, with the caret
 inside after the colour (`highlight-suggest.ts`); Tab takes nothing, as in
-Obsidian. Line commands edit each selected line of every selection, the line a
+Obsidian. A plain click on the colour dot of the highlight being edited opens
+the same choices, with the present one checked, and Default removes the colour
+(`highlight-menu.ts`). Line commands edit each selected line of every selection, the line a
 selection ends at the start of included, and Insert Link, Insert Horizontal
 Rule and Insert Code Block act at every selection, as in Obsidian 1.15;
 selections that share a line share one code block (`src/markdown/fence-lines.ts`,
-also used by Insert Math Block). Registered
+also used by Insert Math Block). Inside a code block, Insert Code Block
+removes its fences instead, as in Obsidian 1.16 (`src/markdown/unfence.ts`).
+Registered
 commands target the active projected editor (including table cells), except the
 list, quote and code-block commands: they check the outer document and return
 false when any selection range covers a line of a parsed table, from its first
@@ -50,19 +67,27 @@ commands; Insert Callout applies it to its main selection only
 (`src/markdown/table-cell.ts`). Owned keymaps
 provide bold, italic, link and comment shortcuts. As in Obsidian,
 Insert Link leaves the caret in the empty URL after a selected label (else in
-the empty label), and Toggle Comment wraps the selection or the word at the
+the empty label); with every caret inside a still-empty link or embed, it and
+Insert Wikilink and Insert Embed remove that instead, as in Obsidian 1.16
+(`src/markdown/empty-link.ts`). Toggle Comment wraps the selection or the word at the
 caret in `%%…%%` (no spaces, as in 1.14) with it selected, or inserts an empty comment
 (`comment.ts`). Pasting a URL (any `scheme:` text without spaces) over
-selected text on one line links the text and selects the link
-(`paste-link.ts`). Those keymaps stop the
+selected text on one line links the text and selects the link, except inside
+code, frontmatter, math, HTML, a wikilink or a link's address, where the URL
+pastes as it is (`paste-link.ts`). Those keymaps stop the
 keystroke there: VS Code forwards webview keystrokes that reach the window to
 its keybinding service, which would otherwise run the contributed binding a
 second time (Ctrl+B bolding then unbolding) or Cursor's own Ctrl+I. The
-contributed bindings still apply when focus is outside the editor text.
+contributed bindings still apply when focus is outside the editor text,
+except in the find bar, the inline title and property fields: there the chords
+bound to note edits (Ctrl/Cmd+B, I, K, L, / and Alt+0–6) stop, so VS Code does
+not edit the note's hidden selection (`format-keys.ts`). A property's checkbox
+takes no text, so there they still reach the note.
 Read-only views reject edits. The note's right-click menu holds the inline
 commands in submenus, as Obsidian's editor menu does: Format (bold, italics,
-strikethrough, highlight, inline code), Highlight (the six colours) and
-Insert (link).
+strikethrough, highlight, inline code, math, comment, clear formatting),
+Highlight (the six colours) and Insert (internal and external link, then what
+other plugins add).
 
 ## Files
 
@@ -70,8 +95,11 @@ Insert (link).
 - `api.ts`: injected formatting service contract.
 - `webview.ts`: service, command catalogue and keymap registrations.
 - `format-keys.ts`: capture-phase Ctrl/Cmd+B/I so Vim cannot page-back / jumplist-steal bold and italic; Vim host consume yields while formatting is on (BH-024).
-- `format-keys.test.ts`: Mod+B/I mapping and native-field skip.
+- `format-keys.test.ts`: Mod+B/I mapping and native-field handling.
 - `inline.ts`: inline clearing, caret/word wrapping and selection toggling.
+- `combine.ts`: one toggle for several carets or selections.
+- `pending-pair.ts`: the empty pair a format wrote, until it is used or left.
+- `pending-pair.test.ts`: its moves and keys.
 - `spans.ts`: the formatted spans around a selection.
 - `line-parts.ts`: the part of each selected line an inline format wraps.
 - `list-blocks.ts`: list items with the lines under them, and what is next to them.
@@ -85,11 +113,14 @@ Insert (link).
 
 ## Services, events and settings
 
-Injects `editor` and `commands`; provides `formatting` with wrap and clear
+Injects `editor`, `commands` and `menu`; provides `formatting` with wrap and clear
 operations. Swap Line reads the `smartListsOn` facet
 (`src/markdown/smart-lists.ts`) that the smartLists plugin provides. Most palette commands query the `editor/activeView` bail event;
 the four guarded block commands use the outer view to check table syntax
 through the shared `src/markdown/table-cell.ts`.
+Every command first asks the `formatting/cellSelection` bail event: with table
+cells selected, the inline formats and Clear formatting act on the cells and
+the rest refuse.
 `vscodian.markdown.plugins.formatting.enabled` defaults to true. Bold, italics
 Insert Link and Toggle Comment use Mod+B, Mod+I, Mod+K and Mod+/.
 
@@ -117,3 +148,6 @@ rows, raw table source in Source mode and tables the widget cannot draw. No live
 keybinding or visual-parity observation is claimed. Obsidian 1.15.0's other
 default, Mod+D (Delete Paragraph), is left to VS Code's Add Selection to Next
 Find Match (CAPABILITIES.md, Hotkeys).
+
+Typing `==` before an existing colour emoji still offers the colour list;
+Obsidian 1.15.0 offers none.

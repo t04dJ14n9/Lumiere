@@ -274,3 +274,26 @@ test("source mode keeps the adapter's overshoot inside a revealed source block",
     f.installed.destroy();
   }
 });
+
+test("a line motion shows the caret's drawn block before it reads the rows", () => {
+  const f = motionFixture();
+  try {
+    const order: string[] = [];
+    f.preview.revealCaretBlock = () => {
+      order.push("reveal");
+      return false;
+    };
+    f.installed.destroy();
+    const rows = f.cm.findPosV;
+    f.cm.findPosV = (...args) => {
+      order.push("rows");
+      return rows.apply(f.cm, args);
+    };
+    const installed = installBlockMotion(f.view, f.cm, f.preview);
+    f.cm.findPosV({ line: 0, ch: 0 }, 1, "line");
+    installed.destroy();
+    assert.deepEqual(order, ["reveal", "rows"]);
+  } finally {
+    f.installed.destroy();
+  }
+});

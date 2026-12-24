@@ -7,7 +7,8 @@ import type {
 import type { HostServices } from "../../shared/host";
 import { RpcError, type Cancellation } from "../../shared/rpc/lifecycle";
 import { agentPayload, agentReferenceText } from "./reference";
-import { openAgentChat } from "./chat";
+import { openAgentChat, type ChatTarget } from "./chat";
+import { isShortEnoughToQuote } from "@workshop/agents/handoff";
 import { t } from "@workshop/l10n";
 /** A saved note's line reference: `@notes/a.md#12-18` (LLM Wiki wording). */
 export interface AgentReference {
@@ -16,7 +17,7 @@ export interface AgentReference {
   readonly startLine: number;
   readonly endLine: number;
 }
-/** Copy Link for Agent: the reference and quoted passage, to the agent chat. */
+/** Copy Link for Agent: the reference and a short passage quoted, to the agent chat. */
 export class AgentHandoff {
   private live = true;
   /** Cancels the Codex attachment repeats still pending when the plugin stops. */
@@ -97,14 +98,12 @@ export class AgentHandoff {
     }
     this.assertActive(panel, token);
     const reference = this.reference(selection);
-    await this.send(agentPayload(reference.text, selection.text), reference);
+    await this.send(reference, selection.text);
     return true;
   }
-  private async send(
-    payload: string,
-    reference: AgentReference,
-  ): Promise<void> {
+  private async send(reference: AgentReference, text: string): Promise<void> {
     const { host } = this.options;
+    const payload = agentPayload(reference.text, text);
     const environment = await host.agentHost.environment();
     const target = await openAgentChat(
       (command, ...args) => host.hostCommands.execute(command, ...args),
@@ -112,30 +111,17 @@ export class AgentHandoff {
       payload,
       {
         signal: this.stopped.signal,
-        ...(environment && { environment }),
-        ...(host.agentHost.writeScratchFile && {
-          writeScratchFile: (text: string) =>
-            host.agentHost.writeScratchFile(
-              scratchName(reference.text),
-              scratchText(text, reference),
-            ),
-        }),
+        environment,
+        writeScratchFile: (content) =>
+          host.agentHost.writeScratchFile(
+            scratchName(reference.text),
+            scratchText(content, reference),
+          ),
       },
     );
-    if (target === "chatWithClipboard") {
-      host.dialogs.inform(
-        t("Link and passage copied: paste them into the chat."),
-      );
-    }
-    if (target === "codex") {
-      host.dialogs.inform(
-        t("Link and passage copied and attached in Codex: type your question."),
-      );
-    }
-    if (target === "clipboard") {
-      host.dialogs.inform(
-        t("Link and passage copied: paste them into your agent's chat."),
-      );
+    const notice = copiedNotice(target, isShortEnoughToQuote(text));
+    if (notice) {
+      host.dialogs.inform(notice);
     }
   }
   private async copyText(selection: SourceSelection): Promise<boolean> {
@@ -168,6 +154,29 @@ export class AgentHandoff {
       throw new RpcError("Cancelled", "Copy Link for Agents cancelled");
     }
   }
+}
+
+/** Says what was copied and where it goes; a chat that shows it needs no notice. */
+function copiedNotice(
+  target: ChatTarget,
+  isQuoted: boolean,
+): string | undefined {
+  if (target === "chatWithClipboard") {
+    return isQuoted
+      ? t("Link and passage copied: paste them into the chat.")
+      : t("Link copied: paste it into the chat.");
+  }
+  if (target === "codex") {
+    return isQuoted
+      ? t("Link and passage copied and attached in Codex: type your question.")
+      : t("Link copied and attached in Codex: type your question.");
+  }
+  if (target === "clipboard") {
+    return isQuoted
+      ? t("Link and passage copied: paste them into your agent's chat.")
+      : t("Link copied: paste it into your agent's chat.");
+  }
+  return undefined;
 }
 
 /** `@notes/a.md#5-6` -> `a.md-5-6.md`: a readable name for Codex's attachment chip. */

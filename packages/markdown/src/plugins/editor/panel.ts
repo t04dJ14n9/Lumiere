@@ -158,23 +158,13 @@ function pageSnapshot(
     return webviewSnapshot(
       readText(),
       note,
-      platformOf(hostPlatform()),
+      platformOf(process.platform),
       isPropertiesCollapsed(host.storage, uri),
     );
   } catch (error) {
     logger.warn("First-paint snapshot failed", error);
     return "";
   }
-}
-
-/**
- * The OS the plugins run on, as Node's `process.platform` names it: "" where
- * there is no Node (the web host, whose plugins are compiled without its types).
- */
-function hostPlatform(): string {
-  const runtime = (globalThis as unknown as { process?: { platform?: string } })
-    .process;
-  return runtime?.platform ?? "";
 }
 
 /** What the webview is told when it asks for the note: its text, settings and opening state. */

@@ -1,5 +1,12 @@
 import type { MarkdownIt } from "markdown-it";
-import { attr, escape, rememberedIndexOf, wikiTarget } from "./helpers";
+import { invertsInDarkThemes } from "../images";
+import {
+  attr,
+  escape,
+  rememberedIndexOf,
+  wikiEmbed,
+  wikiTarget,
+} from "./helpers";
 import type { WikiTarget } from "./helpers";
 const closerFrom = rememberedIndexOf("]]");
 const newlineFrom = rememberedIndexOf("\n");
@@ -16,7 +23,8 @@ export function wiki(md: MarkdownIt): void {
       return false;
     }
     if (!silent) {
-      const parsed = wikiTarget(state.src.slice(start, end));
+      const read = embed ? wikiEmbed : wikiTarget;
+      const parsed = read(state.src.slice(start, end));
       const token = state.push(embed ? "wiki_embed" : "wiki_link", "", 0);
       token.content = parsed.label;
       token.meta = { ...parsed };
@@ -30,7 +38,7 @@ export function wiki(md: MarkdownIt): void {
     return `<a class="internal-link" data-wiki="true"${attr("data-href", link.target)}${attr("href", link.target)}>${escape(link.label)}</a>`;
   };
   md.renderer.rules.wiki_embed = (tokens, index) => {
-    const link = tokens[index]!.meta as unknown as WikiTarget;
-    return `<span class="file-embed" data-wiki="true"${attr("data-resource", link.target)}${attr("data-width", link.width)}${attr("data-height", link.height)}>${escape(link.target)}</span>`;
+    const link = tokens[index]!.meta as unknown as ReturnType<typeof wikiEmbed>;
+    return `<span class="file-embed" data-wiki="true"${attr("data-resource", link.target)}${attr("data-invert", invertsInDarkThemes(link.target) ? "" : undefined)}${attr("data-width", link.width)}${attr("data-height", link.height)}${attr("data-alt", link.alt)}>${escape(link.target)}</span>`;
   };
 }

@@ -30,7 +30,7 @@ test("Toggle Side Panel is a PDF command, and Show and Hide are the title button
       command(IDS.toggleSidePanel)?.category,
       command(IDS.toggleSidePanel)?.title,
     ],
-    ["PDF", "Toggle Side Panel"],
+    ["VSCodian PDF", "Toggle Side Panel"],
   );
   // VS Code's own toggles use these two icons, for off and on.
   assert.equal(command(IDS.showSidePanel)?.icon, "$(layout-sidebar-left-off)");

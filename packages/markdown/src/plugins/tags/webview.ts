@@ -2,15 +2,16 @@ import { tagSuggestion } from "./suggestions";
 import { ViewPlugin } from "@codemirror/view";
 import type { Context, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
-import { markdownTree } from "../livePreview/api";
+import type {} from "../livePreview/api";
 import type {} from "../links/api";
 import type { EditorState } from "@codemirror/state";
 import type {} from "../render/api";
 import { validTag } from "../../markdown/tags/grammar";
 import { protocol } from "./protocol";
+import { registerEditTag, tagRangeAt } from "./menu-tag";
 export const tagsWebview: Plugin = {
   name: "tags",
-  inject: { required: ["editor", "livePreview", "rpc"] },
+  inject: { required: ["editor", "livePreview", "commands", "rpc"] },
   // The settings only shape the window's Tags view; widgets stay as they are.
   reconfigure() {
     return true;
@@ -24,6 +25,7 @@ export const tagsWebview: Plugin = {
     };
     registerTagRenderer(ctx);
     registerTagClicks(ctx, search);
+    registerEditTag(ctx);
     // Follow Link (and its tab and side variants) searches a tag, as in
     // Obsidian, where the commands follow any clickable token.
     ctx.on("links/followToken", (state, at) => {
@@ -40,18 +42,7 @@ export const tagsWebview: Plugin = {
 };
 /** The tag the caret at `at` is in or touches, without its `#`. */
 export function tagAt(state: EditorState, at: number): string | undefined {
-  let tag: string | undefined;
-  markdownTree(state).iterate({
-    from: at,
-    to: at,
-    enter(node) {
-      if (node.name === "Tag" && node.from <= at && node.to >= at) {
-        tag = state.sliceDoc(node.from + 1, node.to);
-      }
-      return tag === undefined ? undefined : false;
-    },
-  });
-  return tag !== undefined && validTag(tag) ? tag : undefined;
+  return tagRangeAt(state, at)?.tag;
 }
 
 /**

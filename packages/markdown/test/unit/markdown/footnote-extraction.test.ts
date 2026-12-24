@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Text } from "@codemirror/state";
+import { prepareFootnotes } from "../../../src/plugins/footnotes/preprocess";
+import { metadata } from "../../../src/markdown/metadata/index";
 import { parseMarkdown, markdownParser } from "../../../src/markdown/dialect";
 import { footnoteDefinitions } from "../../../src/markdown/metadata/footnote-definitions";
 import { collectFootnoteCandidates } from "../../../src/markdown/metadata/footnote-candidates";
@@ -98,4 +100,24 @@ test("a tree of the note's start is enough for its references, with no parse of 
   const whole = footnoteRegistry(doc, markdownParser.parse(doc.toString()));
   assert.equal(whole.references.get(5)?.number, 1);
   assert.equal(footnoteRegistry(doc), whole);
+});
+
+test("a quote holding only a definition is still one of the note's sections", () => {
+  const { sections } = metadata("a[^1]\n\n> [^1]: source words\n\n^qid\n");
+  assert.deepEqual(
+    sections.map((section) => section.type),
+    ["Paragraph", "Blockquote", "Paragraph"],
+  );
+});
+
+test("the note's own definition wins over a quoted one with the same label", () => {
+  for (const definitions of [
+    ["[^1]: real", "", "> [^1]: quoted other"],
+    ["> [^1]: quoted other", "", "[^1]: real"],
+  ]) {
+    const document = Text.of(["x[^1]", "", ...definitions]);
+    assert.equal(extractFootnotes(document).references.get(1)?.text, "real");
+    const rendered = prepareFootnotes("x[^1]", document, 0, "n");
+    assert.equal(rendered.replacements[0]!.note.text, "real");
+  }
 });

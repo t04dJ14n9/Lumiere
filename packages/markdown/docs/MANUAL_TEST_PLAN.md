@@ -331,7 +331,9 @@ Reference: the measured Obsidian 1.14.4 spec and `docs/properties-diff.md`.
 
 1. Text and typed values are immediately editable; no generic Edit button.
    Text has an Empty placeholder, numbers accept decimals, checkbox click/Space
-   writes a boolean, and native date/date-time controls are visible. Type icons
+   writes a boolean, and dates show as segments (never a browser date input):
+   type one through, step a part with Up and Down, pick from the calendar and
+   the time list, paste `2024-05-02`, and leave: one undo step. Type icons
    are text, binary, check-square, calendar, clock, list, tags and forward
    (aliases). Exact wikilinks show an internal link and a pencil to edit it.
    Confirm the layout in both light and dark themes and with a narrow panel.
@@ -400,7 +402,9 @@ Reference: the measured Obsidian 1.14.4 spec and `docs/properties-diff.md`.
     including `sources: []`: no stacked rows, source links, or id chips.
 
 Daily-note links are deferred because this editor has no daily-note plugin;
-per-note collapse (as in Obsidian) and native picker appearance are deliberate limits.
+per-note collapse (as in Obsidian) is a deliberate limit. In a real VS Code
+window, also close a tab with Ctrl/Cmd+W while a date field has focus (the
+value must be saved), and type a date with a Chinese input method.
 
 ### inlineTitle
 
@@ -529,7 +533,7 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    block, or press its Edit button: the YAML shows; move away: the table.
    Change `table` to `cards`: the block shows cards. Embed `Hub` in another
    note: its block there still lists Hub's backlinks. Break the YAML (`views:
-   [`): the block says "Invalid base syntax". Open a note with no `base` block
+   [`): the block says "Unable to parse your base file". Open a note with no `base` block
    and no `.base` embed: the page fetches no Bases chunk (Developer Tools,
    Network).
 
@@ -574,7 +578,8 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    visible, even after moving the caret past the formatting. Only that cell
    shows source; focus elsewhere restores its render. Live Preview never
    reveals the entire table; Source mode does.
-2. Tab/Shift+Tab wrap between rows. Tab in the final cell appends one row;
+2. Tab/Shift+Tab wrap between rows. Shift+Tab in the first header cell adds an
+   empty header row above; Tab in the final cell appends one row;
    Enter in the final row appends one row in the same column. ArrowDown at the
    bottom leaves without adding a row; ArrowUp from the adjacent line returns
    to the last row in the same column. Left/Right cross cells only at text edges.
@@ -583,12 +588,16 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    Native undo restores the edit and its padding together. Keep Shift+Enter's
    existing `<br>` behavior; compare it separately because the probe did not
    verify that behavior in Obsidian.
-4. Select a range by dragging or Shift+arrows; copy, cut and paste TSV.
+4. Select a range by dragging or Shift+arrows; copy, cut and paste it.
    One undo restores each operation. Click a column grip, press Cmd+C on macOS
-   or Ctrl+C elsewhere, and paste into a spreadsheet: the header and each body
-   cell occupy separate rows. Repeat with a row grip, a rectangle and a single
-   selected cell; TSV preserves the rectangle with tabs between columns and
-   newlines between rows. Copy keeps the selection, focus and note unchanged.
+   or Ctrl+C elsewhere, and paste into a spreadsheet (it takes the HTML table)
+   and into a note (a Markdown table). Repeat with a row grip, a rectangle, the
+   cell menu's Copy and VS Code's Edit > Copy. One selected cell copies as its
+   text. Copy keeps the selection, focus and note unchanged.
+   Over a selected column, Tab and Shift+Tab keep it selected while an outline
+   moves. In a two-line cell, copy with only a caret on the second line and
+   paste at a caret in another cell and in the note: a line of its own. The
+   block's menu has Delete selected cells, which removes as Backspace does.
    Select only text inside a cell and copy: only that text reaches the clipboard.
    One undo restores each operation.
    Include inline code (for example `git.tencent.com`), bold, links and inline
@@ -750,11 +759,12 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
 
 `Tasks.md`.
 
-1. Click checkboxes: only the status character changes. Checked tasks
-   (`[x]`, and custom statuses like `[/]` and `[-]`) show a ticked box and
-   muted, struck-through text, the same in the note and in the embedded
-   `Next steps`, as in Obsidian's default theme. Each task's line and
-   checkbox carry `data-task`, so a CSS snippet can style custom statuses.
+1. Click checkboxes: only the status character changes. Done tasks
+   (`[x]`) show a ticked box and muted, struck-through text; custom statuses
+   like `[/]` and `[-]` show a ticked box and normal text. Both look the same
+   in the note and in the embedded `Next steps`, as in Obsidian's default
+   theme. Each task's line and checkbox carry `data-task`, so a CSS snippet
+   can style custom statuses.
 2. **Toggle Checklist Status** and **Cycle List Checklist** act on all
    selected lines; a selection ending at column zero includes that line.
 3. Change a task in the other panel, then click the stale checkbox: the
@@ -769,7 +779,8 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    `#Idea` are one tag; a parent tag includes its children.
 2. The VSCodian activity-bar container's **Tags** view (collapsed until you open
    it, and reading no vault until then) nests `area › tags › nested` with note
-   counts once nesting is on: the view starts as a flat list, most used first.
+   counts, parents open and most used first; turning nesting off gives a flat
+   list.
    `vscodian.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name`,
    `nameReverse`) and `vscodian.markdown.tags.viewNested` change it; the view
    title menu runs `vscodian.markdown.tags.sortByFrequency`,
@@ -783,6 +794,16 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    the palette) lists every tag with its count, most used first. Type part
    of a tag: the list narrows. Pick one: the notes using it are listed, as
    after a click on its row.
+4. In a throwaway vault, right-click a tag's row: **Rename…** and **Move
+   to…**. Click one row, press Down, then F2: the box names the second row
+   (F2 reads the focused row through an argument outside VS Code's API). Rename a parent tag: its children move,
+   the `tags` property keeps its comments and quotes, and the view selects the
+   new row. Press Undo in one of the changed notes and check that VS Code
+   takes the whole rename back, also for notes that were not open. Rename onto
+   an existing tag: a question comes first. Drag a row onto another tag, then
+   onto the empty area.
+5. Right-click a tag in a note, in Live Preview and in Source, and in an open
+   table cell: **Edit Tag** selects its name.
 
 ### suggest
 
@@ -805,7 +826,11 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
 
 1. Each `query` block lists matching notes; the invalid query shows an
    error. Edit a matching note without saving: results refresh.
-2. Turn the plugin off: the blocks show as code.
+2. Rows mark every match and each result shows its count. Fold a result with
+   its arrow (Ctrl/Cmd-click: all); it stays folded after the refresh. Click a
+   row, a property row (`tag:`, `[name]`) and a file's header (not its arrow): the note opens at
+   that place. Ctrl/Cmd-click and middle click open a new tab.
+3. Turn the plugin off: the blocks show as code.
 
 ### outline
 
@@ -859,14 +884,16 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
 Both are on by default, as Obsidian's core plugins are, and live in the
 VSCodian activity-bar container. Turn off
 `vscodian.markdown.plugins.backlinks.enabled` and
-`vscodian.markdown.plugins.outgoingLinks.enabled` in step 7.
+`vscodian.markdown.plugins.outgoingLinks.enabled` in step 8.
 
 1. Open `Target.md`: **Backlinks** lists Links, Welcome and Search with a
    context line each, and **Unlinked mentions** lists notes that mention
    "Target" without linking. The status bar shows the backlink count.
 2. Click a context line: the note opens at the link.
-3. **Forward Links** (Obsidian's Outgoing links) for `Links.md` lists its targets and `Missing note`
-   under not created yet.
+3. **Forward Links** (Obsidian's Outgoing links) for `Links.md` lists what it links to in the order
+   written, `Missing note` in its place with a new-file icon; a click on it creates the note.
+   The two links to `papers/a.pdf` of step 6 name `p. 3` (the second with the
+   quoted passage too), without a question mark, and a click opens that page.
 4. Edit a note to add a link without saving: both views update; closing
    without saving reverts them.
 5. Switch to the note's text editor: both views follow the note, and the
@@ -880,7 +907,12 @@ VSCodian activity-bar container. Turn off
    count of notes, and there is no **Unlinked mentions** section. Click a
    line: the note opens at the link. Switch back to a note: its backlinks
    return.
-7. Turning the switches off hides the views.
+7. Add the properties `up: "[t](Target.md)"`, `see: "about [[Target]]"` and
+   `cover: "![[Target]]"` to a new note: only `up` is a link. **Backlinks** of
+   `Target`, **Forward Links** of the new note and the graph all show that one
+   link and no other, and renaming `Target.md` updates it and leaves the other
+   two values as they were.
+8. Turning the switches off hides the views.
 
 ### settings commands
 
@@ -1016,7 +1048,9 @@ Off by default; needs **gitGutter**. Turn it on with **Toggle Inline Git Changes
 2. A changed table, code block or frontmatter shows its HEAD version above it,
    rendered and dimmed, labelled "Before · line N in HEAD"; a removed paragraph
    shows struck through with "Removed". **Restore** puts the old text back as
-   one undo step.
+   one undo step. With two changes in one table there is still one "Before",
+   the committed table, and its **Restore** undoes both. With the caret at the
+   top and the table scrolled into view, **Restore** does not jump to the caret.
 3. Turn gitGutter off: inline changes disappear and the plugin waits ("Waiting
    for Git change bars"); on again, they return. Run the toggle again: every
    decoration goes and the note is unchanged.
@@ -1081,7 +1115,7 @@ On by default.
 ### smartLists
 
 1. Enter continues a list item (bullets, numbers, tasks); Enter on an empty
-   item ends the list; Backspace at an item start removes the marker.
+   item ends the list; Backspace at an item start removes one character.
 
 ### formatting
 
@@ -1145,7 +1179,8 @@ Off by default.
 1. Copy a web page section with headings, emphasis, nested task lists,
    links, images and a table; paste: Markdown arrives as one undo step.
    Shift+Mod+V pastes plain text. Inside a table cell only that cell
-   changes. No pasted script runs.
+   changes, unless what is pasted is a table or tab-separated text, which
+   fills the cells from that one on. No pasted script runs.
 
 ### copyLinkForAgent
 
@@ -1153,6 +1188,8 @@ Off by default.
    context menu, selection menu): the clipboard holds `@path#start-end`
    (`#N` for one line), a blank line and the passage quoted with `> ` (or
    the only agent chat receives it), with a notice saying where it went.
+   With more than 1,000 characters selected, the clipboard holds
+   `@path#start-end` alone and the notice says "Link copied".
 2. With unsaved changes, a prompt offers Save and Copy, Copy Text Only and
    Cancel; each does only that.
 3. There is no Copy for Agent or Ask Agent about Selection command, title
@@ -1406,15 +1443,10 @@ Use a disposable vault with `Templates/Meeting.md` containing
 
 Use a disposable folder, never a personal vault.
 
-1. **Copy Bridge Envelope** on a saved selection: the clipboard is JSON with
-   `version: 1`, a durable `@path#lines` locator, a different `view.id`,
-   `capturedAt`, and distinct `selection.sha256` and `revision.sourceSha256`.
-   No chat opens. Repeat while the note is dirty: the durable path remains,
-   `revision.isDirty` is true, and `revision.sourceSha256` is absent.
-2. **New Scratch Note** writes under `scratch/` (or
+1. **New Scratch Note** writes under `scratch/` (or
    `vscodian.markdown.scratch.folder`) with `title` and `captured` and no
    `type`.
-3. A note with `marp: true` offers **Open Marp Preview to the Side**.
+2. A note with `marp: true` offers **Open Marp Preview to the Side**.
    **Export Marp Slide Deck** in an untrusted workspace is refused. With
    Marp for VS Code installed and the workspace trusted, the text editor
    opens and Marp's export follows. **Toggle Marp** flips only the `marp`
@@ -1436,9 +1468,10 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.backlinks.sortByModifiedTimeReverse` — ✓ Modified time (old to new) | unbound | On a disposable fixture, run ✓ Modified time (old to new); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.backlinks.enableExtraContext` — Show More Context | unbound | On a disposable fixture, run Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.backlinks.disableExtraContext` — ✓ Show More Context | unbound | On a disposable fixture, run ✓ Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `vscodian.markdown.bridge.copyEnvelope` — Copy Bridge Envelope | unbound | On a disposable fixture, run Copy Bridge Envelope; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `vscodian.markdown.bridge.envelope` — Bridge Envelope | unbound | On a disposable fixture, run Bridge Envelope; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.insertCallout` — Insert Callout | unbound | On a disposable fixture, run Insert Callout; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.changeCalloutType` — Change Callout Type… | unbound | With the caret in a callout, run it: the list opens with the current type ticked and selected; pick another, then Undo once. |
+| `vscodian.markdown.editMenuCallout` — Edit Callout | unbound | Right-click a drawn callout and choose Edit Callout; its source is selected. Absent in a read-only note. |
+| `vscodian.markdown.changeMenuCalloutType` — Change Callout Type… | unbound | Right-click a drawn callout, choose it and pick a type, None, and typed text that matches no type. |
 | `vscodian.markdown.save` — Save | unbound | On a disposable fixture, run Save; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.undo` — Undo | unbound | On a disposable fixture, run Undo; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.redo` — Redo | unbound | On a disposable fixture, run Redo; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
@@ -1509,6 +1542,17 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.followLink` — Follow Link | alt+enter | On a disposable fixture, run Follow Link; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.openLinkInNewTab` — Open Link in New Tab | ctrl+enter (Mac cmd+enter) | On a disposable fixture, run Open Link in New Tab; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.openLinkToSide` — Open Link to Side | ctrl+alt+enter (Mac cmd+alt+enter) | On a disposable fixture, run Open Link to Side; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.followMenuLink` — Follow Link | unbound | Right-click a link and choose Follow Link; it opens that link, wherever the caret is. |
+| `vscodian.markdown.openMenuLinkInNewTab` — Open Link in New Tab | unbound | Right-click a link and choose Open Link in New Tab. |
+| `vscodian.markdown.openMenuLinkToSide` — Open Link to Side | unbound | Right-click a link and choose Open Link to Side. |
+| `vscodian.markdown.createMenuLink` — Create This Note | unbound | Right-click a dimmed wikilink and choose Create This Note; the note is created and opened. |
+| `vscodian.markdown.editLink` — Edit Link | unbound | With the caret in a link, run Edit Link; its target is selected. |
+| `vscodian.markdown.copyLink` — Copy Link | unbound | With the caret in a link to a note, run Copy Link and paste: a new link to it. In a web link, its address. |
+| `vscodian.markdown.editMenuLink` — Edit Link | unbound | Right-click a link in Live Preview and choose Edit Link; its source shows with the target selected. Absent in a read-only note and on a link in a callout or embedded note. |
+| `vscodian.markdown.copyMenuLink` — Copy Link | unbound | Right-click a link to a note with nothing selected: no Cut, Copy, Paste, Format or Insert. Choose Copy Link and paste. |
+| `vscodian.markdown.copyMenuUrl` — Copy URL | unbound | Right-click a web link, choose Copy URL and paste the address. |
+| `vscodian.markdown.copyMenuLinkText` — Copy | unbound | Right-click a link in a drawn callout with nothing selected, choose Copy and paste: the text the link shows. |
+| `vscodian.markdown.pasteAsPlainText` — Paste as Plain Text | unbound | Copy rich text, right-click the note and choose Paste as Plain Text beside Paste; no Markdown formatting is added. |
 | `vscodian.markdown.toggleSourceMode` — Toggle Live Preview/Source Mode | unbound | On a disposable fixture, run Toggle Live Preview/Source Mode; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.lookUp` — Look Up | unbound | On macOS, right-click a word in a note and choose Look Up: the Dictionary app opens at that word (see the lookUp scenarios above). Hidden from the palette and absent from the menu off macOS. |
 | `vscodian.markdown.marp.preview` — Open Marp Preview to the Side | unbound | On a disposable fixture, run Open Marp Preview to the Side; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
@@ -1517,6 +1561,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.marp.keepInWorkshop` — Keep Marp Deck in VSCodian | unbound | On a disposable fixture, run Keep Marp Deck in VSCodian; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.toggleInlineMath` — Toggle Inline Math | unbound | On a disposable fixture, run Toggle Inline Math; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.insertMathBlock` — Insert Math Block | unbound | On a disposable fixture, run Insert Math Block; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.outgoingLinks.sortByDocument` — ✓ Order in the note | unbound | On a disposable fixture, run ✓ Order in the note; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.outgoingLinks.sortByAlphabetical` — ✓ File name (A to Z) | unbound | On a disposable fixture, run ✓ File name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.outgoingLinks.sortByAlphabeticalReverse` — ✓ File name (Z to A) | unbound | On a disposable fixture, run ✓ File name (Z to A); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.outgoingLinks.sortByModifiedTime` — ✓ Modified time (new to old) | unbound | On a disposable fixture, run ✓ Modified time (new to old); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
@@ -1574,9 +1619,14 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.tableAlignLeft` — Table: Align Left | unbound | On a disposable fixture, run Table: Align Left; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tableAlignCenter` — Table: Align Center | unbound | On a disposable fixture, run Table: Align Center; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tableAlignRight` — Table: Align Right | unbound | On a disposable fixture, run Table: Align Right; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableAlignDefault` — Table: Align Default | unbound | On a disposable fixture, run Table: Align Default; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tableSortAscending` — Table: Sort Ascending | unbound | On a disposable fixture, run Table: Sort Ascending; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tableSortDescending` — Table: Sort Descending | unbound | On a disposable fixture, run Table: Sort Descending; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tableDeleteTable` — Table: Delete Table | unbound | On a disposable fixture, run Table: Delete Table; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tags.find` — Find Tag… | unbound | On a disposable fixture, run Find Tag…; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.tags.editTag` — Edit Tag | unbound | Right-click a tag in a note and choose Edit Tag; its name is selected (tags scenario 5). Hidden from the palette. |
+| `vscodian.markdown.tags.rename` — Rename… | f2 | On a throwaway vault, run Rename… on a row of the Tags view (tags scenario 4). Hidden from the palette. |
+| `vscodian.markdown.tags.moveTo` — Move to… | unbound | On a throwaway vault, run Move to… on a row of the Tags view (tags scenario 4). Hidden from the palette. |
 | `vscodian.markdown.tags.sortByFrequency` — ✓ Frequency (most used first) | unbound | On a disposable fixture, run ✓ Frequency (most used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tags.sortByFrequencyReverse` — ✓ Frequency (least used first) | unbound | On a disposable fixture, run ✓ Frequency (least used first); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.tags.sortByName` — ✓ Name (A to Z) | unbound | On a disposable fixture, run ✓ Name (A to Z); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
@@ -1600,7 +1650,6 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.plugins.attachments.enabled` | `true` | boolean; drop/paste an image into a note, confirm a timestamp file under `files.attachmentFolder` and its embed; turn off and confirm drop/paste leave the vault unchanged; then reset. |
 | `vscodian.markdown.plugins.autoPair.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.backlinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.plugins.bridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.callouts.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.codeBlocks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.cursorBridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
@@ -1668,8 +1717,8 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.folding.indent` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.gitDiffEditor.diffEditor` | `"native"` | native / rendered; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.gitGutter.compareTo` | `"HEAD"` | HEAD / index; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.graph.maxNodes` | `2000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.graph.maxEdges` | `20000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.graph.maxNodes` | `20000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.graph.maxEdges` | `100000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.graph.defaultMode` | `"global"` | global / local; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.graph.localDepth` | `1` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.graph.colorBy` | `"type"` | type / folder / tag; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
@@ -1679,17 +1728,21 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.links.folderNote` | `"index.md"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.links.focusNewTab` | `true` | boolean; change at workspace-folder scope, run Open Link in New Tab and Open Link to Side on a link, and confirm the caret stays in the source note when off and moves to the new tab when on; then reset the override. |
 | `vscodian.markdown.files.newNoteFolder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.files.newNoteTemplate` | `""` | string; set it to a note of the disposable vault holding `{{date}}`, follow a link to a missing note and confirm its text; point it at a missing file, confirm the warning and its button, then reset. |
 | `vscodian.markdown.files.attachmentFolder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.attachments.deleteUnlinkedAttachments` | `"ask"` | ask / always / never; in a disposable vault where `A.md` alone embeds `only-a.png` and `A.md` and `B.md` both embed `shared.png`, delete `A.md` in the Explorer: `ask` offers only `only-a.png` after the note is gone (Delete, Always Delete, Never Delete; Cancel keeps it), `always` moves it to the trash without asking, `never` offers nothing; `shared.png` is never offered while `B.md` stays; then reset the override. |
 | `vscodian.markdown.marp.open` | `"workbench"` | workbench / textEditor; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.math.macros` | `{}` | object; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.obsidianCompat.configFolder` | `".obsidian"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.outgoingLinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.outgoingLinks.sortOrder` | `"document"` | document / alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.outgoingLinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.outline.followCursor` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.outline.expandMode` | `"accordion"` | accordion / all; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.properties.display` | `"visible"` | visible / hidden / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.properties.listPreviewCount` | `0` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.properties.dateFormat` | `default` | one of eight formats; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.properties.firstDayOfWeek` | `default` | a weekday; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.properties.use24HourTime` | `default` | `on` or `off`; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.scratch.folder` | `"scratch"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.templates.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.templates.folder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
@@ -1697,7 +1750,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.templates.timeFormat` | `"HH:mm"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.stickyScroll.maxLines` | `5` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.tags.viewSort` | `"frequency"` | frequency / frequencyReverse / name / nameReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.tags.viewNested` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.tags.viewNested` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.vault.rootMarkers` | `[".obsidian"]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.vault.excludedFiles` | `[]` | array; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.vault.showUnsupportedFiles` | `false` | boolean; in a vault with a `.csv` or `.zip` file, confirm the Quick Switcher finds it only when on; then reset the override. |
@@ -1742,7 +1795,7 @@ history and Vim Control+O/Control+I remain separate.
 Native/browser suites were not expanded for these cases. These are pending
 computer-use acceptance steps, not evidence of passed native behavior.
 
-## Obsidian compatibility (phase 1)
+## Obsidian compatibility
 
 Setup: copy `test/fixtures/vault` to two disposable workspace folders. Keep both
 `.obsidian` files; add `.git` as another root marker in one folder. Never use the

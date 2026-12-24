@@ -311,12 +311,6 @@ export function redecorate(
   value: DecorationSet,
   tr: Parameters<typeof renderInvalidations>[0],
   report: (error: unknown) => void,
-  decorate: (
-    state: Parameters<typeof revealed>[0],
-    block: IndexedBlock,
-    report: (error: unknown) => void,
-  ) => Range<Decoration>[] = (state, block, reportError) =>
-    blockDecoration(state, block, reportError),
 ): DecorationSet | undefined {
   const blocks = tr.state.field(blockIndex);
   const doc = tr.state.doc;
@@ -346,7 +340,7 @@ export function redecorate(
       filterFrom: span.from,
       filterTo: span.to,
       filter: (from, to) => from < span.from || to > span.to,
-      add: dirty.flatMap((block) => decorate(tr.state, block, report)),
+      add: dirty.flatMap((block) => blockDecoration(tr.state, block, report)),
       sort: true,
     });
   }

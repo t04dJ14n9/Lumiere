@@ -1,13 +1,17 @@
 import type { Transaction } from "@codemirror/state";
 import {
-  revealFreezeToggled,
-  revealRanges,
+  revealedSelection,
+  revealMovedWithoutSelection,
 } from "../../webview/ui/pointer-selection";
+import {
+  placeCaret,
+  setEditorFocus,
+  unplaceCaret,
+} from "../../webview/ui/editor-focus";
 import { decorationOnlyEffects } from "../../webview/ui/decoration-only-effects";
 import { treeReached } from "./api";
 import { blockRenderers } from "./registry";
 import { changedRegion } from "./changed-region";
-import { editorFocusToggled, setEditorFocus } from "./editor-focus";
 
 export { changedRegion, type Region } from "./changed-region";
 
@@ -35,19 +39,23 @@ export function parseAdvancedWithoutEdit(tr: Transaction): boolean {
 }
 
 /**
- * Whether a transaction changes anything besides the text, the selection
- * and the editor's focus (which, like the selection, matters only where the
- * selection is). An effect counts unless its plugin registered it as
- * decoration-only (`decorationOnlyEffects`): an unknown one may ask for a
- * redraw, so it redraws every block. A parse that advanced counts too: a
- * decoration-only effect can be the first transaction to see it, since the
+ * Whether a transaction changes anything besides the text, the selection,
+ * the editor's focus and the caret's placement (which, like the selection,
+ * matter only where the selection is). An effect counts unless its plugin
+ * registered it as decoration-only (`decorationOnlyEffects`): an unknown one
+ * may ask for a redraw, so it redraws every block. A parse that advanced
+ * counts too: a decoration-only effect can be the first to see it, since the
  * tree is read from the state, not from an effect.
  */
 export function changesMetadata(tr: Transaction): boolean {
   const isDecorationOnly = tr.state.facet(decorationOnlyEffects);
   return (
     tr.effects.some(
-      (effect) => !effect.is(setEditorFocus) && !isDecorationOnly(effect),
+      (effect) =>
+        !effect.is(setEditorFocus) &&
+        !effect.is(placeCaret) &&
+        !effect.is(unplaceCaret) &&
+        !isDecorationOnly(effect),
     ) ||
     tr.reconfigured ||
     tr.startState.facet(blockRenderers) !== tr.state.facet(blockRenderers) ||
@@ -73,13 +81,15 @@ export function renderInvalidations(tr: Transaction): RenderInvalidation[] {
   if (
     tr.selection ||
     tr.docChanged ||
-    editorFocusToggled(tr) ||
-    revealFreezeToggled(tr.startState, tr.state)
+    revealMovedWithoutSelection(tr.startState, tr.state)
   ) {
-    const before = revealRanges(tr.startState).map((range) =>
+    // Not the find bar's matches: other ones come with an effect, which
+    // counts every line above, and an edit only moves them with their text.
+    // After Find all there can be thousands.
+    const before = revealedSelection(tr.startState).map((range) =>
       range.map(tr.changes),
     );
-    for (const range of [...before, ...revealRanges(tr.state)]) {
+    for (const range of [...before, ...revealedSelection(tr.state)]) {
       result.push({
         fromLine: doc.lineAt(range.from).number,
         toLine: doc.lineAt(range.to).number,

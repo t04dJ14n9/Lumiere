@@ -29,8 +29,8 @@ function viewWith(doc: string, startVersion = 0): EditorView {
     get composing() {
       return false;
     },
-    dispatch(...trs: (Transaction | TransactionSpec)[]) {
-      for (const tr of trs) {
+    dispatch(input: Transaction | Transaction[] | TransactionSpec) {
+      for (const tr of Array.isArray(input) ? input : [input]) {
         state = tr instanceof Transaction ? tr.state : state.update(tr).state;
       }
     },
@@ -241,4 +241,39 @@ test("a failed synchronizer does not keep asking the host", async () => {
 
   assert.equal(calls.length, 0);
   assert.equal(sync.error, failure);
+});
+
+test("a rewrite around a selection leaves a caret after the replacement", async () => {
+  for (const [before, after] of [
+    ["shopping list\n\nbody", "Groceries\n\nbody"],
+    ["top\n\nshopping list\n\nbody", "top\n\nGroceries\n\nbody"],
+  ] as const) {
+    const start = before.indexOf("shopping");
+    const rewrite = {
+      from: start,
+      to: start + "shopping list".length,
+      insert: "Groceries",
+    };
+    for (const [anchor, head] of [
+      [start + 3, start + 8],
+      [start + 8, start + 3],
+    ] as const) {
+      const view = viewWith(before);
+      view.dispatch({ selection: { anchor, head } });
+      const { rpc } = stubRpc({});
+      const sync = new Synchronizer(view, rpc, () => {});
+      const changes = view.state.changes(rewrite).toJSON() as unknown[];
+
+      sync.receive({ version: 0, updates: [{ clientID: "host", changes }] });
+      await settle();
+
+      assert.equal(sync.error, undefined);
+      assert.equal(view.state.doc.toString(), after);
+      const range = view.state.selection.main;
+      assert.deepEqual(
+        [range.from, range.to],
+        [start + rewrite.insert.length, start + rewrite.insert.length],
+      );
+    }
+  }
 });

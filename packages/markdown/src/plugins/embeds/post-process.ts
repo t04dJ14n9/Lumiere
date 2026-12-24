@@ -10,8 +10,8 @@ import type { ImageZooms } from "./image-zoom";
 import { prepareImageActions, type EmbedPasses } from "./pass-images";
 import { IMAGE_EMBED, mountImageEmbedActions } from "./embed-actions";
 import { EmbedBudget } from "./budget";
-import { embeddedNote, RefusedEmbed } from "./note";
-import { mountBaseEmbed } from "./base-mount";
+import { embeddedNote, RefusedEmbed, withNoteTitle } from "./note";
+import { mountBaseEmbed, type BaseDates } from "./base-mount";
 import { mountPdfEmbed } from "./pdf-embed";
 import { mountHtmlCard } from "./html-embed";
 import { EmbedLives } from "./embed-lives";
@@ -21,7 +21,7 @@ import { t } from "@workshop/l10n";
 import { withHtmlMedia } from "./html-media";
 import { embedIsWiki } from "./embed-wiki";
 
-interface EmbedOptions {
+interface EmbedOptions extends BaseDates {
   pass: RenderPass;
   render: RenderService;
   resources: Resources;
@@ -232,13 +232,13 @@ class EmbedPass implements PassEmbeds {
       await this.showNote(node, target, resource);
     } else if (resource.kind === "base") {
       await mountBaseEmbed({
+        ...this.options,
         node,
         target,
         resource,
+        from: this.options,
         wiki,
         signal: this.lives.signal(node),
-        isActive: () => this.isActive,
-        open: (href, isWiki) => this.options.open(href, isWiki),
       });
     } else if (resource.kind === "html") {
       this.showHtml(node, target, wiki);
@@ -293,7 +293,7 @@ class EmbedPass implements PassEmbeds {
     image.src = resource.url;
     // The file its link resolved to: its zoom's key (image-zoom-key.ts).
     image.dataset.file = resource.source;
-    image.alt ||= target;
+    image.alt ||= node.dataset.alt ?? target;
     image.removeAttribute?.("loading");
     image.decoding = "async";
     if (node.dataset.width) {
@@ -420,7 +420,8 @@ class EmbedPass implements PassEmbeds {
     const section = document.createElement("section");
     section.className = "note-embed";
     const content = document.createElement("div");
-    section.append(this.openButton(node, target, "↗", "open-embed"), content);
+    const body = withNoteTitle(content, target, resource.source);
+    section.append(this.openButton(node, target, "↗", "open-embed"), ...body);
     node.replaceChildren(section);
     const shown = this.lives.signal(node);
     const nested = await render.into(content, selection.text, {

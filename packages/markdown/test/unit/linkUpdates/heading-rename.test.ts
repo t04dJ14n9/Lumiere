@@ -3,18 +3,19 @@ import assert from "node:assert/strict";
 import {
   headingAt,
   headingLinkEdits,
-  headingSubpath,
   renamedHeadingFragment,
   type HeadingToRename,
   type RenamedHeading,
 } from "../../../src/plugins/linkUpdates/heading-rename";
 import { metadata } from "../../../src/markdown/metadata";
+import { headingSubpath } from "../../../src/markdown/heading-subpath";
 import { noteFragment } from "../../../src/markdown/metadata/fragments";
 import { linkSyntax } from "../../../src/markdown/metadata/linkpaths";
 import {
   splitLinktext,
   splitMarkdownDestination,
 } from "../../../src/shared/vault-path";
+import { configureL10n } from "@workshop/l10n";
 import { headingNameProblem } from "../../../src/plugins/linkUpdates/rename-heading";
 
 // Expected notes are Obsidian's, measured with its Rename heading in a
@@ -75,6 +76,30 @@ test("renaming a heading updates the links to it in the note and in other notes,
   );
 });
 
+test("renaming a heading updates the property links that are wholly a link to it", () => {
+  const heading = headingAt(PROBE, PROBE.indexOf("Old Name"))!;
+  const renamed = renaming(PROBE, heading, "New Name");
+  const properties = [
+    "---",
+    'md: "[y](probe.md#Old%20Name)"',
+    "wiki: '[[probe#Old Name|alias]]'",
+    "block: |",
+    "  [y](<probe.md#Old Name>)",
+    'inside: "see [y](probe.md#Old%20Name) and [[probe#Old Name]]"',
+    "---",
+  ].join("\n");
+  assert.equal(
+    apply(
+      properties,
+      headingLinkEdits(properties, "other.md", renamed, resolve),
+    ),
+    properties
+      .replace('"[y](probe.md#Old%20Name)"', '"[y](probe.md#New%20Name)"')
+      .replace("[[probe#Old Name|alias]]", "[[probe#New Name|alias]]")
+      .replace("<probe.md#Old Name>", "<probe.md#New Name>"),
+  );
+});
+
 test("any heading name is accepted, as in Obsidian, unless no link could reach it", () => {
   const heading = headingAt(PROBE, PROBE.indexOf("Old Name"))!;
   const problem = (name: string) => headingNameProblem(PROBE, heading, name);
@@ -84,6 +109,16 @@ test("any heading name is accepted, as in Obsidian, unless no link could reach i
     assert.equal(problem(name), undefined, name);
   }
   assert.ok(problem("#|^"));
+});
+
+test("an empty heading name is refused in the display language", () => {
+  const heading = headingAt(PROBE, PROBE.indexOf("Old Name"))!;
+  configureL10n({ "A heading needs a name.": "标题需要名称。" }, "zh-cn");
+  try {
+    assert.equal(headingNameProblem(PROBE, heading, " "), "标题需要名称。");
+  } finally {
+    configureL10n(undefined);
+  }
 });
 
 // Obsidian 1.15.0 (read in its shipped code) writes the new name into links
@@ -197,5 +232,17 @@ test("renaming a heading updates wikilinks to a file with a colon, not a Markdow
   assert.equal(
     apply(links, headingLinkEdits(links, "other.md", renamed, resolveColon)),
     "[[Meeting: notes#New Heading]] [app](<Meeting: notes#Heading>) [[100% done#Heading]]",
+  );
+});
+
+test("renaming a heading leaves a link to its block id as it is", () => {
+  const text = "# Intro ^intro\n\nBody\n";
+  const heading = headingAt(text, 2)!;
+  const renamed = renaming(text, heading, "Overview ^intro");
+  const links =
+    "![[probe#^intro]] [a](probe.md#%5Eintro) [[probe#Intro ^intro]]";
+  assert.equal(
+    apply(links, headingLinkEdits(links, "other.md", renamed, resolve)),
+    "![[probe#^intro]] [a](probe.md#%5Eintro) [[probe#Overview intro]]",
   );
 });

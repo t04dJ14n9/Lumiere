@@ -4,7 +4,8 @@ export const config = Schema.object({});
 export default defineManifest({
   id: "spellcheck",
   title: "Spellcheck",
-  description: "Spellcheck in the Markdown editor.",
+  description:
+    "Underline misspelled words as you type, with the dictionaries of your system.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["webview"],

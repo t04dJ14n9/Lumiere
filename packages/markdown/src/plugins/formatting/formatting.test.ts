@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { markdownLanguageSupport } from "../../markdown/dialect";
-import { clearInlineFormatting, wrapSelection } from "./inline";
+import { clearInlineFormatting, toggleInline, wrapSelection } from "./inline";
 import { lineEdit, linkEdit } from "./lines";
 import { toggleComment } from "./comment";
 import { linkPaste } from "./paste-link";
@@ -228,10 +228,10 @@ test("formatting handles selected delimiters and independent multiple ranges", (
     },
   } as EditorView;
   wrapSelection("**")(view);
-  assert.equal(state.doc.toString(), "one **two**");
+  assert.equal(state.doc.toString(), "**one** **two**");
   assert.deepEqual(
     state.selection.ranges.map((range) => state.sliceDoc(range.from, range.to)),
-    ["one", "two"],
+    ["**one**", "two"],
   );
 });
 
@@ -269,4 +269,161 @@ test("pasting a URL over selected text links it, as in Obsidian", () => {
   assert.equal(paste("a\nb", 0, 3, "https://x.io"), "plain paste");
   assert.equal(paste("word", 2, 2, "https://x.io"), "plain paste");
   assert.equal(paste("word", 0, 4, "javascript:alert(1)"), "plain paste");
+});
+
+test("a toggle strips only markers that are its own, never part of a longer pair or of two spans", () => {
+  const cases: [string, string, string][] = [
+    ["*", "**bold**", "***bold***"],
+    ["*", "**x** and **y**", "***x** and **y***"],
+    ["*", "*x* and *y*", "*x and y*"],
+    ["**", "**x** and **y**", "**x and y**"],
+    ["*", "***both***", "**both**"],
+    ["**", "***both***", "*both*"],
+  ];
+  for (const [marker, source, expected] of cases) {
+    const state = EditorState.create({
+      doc: source,
+      selection: { anchor: 0, head: source.length },
+      extensions: markdownLanguageSupport(),
+    });
+    let next = state;
+    wrapSelection(marker)({
+      state,
+      dispatch(spec: Parameters<EditorState["update"]>[0]) {
+        next = state.update(spec).state;
+      },
+    } as unknown as EditorView);
+    assert.equal(next.doc.toString(), expected, `${marker} ${source}`);
+  }
+});
+
+test("italics on the text of a bold word keeps the bold", () => {
+  const state = EditorState.create({
+    doc: "a **bold** b",
+    selection: { anchor: 4, head: 8 },
+    extensions: markdownLanguageSupport(),
+  });
+  let next = state;
+  wrapSelection("*")({
+    state,
+    dispatch(spec: Parameters<EditorState["update"]>[0]) {
+      next = state.update(spec).state;
+    },
+  } as unknown as EditorView);
+  assert.equal(next.doc.toString(), "a ***bold*** b");
+});
+
+test("a table cell's text toggles as a selection of it would", () => {
+  assert.equal(toggleInline("bold", "**"), "**bold**");
+  assert.equal(toggleInline("**bold**", "**"), "bold");
+  assert.equal(toggleInline("**bold**", "*"), "***bold***");
+  assert.equal(toggleInline("==mark==", "=="), "mark");
+  assert.equal(toggleInline("**half", "**"), "****half**");
+  assert.equal(toggleInline("", "**"), "");
+});
+
+/**
+ * `doc` with `|` carets and `‹…›` selections, after `marker`'s toggle, shown
+ * the same way.
+ */
+function toggled(
+  doc: string,
+  marker: string,
+  options?: Parameters<typeof wrapSelection>[1],
+): string {
+  const ranges = [];
+  let text = "";
+  let anchor = 0;
+  for (const char of doc) {
+    if (char === "|") {
+      ranges.push(EditorSelection.cursor(text.length));
+    } else if (char === "‹") {
+      anchor = text.length;
+    } else if (char === "›") {
+      ranges.push(EditorSelection.range(anchor, text.length));
+    } else {
+      text += char;
+    }
+  }
+  let state = EditorState.create({
+    doc: text,
+    selection: EditorSelection.create(ranges),
+    extensions: [
+      markdownLanguageSupport(),
+      EditorState.allowMultipleSelections.of(true),
+    ],
+  });
+  const view = {
+    get state() {
+      return state;
+    },
+    dispatch(spec: Parameters<EditorState["update"]>[0]) {
+      state = state.update(spec).state;
+    },
+  } as EditorView;
+  wrapSelection(marker, options)(view);
+  let shown = state.doc.toString();
+  for (const { from, to, empty } of [...state.selection.ranges].reverse()) {
+    shown = empty
+      ? `${shown.slice(0, from)}|${shown.slice(from)}`
+      : `${shown.slice(0, from)}‹${shown.slice(from, to)}›${shown.slice(to)}`;
+  }
+  return shown;
+}
+
+test("a format decides once for every range, as Obsidian 1.16 does", () => {
+  for (const [doc, expected] of [
+    // Several cursors in one word or one formatted span count as one.
+    ["h|ell|o", "**h|ell|o**"],
+    ["**h|ell|o**", "h|ell|o"],
+    ["中|文|字", "**中|文|字**"],
+    ["> - on|e| two", "> - **on|e|** two"],
+    // Applied unless every range already has it.
+    ["‹**one**› ‹two›", "‹**one**› **‹two›**"],
+    ["**o|ne** tw|o", "**o|ne** **tw|o**"],
+    ["**‹one›** **‹two›**", "‹one› ‹two›"],
+    ["**a‹b›c‹d›e**", "a‹b›c‹d›e"],
+    ["on|e\ntw|o", "**on|e**\n**tw|o**"],
+    // A range in a word that another one formats leaves the word whole.
+    ["|foo‹bar› b", "**|foobar**| b"],
+    ["f‹oo›bar| b", "f**‹oo›**bar| b"],
+  ] as const) {
+    assert.equal(toggled(doc, "**"), expected, doc);
+  }
+});
+
+test("a hotkey before the closing marks steps past them, as in Obsidian 1.16", () => {
+  const hotkey = (doc: string, marker: string) =>
+    toggled(doc, marker, { fromKey: true });
+  assert.equal(hotkey("a **foo|** b", "**"), "a **foo**| b");
+  assert.equal(hotkey("a *foo|* b", "*"), "a *foo*| b");
+  assert.equal(hotkey("a __foo|__ b", "**"), "a __foo__| b");
+  assert.equal(hotkey("a _foo|_ b", "*"), "a _foo_| b");
+  assert.equal(hotkey("> - **中文|**\nnext", "**"), "> - **中文**|\nnext");
+  assert.equal(hotkey("***x|***", "**"), "***x**|*");
+  assert.equal(hotkey("**a|** **b|**", "**"), "**a**| **b**|");
+  // Anywhere else inside the span the key removes the format.
+  assert.equal(hotkey("**fo|o**", "**"), "fo|o");
+  assert.equal(hotkey("**|foo**", "**"), "|foo");
+  assert.equal(hotkey("**‹foo›**", "**"), "‹foo›");
+  // Not every range has it: it goes on, and the caret at the end stays.
+  assert.equal(hotkey("**a|** b|c", "**"), "**a|** **b|c**");
+  // Menu items and the Command Palette remove it at the end too.
+  assert.equal(toggled("a **foo|** b", "**"), "a foo| b");
+});
+
+test("Set Heading goes after the list marker and task box, as in Obsidian 1.16", () => {
+  const set = (doc: string, level: number) => {
+    const state = EditorState.create({ doc });
+    const prefix = level ? `${"#".repeat(level)} ` : "";
+    return state.update(lineEdit(state, prefix)).state.doc.toString();
+  };
+  assert.equal(set("- foo", 1), "- # foo");
+  assert.equal(set("- [ ] foo", 2), "- [ ] ## foo");
+  assert.equal(set("> \t12) [x] 中文", 3), "> \t12) [x] ### 中文");
+  assert.equal(set("- # foo", 2), "- ## foo");
+  assert.equal(set("- [ ] ## foo", 0), "- [ ] foo");
+  // A heading written before the marker still comes off.
+  assert.equal(set("# - foo", 0), "- foo");
+  assert.equal(set("-foo", 1), "# -foo");
 });

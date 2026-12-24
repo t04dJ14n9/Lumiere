@@ -4,14 +4,14 @@
  * The default, -1, is one line (~24px).
  *
  * Embedded ` ```query ` fences are short (often 2–4 source lines) but render
- * a results list capped at 400px (`search.css`). Plain MarkdownBlock line×24
+ * a results list up to 800px tall (`search.css`). Plain MarkdownBlock line×24
  * (#109) still under-reserves the same way short Mermaid fences do (#114).
  * Reserve a results-sized floor so off-viewport remounts keep scroll/PageDown
  * valid until measure runs again after results load.
  */
 const LINE = 24;
 const CHROME = 80; // header + status + padding around the results list
-/** Matches `.embedded-search ul { max-height: 400px }` plus modest chrome. */
+/** A short results list plus modest chrome. */
 const QUERY_MIN = 360;
 
 /** True when `source` is a fenced query block Live Preview replaces. */

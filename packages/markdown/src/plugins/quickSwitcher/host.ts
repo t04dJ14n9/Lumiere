@@ -27,6 +27,7 @@ export const quickSwitcherHost: Plugin = {
     ctx.on("editor/opened", (panel) => {
       void rememberOpen(ctx.storage, panel.document.uri);
     });
+    ctx.effect(() => trackViewedNote(ctx));
     ctx.effect(() => {
       const disposers = keys.register();
       return async () => {
@@ -41,6 +42,22 @@ export const quickSwitcherHost: Plugin = {
   },
 };
 
+/**
+ * Keep the note in front first in the recent order: going back to an open tab
+ * opens no editor. The note already in front when the plugin starts counts.
+ */
+function trackViewedNote(ctx: Context) {
+  const remember = () => {
+    const note = ctx.activeEditor.note();
+    // Tabs also change on dirty and pin, so most events move nothing.
+    if (note && note !== readRecent(ctx.storage)[0]) {
+      void rememberOpen(ctx.storage, note);
+    }
+  };
+  remember();
+  return ctx.activeEditor.onNoteChanged(remember);
+}
+
 /** Ask for a note, then open or create it as the accepting key says. */
 async function runSwitcher(ctx: Context, keys: AcceptKeys): Promise<void> {
   const active = ctx.activeEditor.note();
@@ -49,6 +66,8 @@ async function runSwitcher(ctx: Context, keys: AcceptKeys): Promise<void> {
     ctx.dialogs.error(t("Open a folder to use the quick switcher."));
     return;
   }
+  // A PDF in front heads the recent order as a note does.
+  const inFront = active ?? ctx.activeEditor.pdf();
   // Keep the initiating note through the picker, even if focus changes.
   const source = active ?? `${vault.index.root}/`;
   await ctx.settings.effective.prepare(source);
@@ -63,7 +82,11 @@ async function runSwitcher(ctx: Context, keys: AcceptKeys): Promise<void> {
     result = await ctx.dialogs.pick({
       placeholder: t("Find or create a note…"),
       items: (query) =>
-        switcherItems(vault.index, query, { recent, showUnsupportedFiles }),
+        switcherItems(vault.index, query, {
+          recent,
+          active: inFront,
+          showUnsupportedFiles,
+        }),
     });
   } finally {
     acceptance = await keys.end();

@@ -12,7 +12,8 @@ export const config = Schema.object({
 export default defineManifest({
   id: "scratch",
   title: "Scratch",
-  description: "Temporary notes in a scratch folder.",
+  description:
+    "Create a dated temporary note in a scratch folder with one command.",
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["host"],

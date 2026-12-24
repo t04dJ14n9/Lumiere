@@ -29,7 +29,6 @@ const vim = { vim: { enabled: true, config: {} } };
 const modes = {
   plain: { features: {} },
   vim: { features: vim },
-  "vim-status": { features: vim, vimStatusBar: true },
 } as const;
 
 /** A scroller shorter than the window, as in a VS Code editor group. */
@@ -82,10 +81,7 @@ for (const mode of Object.keys(modes) as (keyof typeof modes)[]) {
   });
 }
 
-/**
- * Where the caret is relative to the scroller, below the host's inset and
- * below any sticky headings.
- */
+/** Where the caret is relative to the scroller, below any sticky headings. */
 async function caretPlacement(page: Page) {
   return await page.evaluate(() => {
     const fiber = [...window.harness.views[0]!.plugins].find(
@@ -94,12 +90,6 @@ async function caretPlacement(page: Page) {
     const view = fiber!.context!.editor.view;
     const caret = view.coordsAtPos(view.state.selection.main.head);
     const scroller = view.scrollDOM.getBoundingClientRect();
-    const inset =
-      Number.parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue(
-          "--vscodian-inset-top",
-        ),
-      ) || 0;
     const sticky = document.querySelector(".mw-sticky-scroll");
     const stickyBottom =
       sticky && sticky.getBoundingClientRect().height > 0
@@ -107,7 +97,7 @@ async function caretPlacement(page: Page) {
         : 0;
     return {
       caret: caret && { top: caret.top, bottom: caret.bottom },
-      visibleTop: Math.max(scroller.top + inset, stickyBottom),
+      visibleTop: Math.max(scroller.top, stickyBottom),
       visibleBottom: scroller.bottom,
     };
   });
@@ -126,46 +116,36 @@ async function expectCaretVisible(page: Page, label: string) {
   );
 }
 
-for (const inset of [0, 40]) {
-  test(`G and gg keep the caret in view with the mode in the host status bar (inset ${inset}px)`, async ({
-    page,
-  }) => {
-    await openNote(page, "vim-status");
-    await page.evaluate(
-      (px) =>
-        document.documentElement.style.setProperty(
-          "--vscodian-inset-top",
-          `${px}px`,
-        ),
-      inset,
-    );
-    await page.getByRole("textbox", { name: "Markdown content" }).click();
-    await page.keyboard.press("Escape");
-    await expect
-      .poll(() => page.evaluate(() => window.harness.vimStatus.at(-1)))
-      .toBe("-- NORMAL --");
+test("G and gg keep the caret in view with the mode in the status bar", async ({
+  page,
+}) => {
+  await openNote(page, "vim");
+  await page.getByRole("textbox", { name: "Markdown content" }).click();
+  await page.keyboard.press("Escape");
+  await expect
+    .poll(() => page.evaluate(() => window.harness.vimStatus.at(-1)))
+    .toBe("-- NORMAL --");
 
-    await page.keyboard.type("G");
-    await expectCaretVisible(page, "G");
-    await page.keyboard.type("gg");
-    await expectCaretVisible(page, "gg");
+  await page.keyboard.type("G");
+  await expectCaretVisible(page, "G");
+  await page.keyboard.type("gg");
+  await expectCaretVisible(page, "gg");
 
-    // Scroll with the wheel first, so the caret starts out of view.
-    const scroller = page.locator(".cm-scroller");
-    const box = (await scroller.boundingBox())!;
-    await page.mouse.move(box.x + 200, box.y + 300);
-    await page.mouse.wheel(0, 2500);
-    await page.waitForTimeout(200);
-    await page.keyboard.type("G");
-    await expectCaretVisible(page, "wheel down, then G");
-    await page.mouse.wheel(0, -1500);
-    await page.waitForTimeout(200);
-    await page.keyboard.type("gg");
-    await expectCaretVisible(page, "wheel up, then gg");
-    await page.mouse.wheel(0, 1800);
-    await page.waitForTimeout(200);
-    await page.keyboard.type("G");
-    await expectCaretVisible(page, "wheel down again, then G");
-    expect(await page.evaluate(() => window.harness.text)).toBe(NOTE);
-  });
-}
+  // Scroll with the wheel first, so the caret starts out of view.
+  const scroller = page.locator(".cm-scroller");
+  const box = (await scroller.boundingBox())!;
+  await page.mouse.move(box.x + 200, box.y + 300);
+  await page.mouse.wheel(0, 2500);
+  await page.waitForTimeout(200);
+  await page.keyboard.type("G");
+  await expectCaretVisible(page, "wheel down, then G");
+  await page.mouse.wheel(0, -1500);
+  await page.waitForTimeout(200);
+  await page.keyboard.type("gg");
+  await expectCaretVisible(page, "wheel up, then gg");
+  await page.mouse.wheel(0, 1800);
+  await page.waitForTimeout(200);
+  await page.keyboard.type("G");
+  await expectCaretVisible(page, "wheel down again, then G");
+  expect(await page.evaluate(() => window.harness.text)).toBe(NOTE);
+});

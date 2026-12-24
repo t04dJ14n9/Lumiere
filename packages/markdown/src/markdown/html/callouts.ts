@@ -2,22 +2,7 @@ import type { MarkdownIt } from "markdown-it";
 import type { StateCore } from "markdown-it";
 import type { Token } from "markdown-it";
 import { t } from "@workshop/l10n";
-const calloutAliases: Record<string, string> = {
-  summary: "abstract",
-  tldr: "abstract",
-  hint: "tip",
-  important: "tip",
-  check: "success",
-  done: "success",
-  help: "question",
-  faq: "question",
-  caution: "warning",
-  attention: "warning",
-  fail: "failure",
-  missing: "failure",
-  error: "danger",
-  cite: "quote",
-};
+import { calloutKind } from "../callout-types";
 interface Callout {
   /** The main type, for the icon: `abstract` for `tldr`. */
   kind: string;
@@ -124,13 +109,9 @@ function defaultTitle(type: string): string {
 function calloutData(match: RegExpExecArray): Callout {
   const [type = "", ...metadata] = match[1]!.split("|");
   const raw = type.trim().toLowerCase().replace(/\s+/g, "-");
-  // Own keys only: `constructor` and `__proto__` are types, not inherited members.
-  const canonical = Object.hasOwn(calloutAliases, raw)
-    ? calloutAliases[raw]!
-    : raw;
   const fold = match[2];
   return {
-    kind: canonical,
+    kind: calloutKind(raw),
     type: raw,
     title: match[3] || defaultTitle(raw),
     ...(fold === undefined ? {} : { fold }),

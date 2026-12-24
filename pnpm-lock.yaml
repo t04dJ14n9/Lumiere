@@ -48,9 +48,6 @@ importers:
       eslint-plugin-react-hooks:
         specifier: 7.1.1
         version: 7.1.1(eslint@10.17.0)
-      jsonc-parser:
-        specifier: 3.3.1
-        version: 3.3.1
       prettier:
         specifier: 3.10.3
         version: 3.10.3
@@ -245,12 +242,6 @@ importers:
       '@embedpdf/core':
         specifier: 3.8.0
         version: 3.8.0
-      '@embedpdf/core-annotation':
-        specifier: 3.8.0
-        version: 3.8.0
-      '@embedpdf/core-stage':
-        specifier: 3.8.0
-        version: 3.8.0
       '@embedpdf/engine':
         specifier: 3.8.0
         version: 3.8.0
@@ -264,12 +255,6 @@ importers:
         specifier: 3.8.0
         version: 3.8.0
       '@embedpdf/engine-services':
-        specifier: 3.8.0
-        version: 3.8.0
-      '@embedpdf/plugin-annotation':
-        specifier: 3.8.0
-        version: 3.8.0
-      '@embedpdf/plugin-history':
         specifier: 3.8.0
         version: 3.8.0
       '@embedpdf/plugin-interaction':

@@ -1,11 +1,15 @@
+import { t } from "@workshop/l10n";
+
+/** How much of a quoted passage a row shows. */
+const QUOTE_LENGTH = 60;
+
 /**
  * What a link to a PDF says about where in it, read from the link's fragment
  * (the text after the first `#`, as written): `page=3`, `page=3&viewrect=…`
  * and VSCodian PDF's passage links. The extension's composition root provides
  * this service from VSCodian PDF's own reader, so a note's views read a link
- * exactly as the viewer opens it and a host without VSCodian PDF simply lacks
- * it. VSCodian owns the interface and VSCodian PDF satisfies it, as it does
- * `PdfOutlines`.
+ * exactly as the viewer opens it. VSCodian owns the interface and VSCodian
+ * PDF satisfies it, as it does `PdfOutlines`.
  */
 export interface PdfLinkFragment {
   /** 1-based page, when the link names one. */
@@ -16,6 +20,33 @@ export interface PdfLinkFragment {
 
 export interface PdfLinkFragments {
   read(fragment: string): PdfLinkFragment;
+}
+
+/**
+ * What a link's fragment adds to its row in a view: the page it names and the
+ * passage it quotes, shortened. Nothing for a link that names neither, and
+ * nothing without VSCodian PDF's reader to say what a fragment means.
+ */
+export function pdfLinkDescription(
+  fragments: PdfLinkFragments | undefined,
+  fragment: string | undefined,
+): string | undefined {
+  if (!fragments || fragment === undefined) {
+    return undefined;
+  }
+  const { page, quote } = fragments.read(fragment);
+  const parts = [
+    page === undefined ? undefined : t("p. {0}", page),
+    quote === undefined ? undefined : `“${shortened(quote)}”`,
+  ].filter((part) => part !== undefined);
+  return parts.length > 0 ? parts.join(" · ") : undefined;
+}
+
+function shortened(quote: string): string {
+  const letters = [...quote];
+  return letters.length > QUOTE_LENGTH
+    ? `${letters.slice(0, QUOTE_LENGTH).join("").trimEnd()}…`
+    : quote;
 }
 
 declare module "@workshop/core" {

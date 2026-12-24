@@ -92,7 +92,7 @@ test("dark paper keeps a diagram and a chart readable and leaves pictures as aut
 }) => {
   const figure = await loadFigure();
   await page.setViewportSize({ width: 1100, height: 800 });
-  await openView(page, {}, "slim", "&pdf=figure.pdf");
+  await openView(page, {}, "&pdf=figure.pdf");
   const white = await pictureOnPaper(page, figure, [255, 255, 255]);
   await send(page, { type: "pageColors", effective: "dark" });
   const dark = await pictureOnPaper(page, figure, DARK_PALETTE.background);

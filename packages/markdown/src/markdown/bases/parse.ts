@@ -5,16 +5,8 @@ import type {
   BasePropertyConfig,
   BaseSortRule,
   BaseViewConfig,
-  BaseViewType,
 } from "./types";
 import { t } from "@workshop/l10n";
-
-const VIEW_TYPES: ReadonlySet<string> = new Set([
-  "table",
-  "cards",
-  "list",
-  "map",
-]);
 
 /** Normalize a property identifier to `file.*`, `formula.*`, or `note.*`. */
 export function normalizePropertyId(raw: string): string {
@@ -25,15 +17,8 @@ export function normalizePropertyId(raw: string): string {
   if (trimmed === "file") {
     return "file.file";
   }
-  if (trimmed.startsWith("file.")) {
-    const field = trimmed.slice(5).toLowerCase();
-    if (field === "extension") {
-      return "file.ext";
-    }
-    if (field === "outlinks") {
-      return "file.links";
-    }
-    return `file.${field}`;
+  if (/^file\./i.test(trimmed)) {
+    return trimmed.toLowerCase();
   }
   if (trimmed.startsWith("note.") || trimmed.startsWith("formula.")) {
     return trimmed;
@@ -46,232 +31,232 @@ export function stripPropertyPrefix(propId: string): string {
   return dot >= 0 ? propId.slice(dot + 1) : propId;
 }
 
+/** Obsidian's column header for a file field. */
+function fileHeader(field: string): string | undefined {
+  const headers: Record<string, string> = {
+    file: t("file"),
+    name: t("file name"),
+    basename: t("file base name"),
+    fullname: t("file full name"),
+    path: t("file path"),
+    folder: t("folder"),
+    ext: t("file extension"),
+    ctime: t("created time"),
+    mtime: t("modified time"),
+    size: t("file size"),
+    links: t("file links"),
+    backlinks: t("file backlinks"),
+    embeds: t("file embeds"),
+    tags: t("file tags"),
+  };
+  return Object.hasOwn(headers, field) ? headers[field] : undefined;
+}
+
 export function resolveDisplayName(
   propId: string,
   properties: Record<string, BasePropertyConfig>,
 ): string {
   const normalized = normalizePropertyId(propId);
   const bare = stripPropertyPrefix(normalized);
-  const configured =
-    properties[normalized]?.displayName ?? properties[bare]?.displayName;
+  const configured = properties[normalized]?.displayName;
   if (configured !== undefined) {
     return configured;
   }
-  if (normalized === "file.file" || normalized === "file.name") {
-    return "name";
-  }
-  return bare;
+  return (normalized.startsWith("file.") && fileHeader(bare)) || bare;
 }
 
-export function parseFilter(raw: unknown): BaseFilter | undefined {
+type Mapping = Record<string, unknown>;
+
+const isMapping = (raw: unknown): raw is Mapping =>
+  typeof raw === "object" && raw !== null && !Array.isArray(raw);
+
+/**
+ * A `filters` value, or one statement of a group: a text, or a group. An
+ * empty text in a group is a statement that is false.
+ */
+export function parseFilter(raw: unknown): BaseFilter {
   if (typeof raw === "string") {
-    const expr = raw.trim();
-    return expr ? { kind: "expr", expr } : undefined;
+    return { kind: "expr", expr: raw.trim() };
   }
-  if (Array.isArray(raw)) {
-    const items = raw
-      .map((item) => parseFilter(item))
-      .filter((item): item is BaseFilter => item !== undefined);
-    return items.length > 0 ? { kind: "and", items } : undefined;
+  if (!isMapping(raw)) {
+    throw new Error(t('"filters" must be a string or an object'));
   }
-  if (raw && typeof raw === "object") {
-    return parseFilterObject(raw as Record<string, unknown>);
+  const [kind, ...others] = Object.keys(raw);
+  if (
+    others.length > 0 ||
+    (kind !== "and" && kind !== "or" && kind !== "not")
+  ) {
+    throw new Error(
+      t('"filters" may only have one of an "and", "or", or "not" keys.'),
+    );
   }
-  return undefined;
+  const items = raw[kind];
+  if (!Array.isArray(items)) {
+    throw new Error(t('"{0}" filter must be an array', kind));
+  }
+  return { kind, items: items.map(parseFilter) };
 }
 
-function parseFilterObject(
-  record: Record<string, unknown>,
-): BaseFilter | undefined {
-  if ("and" in record) {
-    return parseFilterGroup("and", record.and);
-  }
-  if ("or" in record) {
-    return parseFilterGroup("or", record.or);
-  }
-  if ("not" in record) {
-    return parseFilterGroup("not", record.not);
-  }
-  const items: BaseFilter[] = [];
-  for (const [key, value] of Object.entries(record)) {
-    if (
-      typeof value === "string" ||
-      typeof value === "number" ||
-      typeof value === "boolean"
-    ) {
-      items.push({
-        kind: "expr",
-        expr: `${normalizePropertyId(key)} == ${JSON.stringify(value)}`,
-      });
-    }
-  }
-  return items.length > 0 ? { kind: "and", items } : undefined;
+/** `filters` of a base or a view: none, or an empty text, filters nothing. */
+function parseFilters(raw: unknown): BaseFilter | undefined {
+  return raw === undefined || raw === null || raw === ""
+    ? undefined
+    : parseFilter(raw);
 }
 
-function parseFilterGroup(
-  kind: "and" | "or" | "not",
-  raw: unknown,
-): BaseFilter | undefined {
-  const list = Array.isArray(raw) ? raw : [raw];
-  const items = list
-    .map((item) => parseFilter(item))
-    .filter((item): item is BaseFilter => item !== undefined);
-  return items.length > 0 ? { kind, items } : undefined;
+/** The mapping under `key`, empty when there is none. */
+function mapping(record: Mapping, key: string): Mapping {
+  const raw = record[key] ?? {};
+  if (!isMapping(raw)) {
+    throw new Error(t('"{0}" must be an object', key));
+  }
+  return raw;
 }
 
-function parseStringMap(raw: unknown): Record<string, string> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return {};
+function list(record: Mapping, key: string): unknown[] {
+  const raw = record[key] ?? [];
+  if (!Array.isArray(raw)) {
+    throw new Error(t('"{0}" must be an array', key));
   }
-  const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (
-      typeof value === "string" ||
-      typeof value === "number" ||
-      typeof value === "boolean"
-    ) {
-      result[key] = String(value);
-    }
-  }
-  return result;
+  return raw;
 }
 
-function parseProperties(raw: unknown): Record<string, BasePropertyConfig> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return {};
-  }
-  const result: Record<string, BasePropertyConfig> = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    const normalized = normalizePropertyId(key);
-    let displayName: string | undefined;
-    if (typeof value === "string") {
-      displayName = value;
-    } else if (value && typeof value === "object" && !Array.isArray(value)) {
-      const candidate = (value as Record<string, unknown>).displayName;
-      if (typeof candidate === "string") {
-        displayName = candidate;
+function parseFormulas(record: Mapping): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(mapping(record, "formulas")).map(([name, source]) => {
+      if (typeof source !== "string") {
+        throw new Error(
+          t(
+            "Formula values must be strings. Value for property {0} is not.",
+            name,
+          ),
+        );
       }
-    }
-    const config: BasePropertyConfig =
-      displayName === undefined ? {} : { displayName };
-    result[normalized] = config;
-    result[key] = config;
-  }
-  return result;
+      return [name, source];
+    }),
+  );
+}
+
+function parseSummaryNames(record: Mapping): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(mapping(record, "summaries")).map(([key, value]) => [
+      key,
+      String(value),
+    ]),
+  );
+}
+
+function parseProperties(record: Mapping): Record<string, BasePropertyConfig> {
+  return Object.fromEntries(
+    Object.entries(mapping(record, "properties")).map(([key, value]) => {
+      if (value !== null && !isMapping(value)) {
+        throw new Error(t("Invalid properties configuration."));
+      }
+      const name = value?.displayName;
+      return [
+        normalizePropertyId(key),
+        typeof name === "string" ? { displayName: name } : {},
+      ];
+    }),
+  );
 }
 
 function parseSortRule(raw: unknown): BaseSortRule | undefined {
-  if (typeof raw === "string") {
-    const trimmed = raw.trim();
-    if (!trimmed) {
-      return undefined;
-    }
-    if (trimmed.startsWith("-")) {
-      return {
-        property: normalizePropertyId(trimmed.slice(1)),
-        direction: "DESC",
-      };
-    }
-    const [prop, dir] = trimmed.split(":");
-    const direction = dir?.trim().toUpperCase() === "DESC" ? "DESC" : "ASC";
-    return { property: normalizePropertyId(prop!), direction };
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+  if (!isMapping(raw)) {
     return undefined;
   }
-  const obj = raw as Record<string, unknown>;
-  const prop = obj.property ?? obj.column;
-  if (typeof prop !== "string" || !prop.trim()) {
+  const { property, direction } = raw;
+  if (typeof property !== "string" || !property.trim()) {
     return undefined;
   }
-  const dir =
-    typeof obj.direction === "string" && obj.direction.toUpperCase() === "DESC"
-      ? "DESC"
-      : "ASC";
-  return { property: normalizePropertyId(prop), direction: dir };
-}
-
-function parseOrder(
-  raw: unknown,
-  fallbackProperties: Record<string, BasePropertyConfig>,
-): string[] {
-  if (Array.isArray(raw)) {
-    const order = raw
-      .filter((item): item is string => typeof item === "string")
-      .map((item) => normalizePropertyId(item));
-    if (order.length > 0) {
-      return order;
-    }
-  }
-  const propKeys = [
-    ...new Set(
-      Object.keys(fallbackProperties).map((key) => normalizePropertyId(key)),
-    ),
-  ];
-  if (propKeys.length === 0) {
-    return ["file.name"];
-  }
-  return propKeys.includes("file.name") ? propKeys : ["file.name", ...propKeys];
-}
-
-function parseViewType(raw: unknown): BaseViewType {
-  const str = typeof raw === "string" ? raw.toLowerCase() : "";
-  return VIEW_TYPES.has(str) ? (str as BaseViewType) : "table";
-}
-
-function parseViewName(raw: unknown, index: number): string {
-  return typeof raw === "string" && raw.trim()
-    ? raw.trim()
-    : `View ${index + 1}`;
-}
-
-function parseViewLimit(raw: unknown): number | undefined {
-  return typeof raw === "number" && Number.isFinite(raw) && raw > 0
-    ? Math.floor(raw)
-    : undefined;
-}
-
-function parseViewSummaries(raw: unknown): Record<string, string> {
-  const summaries: Record<string, string> = {};
-  for (const [k, v] of Object.entries(parseStringMap(raw))) {
-    summaries[normalizePropertyId(k)] = v;
-  }
-  return summaries;
-}
-
-function parseViewSortList(raw: unknown): BaseSortRule[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return raw
-    .map((item) => parseSortRule(item))
-    .filter((item): item is BaseSortRule => item !== undefined);
-}
-
-function asViewRecord(raw: unknown): Record<string, unknown> {
-  return raw && typeof raw === "object" && !Array.isArray(raw)
-    ? (raw as Record<string, unknown>)
-    : {};
-}
-
-function parseView(
-  raw: unknown,
-  index: number,
-  properties: Record<string, BasePropertyConfig>,
-): BaseViewConfig {
-  const obj = asViewRecord(raw);
-  const filters = parseFilter(obj.filters);
-  const groupBy = parseSortRule(obj.groupBy);
-  const limit = parseViewLimit(obj.limit);
   return {
-    type: parseViewType(obj.type),
-    name: parseViewName(obj.name, index),
-    order: parseOrder(obj.order ?? obj.properties ?? obj.columns, properties),
-    sort: parseViewSortList(obj.sort),
-    summaries: parseViewSummaries(obj.summaries),
+    property: normalizePropertyId(property),
+    direction:
+      typeof direction === "string" && direction.toUpperCase() === "DESC"
+        ? "DESC"
+        : "ASC",
+  };
+}
+
+/** The columns a view lists; with none, the file name alone. */
+function parseOrder(view: Mapping): string[] {
+  const order = list(view, "order")
+    .filter((item): item is string => typeof item === "string")
+    .map(normalizePropertyId);
+  return order.length > 0 ? order : ["file.name"];
+}
+
+/** The view's `type` and `name`, both of which it must have. */
+function viewIdentity(raw: unknown, index: number) {
+  if (!isMapping(raw)) {
+    throw new Error(
+      t(
+        '"view" items must be a YAML object, however item {0} is not',
+        index + 1,
+      ),
+    );
+  }
+  const { name, type } = raw;
+  if (typeof name !== "string" || !name.trim()) {
+    throw new Error(t('Missing or invalid "name" in view {0}', index + 1));
+  }
+  if (typeof type !== "string" || !type.trim()) {
+    throw new Error(t('"type" is required in view "{0}"', name.trim()));
+  }
+  return { view: raw, name: name.trim(), type: type.trim().toLowerCase() };
+}
+
+function viewFilters(view: Mapping, name: string): BaseFilter | undefined {
+  try {
+    return parseFilters(view.filters);
+  } catch (error) {
+    throw new Error(
+      t(
+        'Unable to parse filters in view "{0}": {1}',
+        name,
+        (error as Error).message,
+      ),
+      { cause: error },
+    );
+  }
+}
+
+function parseView(raw: unknown, index: number): BaseViewConfig {
+  const { view, name, type } = viewIdentity(raw, index);
+  const filters = viewFilters(view, name);
+  const groupBy = parseSortRule(view.groupBy);
+  const { limit } = view;
+  return {
+    type,
+    name,
+    order: parseOrder(view),
+    sort: list(view, "sort").flatMap((rule) => parseSortRule(rule) ?? []),
+    summaries: Object.fromEntries(
+      Object.entries(parseSummaryNames(view)).map(([property, summary]) => [
+        normalizePropertyId(property),
+        summary,
+      ]),
+    ),
     ...(filters ? { filters } : {}),
     ...(groupBy ? { groupBy } : {}),
-    ...(limit !== undefined ? { limit } : {}),
+    ...(typeof limit === "number" && limit >= 1
+      ? { limit: Math.floor(limit) }
+      : {}),
+    ...parseCover(view),
+  };
+}
+
+/** A cards view's `image`, `imageFit` and `imageAspectRatio`. */
+function parseCover(
+  view: Mapping,
+): Pick<BaseViewConfig, "image" | "imageFit" | "imageAspectRatio"> {
+  const { image, imageFit, imageAspectRatio: ratio } = view;
+  const isRatio = typeof ratio === "number" && ratio > 0;
+  return {
+    ...(typeof image === "string" &&
+      image.trim() && { image: normalizePropertyId(image) }),
+    ...(imageFit === "contain" && { imageFit }),
+    ...(isRatio && { imageAspectRatio: ratio }),
   };
 }
 
@@ -280,36 +265,33 @@ export function parseBaseYaml(source: string): BaseDefinition {
   if (document.errors.length > 0) {
     throw new Error(document.errors[0]!.message);
   }
-  const raw: unknown = document.toJS({ maxAliasCount: 100 }) ?? {};
-  if (typeof raw !== "object" || Array.isArray(raw)) {
-    throw new Error(t("Base file must be a YAML mapping."));
+  const record: unknown = document.toJS({ maxAliasCount: 100 }) ?? {};
+  if (!isMapping(record)) {
+    throw new Error(
+      t("Query is an invalid format. It should be a YAML object."),
+    );
   }
-  const record = raw as Record<string, unknown>;
-  const filters = parseFilter(record.filters);
-  const formulas = parseStringMap(record.formulas);
-  const properties = {
-    ...parseProperties(record.display),
-    ...parseProperties(record.properties),
-  };
-  const summaries = parseStringMap(record.summaries);
-  const rawViews = Array.isArray(record.views) ? record.views : [];
-  const views =
-    rawViews.length > 0
-      ? rawViews.map((v, idx) => parseView(v, idx, properties))
-      : [
-          {
-            type: "table" as const,
-            name: "Table",
-            order: parseOrder(undefined, properties),
-            sort: [],
-            summaries: {},
-          },
-        ];
+  if (record.views !== undefined && !Array.isArray(record.views)) {
+    throw new Error(t("Views must be an array"));
+  }
+  const filters = parseFilters(record.filters);
+  const views = (record.views as unknown[] | undefined) ?? [];
   return {
     ...(filters ? { filters } : {}),
-    formulas,
-    properties,
-    summaries,
-    views,
+    formulas: parseFormulas(record),
+    properties: parseProperties(record),
+    summaries: parseSummaryNames(record),
+    views:
+      views.length > 0
+        ? views.map(parseView)
+        : [
+            {
+              type: "table",
+              name: "View",
+              order: ["file.name"],
+              sort: [],
+              summaries: {},
+            },
+          ],
   };
 }

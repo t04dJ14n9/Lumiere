@@ -19,7 +19,7 @@ import {
 import {
   editorFocus,
   setEditorFocus,
-} from "../../../src/plugins/livePreview/editor-focus";
+} from "../../../src/webview/ui/editor-focus";
 import type { RenderService } from "../../../src/plugins/render/api";
 import {
   blockPreviewPlacement,
@@ -101,7 +101,7 @@ test("inline $$ math, revealed while focused, is typeset again just after its cl
 
 /**
  * Live Preview's inline plugin on an editor whose focus reaches the state
- * only through `setEditorFocus`, as `initialFocus` reports a focused editor
+ * only through `setEditorFocus`, as focus tracking reports a focused editor
  * Live Preview is turned on in: CodeMirror's own focus flag stays unset.
  */
 function inlinePluginWithCaret(doc: string, caret: number) {
@@ -164,14 +164,11 @@ test("an effect that leaves the focus field as it is does not rebuild inline dec
   assert.equal(plugin.inline.decorations, decorations);
 });
 
-test("inline $ math reveals without focus and has no preview", () => {
+test("inline $ math reveals only while focused and has no preview", () => {
   const doc = "an $x^2$ b";
-  for (const hasFocus of [true, false]) {
-    assert.deepEqual(formulas(doc, EditorSelection.single(5), hasFocus), []);
-  }
-  assert.deepEqual(formulas(doc, EditorSelection.single(0), false), [
-    "rendered $x^2$",
-  ]);
+  const inside = EditorSelection.single(5);
+  assert.deepEqual(formulas(doc, inside, true), []);
+  assert.deepEqual(formulas(doc, inside, false), ["rendered $x^2$"]);
 });
 
 test("display math followed by text on its closing line is previewed inline, before that text", () => {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { bootstrap } from "../../../src/host/bootstrap";
 import type { NoteSettings, PanelShell } from "../../../src/shared/host";
 import { Endpoint } from "../../../src/shared/rpc/endpoint";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 import { MemoryFileSystem, memorySystem, wait } from "../vault/memory-fs";
 import { fakeViews } from "../views/fakes";
 import { protocol } from "../../../src/plugins/editor/protocol";
@@ -30,6 +30,7 @@ function connectedShell(uri: string) {
     id: "panel",
     column: undefined,
     document: fakeDocument({ uri, getText: () => "# A" }),
+    ...quietShell,
     cspSource: "test",
     trusted: true,
     transport: {

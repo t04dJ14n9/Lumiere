@@ -14,15 +14,18 @@ import {
   protocol,
   type request as requestSchema,
 } from "./protocol";
+import { copiedLink } from "./copied-link";
 import {
   externalScheme,
   knownNoteKeys,
   linkParts,
   markdownFallback,
   mayCreateNote,
+  namesNote,
   openedVaultTarget,
 } from "./target";
 import { openExternal } from "../../shared/link-policy";
+import { t } from "@workshop/l10n";
 export const linksHost: Plugin<{ panel: PanelShell }> = {
   name: "links",
   inject: {
@@ -34,12 +37,15 @@ export const linksHost: Plugin<{ panel: PanelShell }> = {
       "vault",
       "resources",
       "workspace",
+      "clipboard",
     ],
+    optional: ["vaults"],
   },
   apply(ctx, { panel }) {
     registerNavigation(ctx, panel);
     registerUnresolvedLinks(ctx, panel);
     registerKnownNotes(ctx);
+    registerCopy(ctx, panel);
     ctx.effect(() =>
       ctx.rpc.handle(protocol, "open", (request, token) =>
         openLink(ctx, panel, request, token),
@@ -124,6 +130,40 @@ function sameKeys(a: readonly string[], b: readonly string[]): boolean {
   );
 }
 
+/**
+ * Copy Link writes a new link for the note in view; Copy URL the address as it
+ * is. Only the vault index is read, so an embedded note needs no permission.
+ */
+function registerCopy(ctx: Context, panel: PanelShell): void {
+  ctx.effect(() =>
+    ctx.rpc.handle(protocol, "copy", async (link) => {
+      const note = panel.document;
+      const text = link.external
+        ? link.href
+        : copiedLink(ctx.vault, link, {
+            holder: notePath(ctx.vault.root, link.source ?? note.uri),
+            note: notePath(ctx.vault.root, note.uri),
+            useWikilinks:
+              ctx.settings.forNote(note).features?.links?.config
+                .useWikilinks !== false,
+          });
+      await ctx.clipboard.write(text);
+      ctx.dialogs.inform(
+        link.external
+          ? t("URL copied to your clipboard")
+          : t("Copied to your clipboard"),
+      );
+      return true;
+    }),
+  );
+  ctx.effect(() =>
+    ctx.rpc.handle(protocol, "copyText", async ({ text }) => {
+      await ctx.clipboard.write(text);
+      return true;
+    }),
+  );
+}
+
 /** A note's path inside the vault, from its URI. */
 function notePath(root: string, uri: string): string {
   const rootPath = decodeURIComponent(new URL(root).pathname).replace(
@@ -140,8 +180,8 @@ async function openLink(
   token: Cancellation,
 ): Promise<boolean> {
   const navigation = ctx.navigation;
-  const intent = navigation.begin?.();
-  const stop = token.onCancel(() => intent?.token.cancel());
+  const intent = navigation.begin();
+  const stop = token.onCancel(() => intent.token.cancel());
   try {
     const sourceUri = request.source ?? panel.document.uri;
     if (sourceUri !== panel.document.uri) {
@@ -150,7 +190,7 @@ async function openLink(
       }
       await ctx.resources.authorize(sourceUri);
     }
-    if (intent?.token.cancelled || !ctx.isLive) {
+    if (intent.token.cancelled || !ctx.isLive) {
       return false;
     }
     const claimed = ctx.bail("links/open", {
@@ -185,22 +225,23 @@ async function openInternal(
   ctx: Context,
   panel: PanelShell,
   request: Infer<typeof requestSchema> & { source: string },
-  intent?: NavigationIntent,
+  intent: NavigationIntent,
 ): Promise<boolean> {
   const navigation = ctx.navigation;
   const sourceUri = request.source;
   const { path, fragment } = linkParts(request.href, request.wiki);
   const root = ctx.vault.root;
   const source = notePath(root, sourceUri);
+  const { create, isIndexing } = await creation(ctx, request, source);
   let uri = openedVaultTarget(ctx.vault, path, source, request.wiki);
   if (!uri) {
     uri = await navigation.resolve({
       ...markdownFallback(ctx.vault, path, source, request.wiki),
       root,
-      ...(intent ? { intent } : {}),
+      intent,
       source: sourceUri,
       path,
-      create: request.wiki || mayCreateNote(path),
+      create,
       newNoteFolder: String(
         ctx.settings.forNote(panel.document).features?.links?.config
           .newNoteFolder ?? "",
@@ -211,6 +252,14 @@ async function openInternal(
       ),
     });
   }
+  if (!uri && isIndexing && liveIntent(ctx, intent)) {
+    ctx.dialogs.inform(
+      t(
+        "VSCodian is still indexing this vault, so it did not create {0}. Try again in a moment.",
+        path,
+      ),
+    );
+  }
   if (!uri || !liveIntent(ctx, intent)) {
     return false;
   }
@@ -220,6 +269,47 @@ async function openInternal(
     ...(request.text ? { asText: true } : {}),
   });
   return true;
+}
+
+/** How long a click waits for the vault's listing before it gives up creating a note. */
+const LISTING_LIMIT_MS = 5_000;
+
+/** Whether the note's vault is listed within `LISTING_LIMIT_MS`. */
+async function listsInTime(ctx: Context, source: string): Promise<boolean> {
+  const vault = await ctx.vaults?.forDocument(source);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), LISTING_LIMIT_MS);
+  });
+  try {
+    const listed = Promise.resolve(vault?.listed()).then(() => true);
+    return await Promise.race([listed, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Whether the click may create the note it names. A file the index has yet to
+ * list must not get an empty namesake, so an unknown one waits for the listing.
+ */
+async function creation(
+  ctx: Context,
+  request: { href: string; wiki: boolean; source: string; create?: boolean },
+  source: string,
+): Promise<{ create: boolean; isIndexing: boolean }> {
+  const { path } = linkParts(request.href, request.wiki);
+  const mayCreate = request.create ? namesNote : mayCreateNote;
+  const wanted = {
+    create: request.wiki || mayCreate(path),
+    isIndexing: false,
+  };
+  const syntax = request.wiki ? "wikilink" : "markdown";
+  if (!wanted.create || ctx.vault.resolveLink(path, source, syntax)) {
+    return wanted;
+  }
+  const isIndexing = !(await listsInTime(ctx, request.source));
+  return { create: !isIndexing, isIndexing };
 }
 
 /**
@@ -246,6 +336,6 @@ function placeOf(request: { side: boolean; tab?: boolean }): OpenPlace {
   return request.tab ? "tab" : "here";
 }
 
-function liveIntent(ctx: Context, intent?: NavigationIntent): boolean {
-  return ctx.isLive && !intent?.token.cancelled;
+function liveIntent(ctx: Context, intent: NavigationIntent): boolean {
+  return ctx.isLive && !intent.token.cancelled;
 }

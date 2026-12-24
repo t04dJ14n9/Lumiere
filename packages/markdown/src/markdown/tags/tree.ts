@@ -79,7 +79,8 @@ function tagUses(
   const entries = new Map<string, TagUses>();
   for (const note of notes) {
     for (const tag of note.tags) {
-      const parts = tag.split("/");
+      // One trailing slash is ignored: `a/` is the tag `a`.
+      const parts = tag.replace(/(?<=.)\/$/, "").split("/");
       for (let length = 1; length <= parts.length; length++) {
         const path = parts.slice(0, length).join("/");
         const key = path.toLowerCase();

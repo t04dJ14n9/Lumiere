@@ -42,12 +42,12 @@ export function calloutMarkdown(
   return `\n\n${[first, ...lines].join("\n")}\n\n`;
 }
 /**
- * A `<pre>` with no `<code>` inside (GitHub and many documentation sites
- * highlight with spans in a bare `<pre>`), as a fenced block of its text.
- * Turndown's own rule needs `<pre><code>`, and otherwise escapes the code.
+ * A `<pre>` as a fenced block of its text. GitHub and many documentation sites
+ * highlight with spans, `<br>`s or several `<code>`s, and Turndown's own rule
+ * reads only a first `<code>`.
  */
 export function preformattedMarkdown(node: HTMLElement): string {
-  const code = preformattedText(node).replace(/\n$/, "");
+  const code = preformattedContent(node).replace(/\n$/, "");
   const longest = Math.max(
     0,
     ...(code.match(/`+/g) ?? []).map((run) => run.length),
@@ -56,8 +56,15 @@ export function preformattedMarkdown(node: HTMLElement): string {
   return `\n\n${fence}${codeLanguage(node)}\n${code}\n${fence}\n\n`;
 }
 
-export function isBarePre(node: HTMLElement): boolean {
-  return node.nodeName === "PRE" && node.firstChild?.nodeName !== "CODE";
+/** The text of a `<pre>`, less the source's line break after its last `<code>`. */
+function preformattedContent(node: HTMLElement): string {
+  const text = preformattedText(node);
+  const last = node.lastChild;
+  const isSpacing =
+    node.querySelector("code") !== null &&
+    last?.nodeType === 3 &&
+    !last.textContent?.trim();
+  return isSpacing ? text.slice(0, -last.textContent!.length) : text;
 }
 
 function preformattedText(node: Node): string {
@@ -66,6 +73,10 @@ function preformattedText(node: Node): string {
       if (child.nodeName === "BR") {
         return "\n";
       }
+      // A copy button beside the `<code>`.
+      if (child.nodeName === "BUTTON") {
+        return "";
+      }
       return child.nodeType === 3
         ? (child.textContent ?? "")
         : preformattedText(child);
@@ -73,9 +84,10 @@ function preformattedText(node: Node): string {
     .join("");
 }
 
-/** `language-x` on the block, or GitHub's `highlight-source-x` around it. */
+/** `language-x` on the block or its `<code>`, or GitHub's `highlight-source-x` around it. */
 function codeLanguage(node: HTMLElement): string {
-  const classes = `${node.className} ${(node.parentNode as HTMLElement | null)?.className ?? ""}`;
+  const code = node.querySelector("code");
+  const classes = `${node.className} ${code?.className ?? ""} ${(node.parentNode as HTMLElement | null)?.className ?? ""}`;
   return (
     /(?:^|\s)(?:language|lang|highlight-source)-([\w+#.-]+)/.exec(
       classes,

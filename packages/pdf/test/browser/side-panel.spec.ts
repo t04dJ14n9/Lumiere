@@ -28,7 +28,6 @@ async function openPanel(
   await openView(
     page,
     { smoothScrolling: false },
-    "chrome",
     `&sidePanel=${sidePanel}${extra}`,
   );
   await expect(page.locator(".side-panel")).toBeVisible();
@@ -74,7 +73,7 @@ async function reading(page: Page) {
 test("the panel stays closed until the extension opens it, and the pages make room", async ({
   page,
 }) => {
-  await openView(page, { smoothScrolling: false }, "chrome");
+  await openView(page, { smoothScrolling: false });
   await expect(page.locator(".side-panel")).toHaveCount(0);
   const whole = await widthOf(page.locator(".viewport"));
   await send(page, { type: "sidePanel", state: { ...OPEN, width: 260 } });
@@ -266,6 +265,8 @@ test("Follow Cursor is read at each move, so changing the setting takes effect w
       smoothScrolling: false,
       regionsEnabled: false,
       arrowsKeepPlace: true,
+      keyboardShortcuts: true,
+      predominantAxis: true,
       outlineFollowCursor,
     },
   });

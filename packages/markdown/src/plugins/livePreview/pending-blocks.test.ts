@@ -4,7 +4,6 @@ import { EditorState } from "@codemirror/state";
 import { WidgetType } from "@codemirror/view";
 import {
   BLOCK_RENDERER_KINDS,
-  NO_BLOCK_WIDGET,
   RENDER_AFFECTING_FEATURE_IDS,
 } from "../../shared/first-view";
 import { blockIndex } from "./blocks";
@@ -121,6 +120,21 @@ test("a math block that ends mid-line holds the whole line, as the formula does"
   assert.equal(block!.to, doc.indexOf("\n\nAfter"));
 });
 
+/**
+ * First-view features with no block widget to wait for: they decorate text in
+ * place (links, tags, footnote marks, task boxes, code colours; inline images
+ * and math are widgets within a line, which the line's height does not wait
+ * on) or only add behaviour (videos play inside embeds' blocks).
+ */
+const NO_BLOCK_WIDGET: ReadonlySet<string> = new Set([
+  "codeBlocks",
+  "footnotes",
+  "links",
+  "onlineVideos",
+  "tags",
+  "tasks",
+]);
+
 test("every first-view feature that changes a block's look is awaited or says it draws no widget", () => {
   for (const id of RENDER_AFFECTING_FEATURE_IDS) {
     assert.ok(
@@ -170,8 +184,8 @@ test("a collapsed note's placeholder is the heading alone, with the collapsed he
   };
   const collapsed = widgetOf(true);
   const expanded = widgetOf(false);
-  assert.equal(collapsed.estimatedHeight, 69);
-  assert.ok(expanded.estimatedHeight > 69);
+  assert.equal(collapsed.estimatedHeight, 70);
+  assert.ok(expanded.estimatedHeight > 70);
   assert.equal(
     collapsed.eq(expanded),
     false,

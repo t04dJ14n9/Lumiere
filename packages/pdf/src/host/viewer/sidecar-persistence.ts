@@ -1,9 +1,7 @@
-import type { PdfAnnotationFiles } from "../../shared/host";
-
 /*
  * What the annotation store does to its sidecar file: saves to one file run in
- * order, a save publishes only if the file still holds what the save read, and
- * the file being watched moves with its key.
+ * order, those that wait share one write, a save publishes only if the file
+ * still holds what the save read, and the file being watched moves with its key.
  */
 
 /**
@@ -28,6 +26,40 @@ export function queueOn<T>(
     }
   });
   return next;
+}
+
+/** What a queued write will take when its turn comes. */
+export interface WaitingWrite<T> {
+  readonly batch: T[];
+  readonly done: Promise<void>;
+}
+
+/**
+ * Queue `item` for `key` like `queueOn`, except that it joins the write
+ * already waiting there: a slow disk sees one write for all that came while
+ * the one before ran.
+ */
+export function joinWrite<T>(
+  files: {
+    queues: Map<string, Promise<void>>;
+    waiting: Map<string, WaitingWrite<T>>;
+  },
+  key: string,
+  item: T,
+  write: (batch: T[]) => Promise<void>,
+): Promise<void> {
+  const next = files.waiting.get(key);
+  if (next) {
+    next.batch.push(item);
+    return next.done;
+  }
+  const batch = [item];
+  const done = queueOn(files.queues, key, () => {
+    files.waiting.delete(key);
+    return write(batch);
+  });
+  files.waiting.set(key, { batch, done });
+  return done;
 }
 
 /** Moving to another annotation file stops the previous watcher. */
@@ -55,26 +87,4 @@ export class WatchedFile {
     this.release();
     this.held = { key, stop };
   }
-}
-
-/**
- * Publish `change.written` as the file for `sha256` only if it still holds
- * `change.disk`. False when another window saved first, and the save reads and
- * merges again. A host without conditional replacement compares and writes,
- * which is as good within one host, whose saves queue.
- */
-export async function replaceIfUnchanged(
-  files: PdfAnnotationFiles,
-  uri: string,
-  sha256: string,
-  change: { disk: string | undefined; written: string | undefined },
-): Promise<boolean> {
-  if (files.replace) {
-    return files.replace(uri, sha256, change);
-  }
-  if ((await files.read(uri, sha256)) !== change.disk) {
-    return false;
-  }
-  await files.write(uri, sha256, change.written);
-  return true;
 }

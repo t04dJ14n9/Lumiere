@@ -8,9 +8,7 @@ test("the viewer reports its page and zoom to the extension as they change", asy
   await expect
     .poll(() => lastView(page))
     .toMatchObject({ page: 1, pageCount: 12, fit: "width" });
-  const zoom = page.getByRole("textbox", { name: "Zoom" });
-  await zoom.fill("150");
-  await zoom.press("Enter");
+  await sendAction(page, { action: "setZoom", percent: 150 });
   await expect
     .poll(() => lastView(page))
     .toMatchObject({
@@ -20,9 +18,7 @@ test("the viewer reports its page and zoom to the extension as they change", asy
       fit: null,
       tool: "text",
     });
-  const field = page.getByRole("textbox", { name: "Page" });
-  await field.fill("6");
-  await field.press("Enter");
+  await sendAction(page, { action: "goToPage", page: 6 });
   await expect
     .poll(() => lastView(page))
     .toMatchObject({

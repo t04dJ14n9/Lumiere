@@ -284,7 +284,8 @@ async function listedFile(
     if (!(stat.type & vscode.FileType.File)) {
       return undefined;
     }
-    return { uri: uri.toString(), path, mtime: stat.mtime, size: stat.size };
+    const { mtime, ctime, size } = stat;
+    return { uri: uri.toString(), path, mtime, ctime, size };
   } catch {
     return undefined;
   }
@@ -299,6 +300,7 @@ function watchVault(
   root: string,
   listener: (event: FileEvent) => void,
   limit = FILE_LIMIT,
+  together: Together = (deliver) => deliver(),
 ): () => void {
   const base = vscode.Uri.parse(root);
   const watcher = vscode.workspace.createFileSystemWatcher(
@@ -309,9 +311,12 @@ function watchVault(
     if (filesExcludeMatcher(base)(uri)) {
       return;
     }
-    for (const file of (await filesAt(base, uri, limit)).files) {
-      listener({ type, file });
-    }
+    const { files } = await filesAt(base, uri, limit);
+    together(() => {
+      for (const file of files) {
+        listener({ type, file });
+      }
+    });
   };
   const subscriptions = [
     watcher,
@@ -325,7 +330,7 @@ function watchVault(
     }),
     vscode.workspace.onDidRenameFiles((event) => {
       for (const { oldUri, newUri } of event.files) {
-        void renamed({ base, oldUri, newUri, limit }, listener);
+        void renamed({ base, oldUri, newUri, limit, together }, listener);
       }
     }),
   ];
@@ -381,7 +386,7 @@ async function filesAt(
 }
 
 async function renamed(
-  { base, oldUri, newUri, limit }: RenamedUris,
+  { base, oldUri, newUri, limit, together }: RenamedUris,
   listener: (event: FileEvent) => void,
 ): Promise<void> {
   const oldPath = relativePath(base, oldUri);
@@ -390,15 +395,17 @@ async function renamed(
     return;
   }
   const { files, isPartial } = await filesAt(base, newUri, limit);
-  for (const file of files) {
-    const suffix = file.path.slice(newPath.length);
-    listener({ type: "rename", oldPath: oldPath + suffix, file });
-  }
-  // The files past the limit moved too: what the index still has under the
-  // old folder is gone, and nothing else would tell it.
-  if (isPartial) {
-    listener({ type: "delete", path: oldPath });
-  }
+  together(() => {
+    for (const file of files) {
+      const suffix = file.path.slice(newPath.length);
+      listener({ type: "rename", oldPath: oldPath + suffix, file });
+    }
+    // The files past the limit moved too: what the index still has under the
+    // old folder is gone, and nothing else would tell it.
+    if (isPartial) {
+      listener({ type: "delete", path: oldPath });
+    }
+  });
 }
 
 interface RenamedUris {
@@ -406,7 +413,10 @@ interface RenamedUris {
   oldUri: vscode.Uri;
   newUri: vscode.Uri;
   limit: number;
+  together: Together;
 }
+
+type Together = (deliver: () => void) => void;
 
 /** A folder of JSON files per vault in the workspace's extension storage. */
 function snapshotStore(

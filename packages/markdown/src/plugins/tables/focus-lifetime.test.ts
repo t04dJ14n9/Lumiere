@@ -1,10 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { EditorState } from "@codemirror/state";
+import { EditorView, type ViewUpdate } from "@codemirror/view";
+import { markdownLanguageSupport } from "../../markdown/dialect";
+import type { TableController } from "./controller";
 import {
   bindTableFocus,
+  focusAfterRemovedTable,
   noteTookTableFocus,
   resumeRetainedCell,
 } from "./focus-lifetime";
+import { activeTables } from "./state";
 
 async function settle(): Promise<void> {
   for (let turn = 0; turn < 3; turn++) {
@@ -173,4 +179,67 @@ test("focusout into the shared vim panel does not clear the table", async () => 
   root.dispatchEvent(new Event("focusout"));
   await settle();
   assert.equal(cleared, 0, "shared status dialog keeps the cell session");
+});
+
+test("the note takes the keyboard back from a table that a change removed", async () => {
+  const table = "| a |\n| - |\n| 1 |";
+  const focused = async (
+    doc: string,
+    { isActive = true, claimed = false, docChanged = true } = {},
+  ) => {
+    const state = EditorState.create({
+      doc,
+      selection: { anchor: 2 },
+      extensions: [markdownLanguageSupport(), focusAfterRemovedTable],
+    });
+    const body = {};
+    const page = { activeElement: claimed ? {} : body, body };
+    let taken = 0;
+    const view = {
+      dom: { ownerDocument: page },
+      focus: () => taken++,
+    } as unknown as EditorView;
+    if (isActive) {
+      activeTables.set(view, {} as TableController);
+    }
+    for (const listener of state.facet(EditorView.updateListener)) {
+      listener({ view, state, docChanged } as unknown as ViewUpdate);
+    }
+    await settle();
+    return taken;
+  };
+  assert.equal(await focused("only text"), 1);
+  // The caret is still in the table: it only scrolled away, or was redrawn.
+  assert.equal(await focused(table), 0);
+  assert.equal(await focused("only text", { claimed: true }), 0);
+  assert.equal(await focused("only text", { isActive: false }), 0);
+  assert.equal(await focused("only text", { docChanged: false }), 0);
+});
+
+test("focus moving between two controls of the table, as between menu items, does not leave it", async () => {
+  const item = {} as Node;
+  const root = Object.assign(new EventTarget(), {
+    isConnected: true,
+    // Between the two, the page's body has the focus.
+    ownerDocument: { activeElement: {} },
+    classList: { add() {}, remove() {} },
+    contains: (node: Node | null) => node === item,
+  });
+  let cleared = 0;
+  bindTableFocus({
+    root: root as unknown as HTMLElement,
+    contentDOM: new EventTarget() as unknown as HTMLElement,
+    signal: new AbortController().signal,
+    clear: () => cleared++,
+  });
+  root.dispatchEvent(
+    Object.assign(new Event("focusout"), { relatedTarget: item }),
+  );
+  await settle();
+  assert.equal(cleared, 0);
+  root.dispatchEvent(
+    Object.assign(new Event("focusout"), { relatedTarget: null }),
+  );
+  await settle();
+  assert.equal(cleared, 1);
 });

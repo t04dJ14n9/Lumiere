@@ -1,4 +1,5 @@
 import { t } from "@workshop/l10n";
+import { invertsInDarkThemes } from "../../markdown/images";
 
 /** An image that was found (or is remote) but whose bytes did not load. */
 export class ImageLoadError extends Error {
@@ -24,7 +25,11 @@ export function missingEmbedText(
     refused?: "circular" | "too deep" | "too many" | undefined;
   } = {},
 ): string {
-  const path = target.split("|")[0]!.trim();
+  const written = target.split("|")[0]!.trim();
+  // `#invert` is how the image is drawn, not part of the file's path.
+  const path = invertsInDarkThemes(written)
+    ? written.slice(0, written.lastIndexOf("#"))
+    : written;
   if (missing.refused === "circular") {
     return t("“{0}” embeds itself, so it is not shown again.", path);
   }

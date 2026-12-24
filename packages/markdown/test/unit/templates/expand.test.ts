@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   currentDateTime,
-  expandTemplate,
   expandTemplateWithReport,
   formatLocalDate,
+  newNoteText,
 } from "../../../src/markdown/templates";
 import {
   formatMoment,
@@ -18,6 +18,9 @@ import {
 } from "../../../src/plugins/templates/list";
 import type { VaultFile } from "../../../src/plugins/vault/api";
 import { frontmatter } from "../../../src/markdown/properties";
+
+const expandTemplate = (...args: Parameters<typeof expandTemplateWithReport>) =>
+  expandTemplateWithReport(...args).text;
 
 // Local wall-clock time: 2026-11-05 09:07:03, whatever the test machine's zone.
 const NOW = new Date(2026, 10, 5, 9, 7, 3);
@@ -130,16 +133,25 @@ test("Moment's common tokens are written as Moment writes them", () => {
   );
 });
 
+test("weeks of the English locale start on Sunday and hold January 1 in week 1", () => {
+  const week = (year: number, month: number, day: number) =>
+    formatLocalDate(new Date(year, month - 1, day), "gggg-[W]ww w wo gg");
+  assert.equal(week(2025, 3, 4), "2025-W10 10 10th 25");
+  assert.equal(week(2024, 12, 29), "2025-W01 1 1st 25");
+  assert.equal(week(2024, 12, 28), "2024-W52 52 52nd 24");
+  assert.equal(week(2027, 1, 1), "2027-W01 1 1st 27");
+});
+
 test("tokens VSCodian cannot write are reported and written as they are", () => {
-  for (const format of ["gggg-[W]ww", "YYYYYY", "N", "zz"]) {
+  for (const format of ["YYYYY", "YYYYYY", "z", "zz"]) {
     assert.notDeepEqual(unsupportedMomentTokens(format), [], format);
   }
   const { text, unsupported } = expandTemplateWithReport(
-    "{{date:gggg [w]w}} {{time}}",
+    "{{date:YYYYYY [z]z}} {{time}}",
     { title: "T", now: NOW },
   );
-  assert.equal(text, "gggg ww 09:07");
-  assert.deepEqual(unsupported, ["gggg", "w"]);
+  assert.equal(text, "YYYYYY zz 09:07");
+  assert.deepEqual(unsupported, ["YYYYYY", "z"]);
   assert.deepEqual(
     expandTemplateWithReport("{{date:dddd}}", { title: "T", now: NOW })
       .unsupported,
@@ -155,6 +167,7 @@ function file(path: string): VaultFile {
     basename: name.slice(0, dot),
     extension: name.slice(dot + 1),
     mtime: 0,
+    ctime: 0,
     size: 0,
     uri: `file:///vault/${path}`,
   };
@@ -249,16 +262,16 @@ test("a base's format() calls name the tokens VSCodian cannot write", async () =
   const base = parseBaseYaml(
     [
       "formulas:",
-      '  week: file.ctime.format("gggg-[W]ww")',
+      '  week: file.ctime.format("YYYYYY-z")',
       '  day: file.mtime.format("YYYY-MM-DD")',
       "views:",
       "  - type: table",
       "    name: All",
       "    filters:",
-      '      and: [\'file.ctime.format("N") != ""\']',
+      '      and: [\'file.ctime.format("zz") != ""\']',
     ].join("\n"),
   );
-  assert.deepEqual(unsupportedBaseDateTokens(base), ["gggg", "ww", "N"]);
+  assert.deepEqual(unsupportedBaseDateTokens(base), ["YYYYYY", "z", "zz"]);
 });
 
 test("quoting a variable's value leaves the rest of the template's YAML as written", () => {
@@ -301,4 +314,197 @@ test("a template may be a .markdown or .MD file, named without its extension", (
     templatePickItems(files, "Templates", "").map((item) => item.label),
     ["Daily", "Weekly"],
   );
+});
+
+test("a new note's template fills in only the date and the time", () => {
+  const now = new Date(2026, 11, 24, 14, 5, 9);
+  const cases: [string, string][] = [
+    ["{{Date}}", "2026-12-24"],
+    ["{{time}}", "14:05"],
+    ["{{date:YYYY/MM}} {{time:HH.mm.ss}}", "2026/12 14.05.09"],
+    ["{{time:YYYY}}", "2026"],
+    ["{{date:}}", "2026-12-24"],
+    ["{{{date}}}", "{2026-12-24}"],
+    ["\\{{date}} `{{date}}`", "\\2026-12-24 `2026-12-24`"],
+    ["{{date:[{]YYYY}}", "{2026"],
+    ["{{date:MMMM dddd}}", "December Thursday"],
+    ["{{ date }}", "{{ date }}"],
+    ["{{date :YYYY}}", "{{date :YYYY}}"],
+    ["{{datetime}} {{title}} {{author}}", "{{datetime}} {{title}} {{author}}"],
+    ["{{date:YYYY\r\n}}", "{{date:YYYY\r\n}}"],
+    ["{{date{{date}}", "{{date2026-12-24"],
+    ["{{date:{YYYY}}}", "{2026}"],
+    ["{{date:YYYY}}}}{{TIME}}", "2026}}14:05"],
+    ["{{date:YYYY} {{time}}", "2026} {{ti54"],
+  ];
+  for (const [template, expected] of cases) {
+    assert.equal(newNoteText(template, now, "en"), expected, template);
+  }
+  assert.equal(
+    newNoteText("{{date:MMMM MMM dddd ddd dd}}", now, "zh-cn"),
+    "十二月 12月 星期四 周四 四",
+  );
+});
+
+test("a new note's long dates are the display language's own", () => {
+  const now = new Date(2026, 11, 24, 14, 5, 9);
+  const cases: [string, string, string][] = [
+    ["zh-cn", "{{date:LL}}", "2026年12月24日"],
+    ["zh-cn", "{{date:L LT}}", "2026/12/24 14:05"],
+    ["zh-cn", "{{date:LLLL}}", "2026年12月24日星期四下午2点05分"],
+    ["ru", "{{date:LL}}", "24 декабря 2026 г."],
+    ["de", "{{date:LL}}", "24. Dezember 2026"],
+    ["de", "{{date:[L] \\L}}", "L L"],
+    ["en", "{{date:LL}}", "December 24, 2026"],
+  ];
+  for (const [language, template, expected] of cases) {
+    assert.equal(newNoteText(template, now, language), expected, template);
+  }
+});
+
+test("a month after its day takes the form a date uses", () => {
+  const now = new Date(2026, 11, 24, 14, 5, 9);
+  const cases: [string, string, string][] = [
+    ["ru", "{{date:D MMMM YYYY}}", "24 декабря 2026"],
+    ["ru", "{{date:DD [-] MMMM}}", "24 - декабря"],
+    ["ru", "{{date:MMMM YYYY}}", "декабрь 2026"],
+    ["ru", "{{date:MMMM D}}", "декабрь 24"],
+    // Only spaces and bracketed words may stand between the two.
+    ["ru", "{{date:D-MMMM-YYYY}}", "24-декабрь-2026"],
+    ["ru", "{{date:D. MMMM}}", "24. декабрь"],
+    // Moment's Polish looks for exactly `D MMMM`, and its Czech has the two
+    // forms the other way round.
+    ["pl", "{{date:DD MMMM}}", "24 grudnia"],
+    ["pl", "{{date:Do MMMM}}", "24. grudzień"],
+    ["cs", "{{date:D. MMMM}}", "24. prosince"],
+    ["cs", "{{date:MMMM YYYY}}", "prosince 2026"],
+    ["cs", "{{date:D MMMM YYYY}}", "24 prosinec 2026"],
+    // Where the date writes the month as a number, the name stays.
+    ["zh-cn", "{{date:D MMMM}}", "24 十二月"],
+    ["cs", "{{date:D MMM}}", "24 pro"],
+  ];
+  for (const [language, template, expected] of cases) {
+    assert.equal(newNoteText(template, now, language), expected, template);
+  }
+});
+
+test("short weekday names and AM and PM in other languages", () => {
+  const now = new Date(2026, 11, 24, 14, 5, 9);
+  const cases: [string, string, string][] = [
+    ["de", "{{date:dd}}", "Do"],
+    ["pl", "{{date:dd}}", "Cz"],
+    ["hu", "{{date:dd}}", "Cs"],
+    ["zh-cn", "{{date:dd}}", "四"],
+    ["ko", "{{date:dd}}", "목"],
+    ["zh-cn", "{{time:A a}}", "下午 下午"],
+    ["ja", "{{time:A}}", "午後"],
+    ["de", "{{time:A a}}", "PM pm"],
+  ];
+  for (const [language, template, expected] of cases) {
+    assert.equal(newNoteText(template, now, language), expected, template);
+  }
+});
+
+test("week and era tokens are written as Moment writes them in English", () => {
+  // Weeks start on Sunday, and week 1 holds January 1.
+  const cases: [Date, string][] = [
+    [new Date(2026, 11, 24), "2026-W52 52 52nd 26 02026 4"],
+    [new Date(2026, 11, 26), "2026-W52 52 52nd 26 02026 6"],
+    [new Date(2026, 11, 27), "2027-W01 1 1st 27 02027 0"],
+    [new Date(2027, 0, 1), "2027-W01 1 1st 27 02027 5"],
+  ];
+  const format = "gggg-[W]ww w wo gg ggggg e";
+  for (const [date, expected] of cases) {
+    assert.equal(formatLocalDate(date, format), expected, String(date));
+    assert.deepEqual(unsupportedMomentTokens(format), []);
+  }
+  assert.equal(
+    formatLocalDate(NOW, "y yy yyyy yo N NNN NNNN NNNNN"),
+    "2026 2026 2026 2026th AD AD Anno Domini AD",
+  );
+});
+
+test("a new note's weeks are the display language's own", () => {
+  // A Sunday: still week 52 where weeks start on Monday.
+  const now = new Date(2026, 11, 27, 14, 5, 9);
+  const cases: [string, string][] = [
+    ["en", "2027-W01 0"],
+    ["ja", "2027-W01 0"],
+    ["de", "2026-W52 6"],
+    ["zh-cn", "2026-W52 6"],
+    // Week 1 holds January 1, and weeks start on Monday.
+    ["tr", "2026-W52 6"],
+  ];
+  for (const [language, expected] of cases) {
+    assert.equal(
+      newNoteText("{{date:gggg-[W]ww e}}", now, language),
+      expected,
+      language,
+    );
+  }
+  const monday = new Date(2026, 11, 28);
+  assert.equal(newNoteText("{{date:gggg-w}}", monday, "tr"), "2027-1");
+  assert.equal(newNoteText("{{date:gggg-w}}", monday, "de"), "2026-53");
+});
+
+test("a new note's ordinals, names and AM and PM follow the language", () => {
+  const now = new Date(2026, 11, 24, 14, 5, 9);
+  const cases: [string, string, string][] = [
+    ["zh-cn", "{{date:Do Mo wo}}", "24日 12月 52周"],
+    ["zh-tw", "{{date:Do wo MMMM}}", "24日 52週 十二月"],
+    ["zh-tw", "{{time:LT A}}", "14:05 下午"],
+    ["ja", "{{date:Do Mo}}", "24日 12"],
+    ["ko", "{{date:Do Mo}}", "24일 12월"],
+    ["de", "{{date:Do MMM ddd}}", "24. Dez. Do."],
+    ["es", "{{date:Do MMM ddd}}", "24º dic. jue."],
+    ["es", "{{date:DD-MMM-YYYY}}", "24-dic-2026"],
+    ["it", "{{date:Do}}", "24º"],
+    ["pt-br", "{{date:Do MMM ddd dd}}", "24º dez qui 5ª"],
+    ["fr", "{{date:Do Mo wo}}", "24 12e 52e"],
+    ["pl", "{{date:ddd dd}}", "czw Cz"],
+    ["ru", "{{time:h:mm A}}", "2:05 дня"],
+    ["ru", "{{date:D MMM}}", "24 дек."],
+    ["ru", "{{date:Do wo DDDo}}", "24-го 52-я 358-й"],
+    ["tr", "{{time:h:mm A a}}", "2:05 ÖS ös"],
+    ["tr", "{{date:Do Mo dd}}", "24 12'nci Pe"],
+  ];
+  for (const [language, template, expected] of cases) {
+    assert.equal(newNoteText(template, now, language), expected, template);
+  }
+  const june = new Date(2026, 5, 1);
+  assert.equal(
+    newNoteText("{{date:D MMM}}, {{date:MMM}}", june, "ru"),
+    "1 июня, июнь",
+  );
+  assert.equal(newNoteText("{{date:Do}}", june, "fr"), "1er");
+});
+
+test("a new note's long dates are written as Moment's locales write them", () => {
+  const now = new Date(2026, 11, 24, 14, 5, 9);
+  const cases: [string, string, string][] = [
+    ["zh-cn", "{{date:LLL}}", "2026年12月24日下午2点05分"],
+    [
+      "zh-cn",
+      "{{date:lll}} {{date:llll}}",
+      "2026年12月24日 14:05 2026年12月24日星期四 14:05",
+    ],
+    ["zh-tw", "{{date:LLL}}", "2026年12月24日 14:05"],
+    ["ja", "{{date:LLLL}}", "2026年12月24日 木曜日 14:05"],
+    ["ja", "{{date:l llll}}", "2026/12/24 2026年12月24日(木) 14:05"],
+    ["ko", "{{date:LLL}}", "2026년 12월 24일 오후 2:05"],
+    ["de", "{{date:LLLL}}", "Donnerstag, 24. Dezember 2026 14:05"],
+    ["de", "{{date:llll}}", "Do., 24. Dez. 2026 14:05"],
+    ["fr", "{{date:LLLL}}", "jeudi 24 décembre 2026 14:05"],
+    ["es", "{{date:LLL}}", "24 de diciembre de 2026 14:05"],
+    ["it", "{{date:LLLL}}", "giovedì 24 dicembre 2026 14:05"],
+    ["pt-br", "{{date:LLL}}", "24 de dezembro de 2026 às 14:05"],
+    ["ru", "{{date:LLL}}", "24 декабря 2026 г., 14:05"],
+    ["pl", "{{date:LL}}", "24 grudnia 2026"],
+    ["cs", "{{date:LLL}}", "24. prosince 2026 14:05"],
+    ["cs", "{{date:l}}", "24. 12. 2026"],
+    ["tr", "{{date:LLLL}}", "Perşembe, 24 Aralık 2026 14:05"],
+  ];
+  for (const [language, template, expected] of cases) {
+    assert.equal(newNoteText(template, now, language), expected, template);
+  }
 });

@@ -4,11 +4,11 @@ import { ViewPlugin, showPanel, type Panel } from "@codemirror/view";
 import { getCM } from "@replit/codemirror-vim";
 
 /**
- * The note's Vim panel: the mode line, or a `:` / `/` / `?` prompt or a Vim
- * message (the note's own or a table cell's, see cell-ex-status.ts).
+ * The note's Vim panel: a `:` / `/` / `?` prompt or a Vim message (the note's
+ * own or a table cell's, see cell-ex-status.ts).
  *
  * It replaces codemirror-vim's `status: true` panel, which is always mounted.
- * When the host's status bar shows the mode, the panel must close in between
+ * VS Code's status bar shows the mode, so the panel must close in between
  * prompts, and it has to leave CodeMirror's panels to do so: CodeMirror
  * measures a mounted bottom panel's rect for its scroll margins, and a panel
  * hidden with CSS measures as covering the whole editor. Drag-select then
@@ -16,25 +16,11 @@ import { getCM } from "@replit/codemirror-vim";
  * view.
  */
 
-/** What decides whether the panel is mounted. */
-export interface VimPanelState {
-  /** The host's status bar shows the mode, so the mode line is not needed. */
-  hostShowsMode: boolean;
-  /** A prompt or a message is in the panel. */
-  hasPrompt: boolean;
-}
-
-export function isVimPanelOpen(state: VimPanelState): boolean {
-  return !state.hostShowsMode || state.hasPrompt;
-}
-
 /** Prompts and messages mount as a <div>; the mode line is made of <span>s. */
 export function hasPrompt(panel: Pick<Element, "children">): boolean {
   return Array.from(panel.children).some((child) => child.tagName === "DIV");
 }
 
-/** Dispatched once the host says its status bar shows the mode. */
-export const setHostShowsMode = StateEffect.define<boolean>();
 const setHasPrompt = StateEffect.define<boolean>();
 
 /**
@@ -58,23 +44,20 @@ const mountPanel = (view: EditorView): Panel => ({
   top: false,
 });
 
-const panelState = StateField.define<VimPanelState>({
-  create: () => ({ hostShowsMode: false, hasPrompt: false }),
+/** Whether the panel is mounted: it holds a prompt or a message. */
+const isPanelOpen = StateField.define<boolean>({
+  create: () => false,
   update(value, transaction) {
     let next = value;
     for (const effect of transaction.effects) {
-      if (effect.is(setHostShowsMode)) {
-        next = { ...next, hostShowsMode: effect.value };
-      } else if (effect.is(setHasPrompt)) {
-        next = { ...next, hasPrompt: effect.value };
+      if (effect.is(setHasPrompt)) {
+        next = effect.value;
       }
     }
     return next;
   },
   provide: (field) =>
-    showPanel.from(field, (state) =>
-      isVimPanelOpen(state) ? mountPanel : null,
-    ),
+    showPanel.from(field, (isOpen) => (isOpen ? mountPanel : null)),
 });
 
 /**
@@ -86,8 +69,8 @@ const panelState = StateField.define<VimPanelState>({
  */
 export function syncVimPanel(view: EditorView): void {
   const element = panelElements.get(view);
-  const state = view.state.field(panelState, false);
-  if (!element || !state || state.hasPrompt === hasPrompt(element)) {
+  const isOpen = view.state.field(isPanelOpen, false);
+  if (!element || isOpen === undefined || isOpen === hasPrompt(element)) {
     return;
   }
   if (hasPrompt(element)) {
@@ -95,7 +78,7 @@ export function syncVimPanel(view: EditorView): void {
     return;
   }
   queueMicrotask(() => {
-    if (!hasPrompt(element) && view.state.field(panelState).hasPrompt) {
+    if (!hasPrompt(element) && view.state.field(isPanelOpen)) {
       view.dispatch({ effects: setHasPrompt.of(false) });
     }
   });
@@ -139,5 +122,5 @@ const statusOwner = ViewPlugin.fromClass(
  * and never opens its own prompt-only panel.
  */
 export function vimStatusPanel(): Extension {
-  return [panelState, statusOwner];
+  return [isPanelOpen, statusOwner];
 }

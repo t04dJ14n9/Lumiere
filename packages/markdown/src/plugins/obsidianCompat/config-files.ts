@@ -57,11 +57,7 @@ export class ContainedConfigFiles implements ConfigFiles {
   }
 
   private async authorize(uri: string): Promise<void> {
-    const check = this.host.workspace.files.authorize;
-    if (!check) {
-      throw new Error("Contained configuration file access is unavailable.");
-    }
-    await check(this.vaultRoot, uri);
+    await this.host.workspace.files.authorize(this.vaultRoot, uri);
   }
 }
 

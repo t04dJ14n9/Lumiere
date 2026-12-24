@@ -11,7 +11,11 @@ import { normalizeListInput } from "./list-values";
 import { propertyNameSuggestions } from "./name-suggestions";
 import { vaultPropertyNames } from "./property-names";
 import { clipboardProperties } from "./clipboard-values";
-import { propertyTypeChoices, propertyRowMenu } from "./row-menu";
+import {
+  propertyTypeChoices,
+  propertyRowMenu,
+  selectionTypeChoices,
+} from "./row-menu";
 import { propertyHeadingMenu } from "./order";
 import { propertyTabDestination } from "./row-navigation";
 import type { PropertyContext } from "./context";
@@ -234,4 +238,28 @@ test("JSON is inferred from maps and mixed lists, never assigned by name", () =>
       (item) => item.label === "JSON",
     ),
   );
+});
+
+test("with several rows selected, Property type sets the type of each", () => {
+  const set: [string, string | null][] = [];
+  const service = {
+    source: "current",
+    set: () => true,
+    setType: (key: string, kind: string | null) => {
+      set.push([key, kind]);
+    },
+  };
+  const choices = selectionTypeChoices(["due", "开始"], service);
+  assert.ok(choices.every((item) => !item.checked && !item.disabled));
+  choices.find((item) => item.label === "Date")!.run!();
+  choices.find((item) => item.label === "Automatic")!.run!();
+  assert.deepEqual(set, [
+    ["due", "date"],
+    ["开始", "date"],
+    ["due", null],
+    ["开始", null],
+  ]);
+  const locked = selectionTypeChoices(["due", "tags"], service);
+  assert.ok(locked.every((item) => item.disabled));
+  assert.ok(!locked.some((item) => item.label === "Automatic"));
 });

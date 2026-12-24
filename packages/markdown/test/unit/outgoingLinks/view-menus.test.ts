@@ -4,12 +4,13 @@ import { contributions } from "../../../scripts/contributions";
 import {
   SORT_ALPHABETICAL_CONTEXT,
   SORT_ALPHABETICAL_REVERSE_CONTEXT,
+  SORT_DOCUMENT_CONTEXT,
   SORT_MODIFIED_CONTEXT,
   SORT_MODIFIED_REVERSE_CONTEXT,
   VIEW_ID,
 } from "../../../src/plugins/outgoingLinks/tree";
 
-test("Forward links view title exposes Obsidian sort order cycle", async () => {
+test("Forward links view title exposes the sort order cycle", async () => {
   const generated = await contributions();
   const actions = generated.menus["view/title"] ?? [];
   const byCommand = Object.fromEntries(
@@ -21,7 +22,12 @@ test("Forward links view title exposes Obsidian sort order cycle", async () => {
       )
       .map((action) => [action.command, action]),
   );
-  assert.equal(Object.keys(byCommand).length, 4);
+  assert.equal(Object.keys(byCommand).length, 5);
+  assert.ok(
+    byCommand["vscodian.markdown.outgoingLinks.sortByDocument"]?.when.includes(
+      SORT_DOCUMENT_CONTEXT,
+    ),
+  );
   assert.ok(
     byCommand[
       "vscodian.markdown.outgoingLinks.sortByAlphabetical"

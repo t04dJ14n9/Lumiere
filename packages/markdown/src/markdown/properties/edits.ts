@@ -5,8 +5,9 @@ import { orderPropertyBody } from "./order";
 import { validPropertyName } from "./types";
 import type { PropertyValue } from "./values";
 import { propertyYamlInput, settablePropertyValue } from "./values";
-import { mergeProperties } from "./merge";
+import { mergeIntoNewHeader, mergeProperties } from "./merge";
 import { setPropertyChanges } from "./alias-edits";
+import { addedFlowEntry } from "./flow-entry";
 import {
   yamlValue,
   yamlKey,
@@ -50,7 +51,9 @@ export function propertyChanges(
     return reorderProperties(source, edit.keys);
   }
   if (edit.type === "merge") {
-    return mergeProperties(source, edit.values);
+    return headerParts(source)
+      ? mergeProperties(source, edit.values)
+      : mergeIntoNewHeader(source, edit.values);
   }
   if (!validKeyEdit(edit)) {
     return undefined;
@@ -186,11 +189,12 @@ class PropertyMapEdits {
     if (this.document.has(edit.key)) {
       return undefined;
     }
-    if (
-      loadYaml().isMap(this.document.contents) &&
-      this.document.contents.flow
-    ) {
-      this.document.set(edit.key, edit.value ?? null);
+    const map = this.document.contents;
+    if (loadYaml().isMap(map) && map.flow) {
+      if (edit.value === undefined || edit.value === null) {
+        return [addedFlowEntry(this.header, map, edit.key)];
+      }
+      this.document.set(edit.key, edit.value);
       return this.wholeMap();
     }
     const end = this.header.offset + this.header.body.length;

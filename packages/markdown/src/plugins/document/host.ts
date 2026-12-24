@@ -12,7 +12,13 @@ interface Entry {
 export const documentHost: Plugin = {
   name: "document",
   inject: {
-    required: ["hostDocuments", "hostCommands", "settings", "dialogs"],
+    required: [
+      "hostDocuments",
+      "hostCommands",
+      "settings",
+      "dialogs",
+      "activeEditor",
+    ],
   },
   provides: ["documents"],
   apply(ctx) {
@@ -100,8 +106,39 @@ function openEntry(ctx: Context, document: HostDocument): Entry {
   const autosave = new Autosave({
     document,
     settings: ctx.settings,
-    save: () => session.save(),
+    save: () => saveUnformatted(ctx, session),
     logger: ctx.logger,
   });
   return { session, autosave, references: 0 };
+}
+
+/**
+ * The autosave's write. `document.save()` counts as the reader's own Save, so
+ * format-on-save, trimming and code actions would run in the middle of typing.
+ * VS Code's command without them acts on the active editor only.
+ */
+async function saveUnformatted(
+  ctx: Context,
+  session: Session,
+): Promise<boolean> {
+  const isActive = () => ctx.activeEditor.note() === session.document.uri;
+  if (!isActive()) {
+    return session.save();
+  }
+  // The command runs no will-save listeners: bring the typing in first.
+  session.beginSave();
+  const deadline = flushDeadline();
+  await ctx.serial("document/willSave", session, deadline);
+  await session.flush(undefined, deadline);
+  // The reader may have changed editors while the panels answered.
+  if (!isActive()) {
+    return session.save();
+  }
+  return session.save(async () => {
+    await ctx.hostCommands.execute(
+      "workbench.action.files.saveWithoutFormatting",
+    );
+    // Typing may have dirtied the note again: the saved event tells.
+    return false;
+  });
 }

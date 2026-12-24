@@ -30,7 +30,7 @@ setting `vscodian.markdown.plugins.projects.enabled` controls the view.
 
 **Resources** opens `resources/moc.md`. Active projects live in
 `projects/<name>/` and archived projects in `archives/<name>/`. Each project
-can show `overview.md`, `moc.md`, `tasks.md`, `decisions.md` and `facts.md`,
-in that order. Missing and excluded files stay hidden. Use the map or Quick
+can show `overview.md`, `moc.md`, `tasks.md`, `todo.md`, `log.md`,
+`decisions.md` and `facts.md`, in that order. Missing and excluded files stay hidden. Use the map or Quick
 Switcher to reach individual notes. The view leaves every file on disk
 unchanged.

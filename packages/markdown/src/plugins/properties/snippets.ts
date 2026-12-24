@@ -31,9 +31,7 @@ async function authorizeAndReadText(
   uri: string,
 ): Promise<string | undefined> {
   try {
-    if (workspace.files.authorize) {
-      await workspace.files.authorize(vaultRoot, uri);
-    }
+    await workspace.files.authorize(vaultRoot, uri);
     return await workspace.files.readText(uri);
   } catch {
     return undefined;

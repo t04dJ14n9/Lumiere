@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withFindBar } from "../support/find-bar";
 import {
   EditorSelection,
   EditorState,
   type Extension,
   type TransactionSpec,
 } from "@codemirror/state";
-import type { DecorationSet, EditorView } from "@codemirror/view";
+import type { DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { documentTree } from "../../../src/plugins/livePreview/document-tree";
 import { inlineDecorations } from "../../../src/plugins/livePreview/inline";
 import { blockIndex } from "../../../src/plugins/livePreview/blocks";
@@ -14,7 +15,7 @@ import { blockDecorations } from "../../../src/plugins/livePreview/viewport-deco
 import {
   editorFocus,
   setEditorFocus,
-} from "../../../src/plugins/livePreview/editor-focus";
+} from "../../../src/webview/ui/editor-focus";
 import {
   blockRenderers,
   inlineRenderers,
@@ -156,16 +157,41 @@ test("an image alone on its line shows its source, and the image as a block belo
     }
   }));
 
-test("an image's source stays shown when the focus leaves the editor (for its inspector), so its drawing is not replaced", () =>
+test("without the focus an image is drawn only", () =>
   withRenderers((renderers) => {
     for (const doc of ["aa ![[a.png]] zz", "![[a.png]]"]) {
       const at = doc.indexOf("a.png");
-      const focused = editorState(renderers, doc, EditorSelection.single(at));
-      const unfocused = focused.update({
-        effects: setEditorFocus.of(false),
-      }).state;
-      assert.deepEqual(drawing(unfocused), drawing(focused), doc);
-      assert.equal(drawing(unfocused).text, doc, doc);
+      const unfocused = editorState(
+        renderers,
+        doc,
+        EditorSelection.single(at),
+        {
+          hasFocus: false,
+        },
+      );
+      assert.equal(drawing(unfocused).text.includes("a.png"), false, doc);
+    }
+  }));
+
+test("the find bar's match leaves an image drawn and shows any other embed's source", () =>
+  withRenderers((renderers) => {
+    for (const [raw, isSource] of [
+      ["![[a.png]]", false],
+      ["![[note]]", true],
+      ["![[paper.pdf]]", true],
+      ["![[talk.mp3]]", true],
+    ] as const) {
+      for (const doc of [`aa ${raw} zz`, `aa\n\n${raw}`]) {
+        for (const hasFocus of [false, true]) {
+          const found = withFindBar(
+            editorState(renderers, doc, EditorSelection.single(0), {
+              hasFocus,
+            }),
+            raw.slice(3, 7),
+          );
+          assert.equal(drawing(found).text.includes(raw), isSource, doc);
+        }
+      }
     }
   }));
 
@@ -208,17 +234,96 @@ test("images join chains of abutting elements and follow selections and several 
     ]);
   }));
 
-test("an embedded note still shows only its source under the caret", () =>
+test("an embedded note, PDF or media file stays drawn after its shown source", () =>
   withRenderers((renderers) => {
-    for (const doc of ["aa ![[note]] zz", "![[note]]"]) {
+    for (const raw of [
+      "![[note]]",
+      "![[笔记#标题]]",
+      "![[a.pdf#page=2]]",
+      "![[a.mp3]]",
+      "![clip](a.webm)",
+    ]) {
+      // In a line of text the drawing follows the source; alone on its
+      // line, after any marker, it is a block below. Never both.
+      for (const [doc, place] of [
+        [`aa ${raw} zz`, "inline"],
+        [`- [ ] ${raw}`, "inline"],
+        [raw, "block"],
+        [`${raw}  `, "block"],
+        [`- ${raw}`, "block"],
+        [`- a\n\t- ${raw}`, "block"],
+        [`> ${raw}`, "block"],
+      ] as const) {
+        const at = doc.indexOf(raw) + 3;
+        const state = editorState(renderers, doc, EditorSelection.single(at));
+        const end = doc.indexOf(raw) + raw.length;
+        const painted = drawing(state);
+        // A task's bullet stays hidden while the caret is away from it.
+        assert.ok(painted.text.includes(raw), doc);
+        assert.equal(painted.previews.length, 1, doc);
+        assert.match(painted.previews[0]!, new RegExp(`^${place} at `, "u"));
+        if (place === "inline") {
+          assert.deepEqual(painted.previews, [`inline at ${end}`], doc);
+        }
+      }
+    }
+    const two = "![[a]] x ![[b]]";
+    const carets = EditorSelection.create([
+      EditorSelection.cursor(3),
+      EditorSelection.cursor(two.length - 3),
+    ]);
+    assert.deepEqual(drawing(editorState(renderers, two, carets)), {
+      text: two,
+      previews: [`inline at ${two.length}`, "inline at 6"].sort(),
+    });
+  }));
+
+test("a drawn note or PDF keeps its element as its source shows and hides", () =>
+  withRenderers((renderers) => {
+    /** The one widget a line of text with `raw` in it draws. */
+    const widget = (raw: string, caret: number): WidgetType => {
       const state = editorState(
         renderers,
-        doc,
-        EditorSelection.single(doc.indexOf("note")),
-        { hasFocus: false },
+        `aa ${raw} zz`,
+        EditorSelection.single(caret),
       );
-      assert.deepEqual(drawing(state), { text: doc, previews: [] }, doc);
+      const found: WidgetType[] = [];
+      inlineDecorations(state, [{ from: 0, to: state.doc.length }]).between(
+        0,
+        state.doc.length,
+        (_from, _to, value) => {
+          if (value.spec.widget) {
+            found.push(value.spec.widget);
+          }
+        },
+      );
+      assert.equal(found.length, 1, raw);
+      return found[0]!;
+    };
+    /** Whether the element drawn at one caret is kept for the other. */
+    const isKept = (raw: string, before: number, after: number) => {
+      const classes = new Set<string>();
+      const element = {
+        classList: {
+          toggle: (name: string, on: boolean) =>
+            on ? classes.add(name) : classes.delete(name),
+        },
+      } as unknown as HTMLElement;
+      const kept = widget(raw, after).updateDOM(
+        element,
+        {} as EditorView,
+        widget(raw, before),
+      );
+      return { kept, marked: classes.size > 0 };
+    };
+    for (const raw of ["![[note]]", "![[a.pdf#page=2]]", "![[a.mp3]]"]) {
+      assert.deepEqual(isKept(raw, 0, 5), { kept: true, marked: true }, raw);
+      assert.deepEqual(isKept(raw, 5, 0), { kept: true, marked: false }, raw);
     }
+    assert.deepEqual(isKept("![[a.png]]", 0, 5), {
+      kept: false,
+      marked: false,
+    });
   }));
 
 test("a click keeps the image drawn while the button is down and shows its source on release", () =>

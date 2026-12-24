@@ -5,7 +5,7 @@ export default defineManifest({
   description: "Render callouts and remember their disclosure state per panel.",
   kind: "feature",
   defaultEnabled: true,
-  surfaces: ["webview"],
+  surfaces: ["host", "webview"],
   capabilities: ["syntax", "rendering", "commands"],
   contributes: {
     menus: [
@@ -16,6 +16,19 @@ export default defineManifest({
         when: "webviewSection == 'markdownContent'",
         group: "insert@4",
       },
+      // Obsidian's menu on a drawn callout: Edit, then Callout type, before
+      // the items of a link in it (links puts its Copy between the two).
+      ...(
+        [
+          ["editMenuCallout", 1],
+          ["changeMenuCalloutType", 3],
+        ] as const
+      ).map(([command, order]) => ({
+        command,
+        location: "webview/context" as const,
+        when: "webviewSection == 'markdownContent' && vscodian.markdown.onCallout",
+        group: `0_callout@${order}`,
+      })),
     ],
     commands: [
       {
@@ -23,6 +36,25 @@ export default defineManifest({
         title: "Insert Callout",
         shortTitle: "Callout",
         editorCommand: "editor:insert-callout",
+      },
+      // For the innermost callout at the caret.
+      {
+        id: "changeCalloutType",
+        title: "Change Callout Type…",
+        editorCommand: "editor:change-callout-type",
+      },
+      // The note menu's own: they act on the callout right-clicked.
+      {
+        id: "editMenuCallout",
+        title: "Edit Callout",
+        editorCommand: "editor:edit-menu-callout",
+        palette: false,
+      },
+      {
+        id: "changeMenuCalloutType",
+        title: "Change Callout Type…",
+        editorCommand: "editor:change-menu-callout-type",
+        palette: false,
       },
     ],
   },

@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { VaultLocations } from "../../workspace-files";
+import { pathInVault } from "../../workspace-files";
 import { t } from "@workshop/l10n";
 import { NOTE_LINK_COMMAND_IDS } from "../../../shared/command-ids";
 import { noteLinkText, pageLinkText } from "../../../shared/note-link-text";
@@ -8,7 +8,7 @@ import type { PdfPanel } from "./panel";
 import type { PdfPanels } from "./panels";
 
 /**
- * PDF: Copy Link for Notes, a sibling of Copy Link for Agents that writes
+ * VSCodian PDF: Copy Link for Notes, a sibling of Copy Link for Agents that writes
  * Markdown a note can follow (`shared/note-link-text.ts`). It is not an
  * agent feature, so it belongs to the viewer and never opens an agent chat.
  */
@@ -33,8 +33,8 @@ export function registerCopyLinkForNotes(panels: PdfPanels): vscode.Disposable {
  * otherwise the reading page's link. Returns whether something was copied.
  */
 export async function copyLinkForNotes(panel: PdfPanel): Promise<boolean> {
-  const { folder, path } = await new VaultLocations().of(panel.uri);
-  if (!folder) {
+  const path = await pathInVault(panel.uri);
+  if (path === undefined) {
     // A note opens a link inside its own vault only: a PDF outside every
     // workspace folder has no link a note could follow.
     void vscode.window.showWarningMessage(

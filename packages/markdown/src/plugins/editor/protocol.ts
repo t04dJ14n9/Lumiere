@@ -31,16 +31,6 @@ export const selection = Schema.object({
   version: offset,
   text: Schema.string(),
 });
-const foldRange = new Schema<{ from: number; to: number }>(
-  (value) => {
-    const range = Schema.object({ from: offset, to: offset }).parse(value);
-    if (range.from >= range.to) {
-      throw new Error("Invalid fold range");
-    }
-    return range;
-  },
-  { type: "object" },
-);
 export const viewState = Schema.object({
   contributions: Schema.record(Schema.unknown()).default({}),
   source: Schema.string().default(""),
@@ -49,8 +39,6 @@ export const viewState = Schema.object({
     from: offset,
     offset: Schema.number(),
   }).optional(),
-  folded: Schema.array(foldRange).default([]),
-  folds: Schema.record(Schema.boolean()).default({}),
   anchor: offset,
   head: offset,
   scrollTop: Schema.number().min(0),
@@ -79,6 +67,7 @@ export const protocol = defineProtocol("editor", {
           anchor: offset,
           head: offset,
           topLine: Schema.number().min(0).optional(),
+          isCarried: Schema.boolean().optional(),
         }).optional(),
       }),
     },

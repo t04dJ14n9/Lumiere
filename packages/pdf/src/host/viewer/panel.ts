@@ -48,15 +48,15 @@ export type {
 const SELECTION_REPORT_TIMEOUT_MS = 1000;
 
 /**
- * One open PDF editor, in any host: its page and the state the viewer
+ * One open PDF editor: its page and the state the viewer
  * reports. It owns three parts, each with its own invariant:
  *
  *   source      the file's bytes and hash, reloaded when the file changes
  *   selection   the selection, always belonging to the loaded bytes
  *   navigation  locations and actions, held until the viewer has the PDF
  *
- * Everything else (Copy Link for Agent, the outline view, the toolbar's
- * floating bar) belongs to plugins, which receive their messages through
+ * Everything else (history, Look Up, zen, backlinks, the side panel's
+ * controls) belongs to plugins, which receive their messages through
  * `ViewerPanelOptions.route`.
  */
 export class PdfViewerPanel {
@@ -368,11 +368,6 @@ export class PdfViewerPanel {
       case "historyJump":
         await this.onHistoryJump(message);
         break;
-      case "historyTraverse":
-        if (this.loads.isCurrent(message.load)) {
-          await this.options.route(message);
-        }
-        break;
       default:
         if (isAnnotationViewerMessage(message)) {
           await this.annotations.handle(message);
@@ -476,7 +471,7 @@ export class PdfViewerPanel {
     postLoadThenRehydrate({
       post: (message) => this.post(message),
       id: load,
-      delivery: this.webview.deliver(bytes.data, load),
+      data: bytes.data,
       settings: this.settings,
       sha256: bytes.sha256,
       position: this.position.current,

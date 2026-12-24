@@ -117,3 +117,54 @@ test("a big region is rendered smaller, so its image stays within 2000 pixels", 
   await readRegionDetails({ text: null, render }, page, [0, 0, 4000, 1000]);
   assert.equal(calls[0]!.scale, 0.5);
 });
+
+test("a text mark over parts of two lines quotes those parts alone", async () => {
+  const quad = (left: number, right: number, top: number) => ({
+    upperLeft: { x: left, y: top },
+    upperRight: { x: right, y: top },
+    lowerLeft: { x: left, y: top + 14 },
+    lowerRight: { x: right, y: top + 14 },
+  });
+  // "world" at the end of the first line, "Second" at the start of the next.
+  const details = await readRegionDetails(
+    { text, render: null },
+    page,
+    [0, 0, 110, 34],
+    { quadPoints: [quad(60, 110, 0), quad(0, 60, 20)] } as never,
+  );
+  assert.equal(details.text, "world Second");
+  // A note or ink mark has no lines: its box is read.
+  const boxed = await readRegionDetails(
+    { text, render: null },
+    page,
+    [0, 0, 120, 14],
+    {} as never,
+  );
+  assert.equal(boxed.text, "Hello world");
+});
+
+test("a text mark has the passage its copied link names", async () => {
+  const line = LINES.join("");
+  const readable: TextAccess = {
+    ...text,
+    textOf: async () =>
+      ({
+        text: line,
+        charCount: line.length,
+        charMap: [],
+      }) as never,
+  };
+  const quad = {
+    upperLeft: { x: 60, y: 0 },
+    upperRight: { x: 110, y: 0 },
+    lowerLeft: { x: 60, y: 14 },
+    lowerRight: { x: 110, y: 14 },
+  };
+  const details = await readRegionDetails(
+    { text: readable, render: null },
+    page,
+    [60, 0, 110, 14],
+    { quadPoints: [quad] } as never,
+  );
+  assert.deepEqual(details.passage, { textStart: "world" });
+});

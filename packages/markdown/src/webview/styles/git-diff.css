@@ -42,11 +42,6 @@
     --vscode-peekView-border,
     var(--vscode-focusBorder)
   );
-  --mw-git-peek-border-soft: color-mix(
-    in oklch,
-    var(--mw-git-peek-border) 35%,
-    transparent
-  );
   --mw-git-peek-background: var(
     --vscode-peekViewEditor-background,
     var(--vscode-editorWidget-background)

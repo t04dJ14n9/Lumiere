@@ -1,3 +1,4 @@
+import { encodeLinkPath } from "@workshop/agents/link-destination";
 import { materialize } from "./insertion";
 import type { VaultIndex, VaultChange, VaultFile } from "../vault/api";
 import type { Query, Suggestion } from "./protocol";
@@ -7,6 +8,7 @@ import {
   noteBlockCandidates,
   pdfSectionCandidates,
   tagCandidates,
+  aliasCandidates,
   type Candidate,
 } from "./candidates";
 import { noteBlocks } from "../../markdown/metadata/note-blocks";
@@ -14,6 +16,8 @@ import type { PdfSection } from "../../shared/pdf-outlines";
 import { rankedCandidates } from "./rank";
 import { destinationFile } from "./destination";
 import { blockStoreOf, type BlockStore } from "./block-store";
+import { withoutTypedToken } from "./typed-token";
+import { underParents } from "./subheadings";
 import { t } from "@workshop/l10n";
 const isPdf = (file: VaultFile) => file.extension.toLowerCase() === "pdf";
 /** How many notes `[[^^` reads at once. */
@@ -153,69 +157,39 @@ export class SuggestionIndex {
     this.pdfSections.delete(path);
   }
   query(source: string, request: Query, useWikilinks = true): Suggestion[] {
-    const entries = withoutCaretBlock(
+    const offered = withoutCaretBlock(
       this.candidates(source, request),
       source,
       request,
     );
+    const { entries, query } =
+      request.kind === "heading"
+        ? underParents(offered, request.query)
+        : { entries: offered, query: request.query };
     const selected =
       request.kind === "tag" && !request.query
         ? entries.slice(0, 50)
-        : rankedCandidates(entries, request.query);
-    // BH-041 / BH-042: the live overlay indexes the token being typed. That
-    // exact literal then ranks first (fuzzy exact match), so Tab accepts a
-    // no-op instead of a real completion (Wel above Welcome; fi above
-    // fixture). Drop unresolved link literals that equal the query. For tags,
-    // drop the query-exact literal only when a longer tag still matches —
-    // otherwise Enter can still finish a fully typed tag with a space.
-    const query = request.query;
-    const useful = (() => {
-      if (query.length === 0) {
-        return selected;
-      }
-      if (request.kind === "link") {
-        return selected.filter(
-          (entry) =>
-            !(
-              entry.value.kind === "literal" &&
-              entry.detail === t("Unresolved link") &&
-              entry.value.text.toLowerCase() === query.toLowerCase()
-            ),
-        );
-      }
-      if (request.kind === "tag") {
-        const lower = query.toLowerCase();
-        const hasLonger = selected.some(
-          (entry) =>
-            entry.value.kind === "literal" &&
-            entry.value.text.toLowerCase().startsWith(lower) &&
-            entry.value.text.length > query.length,
-        );
-        if (!hasLonger) {
-          return selected;
-        }
-        return selected.filter(
-          (entry) =>
-            !(
-              entry.value.kind === "literal" &&
-              entry.value.text.toLowerCase() === lower
-            ),
-        );
-      }
-      return selected;
-    })();
-    return useful
-      .map((entry) =>
-        materialize({
+        : rankedCandidates(entries, query);
+    const aliasFields = useWikilinks
+      ? undefined
+      : this.markdownAliasFields(source, request);
+    return withoutTypedToken(this.vault, selected, source, request)
+      .map((entry) => {
+        const item = materialize({
           vault: this.vault,
           source,
           entry,
-          globalBlock: request.note === undefined,
+          ...(request.note !== undefined && { note: request.note }),
           bare: request.bare === true,
-          useWikilinks: useWikilinks || request.kind === "tag",
+          // A tag and a display text are written as they are.
+          useWikilinks:
+            useWikilinks ||
+            request.kind === "tag" ||
+            request.kind === "display",
           ...(request.destination && { destination: request.destination }),
-        }),
-      )
+        });
+        return { ...item, ...aliasFields };
+      })
       .filter((item) => item.insert.length <= 8192);
   }
   private candidates(source: string, request: Query): readonly Candidate[] {
@@ -234,6 +208,23 @@ export class SuggestionIndex {
       this.groups.set(key, entries);
     }
     return entries;
+  }
+  /**
+   * With Use Wikilinks off a picked alias becomes a Markdown link to its
+   * note, in the New link format, as Obsidian writes it: the host alone has
+   * the vault to work that path out.
+   */
+  private markdownAliasFields(source: string, request: Query) {
+    if (request.kind !== "display") {
+      return undefined;
+    }
+    const path = this.targetPath(source, request);
+    const target = path === undefined ? undefined : this.vault.file(path);
+    if (!target) {
+      return undefined;
+    }
+    const written = this.vault.markdownPath(target, source);
+    return { markdown: true, destination: encodeLinkPath(written) };
   }
   private targetPath(source: string, request: Query): string | undefined {
     if (
@@ -254,6 +245,9 @@ export class SuggestionIndex {
   private collect(kind: Query["kind"], path: string | undefined): Candidate[] {
     if (kind === "tag") {
       return tagCandidates(this.vault);
+    }
+    if (kind === "display") {
+      return path === undefined ? [] : aliasCandidates(this.vault, path);
     }
     const target = path === undefined ? undefined : this.vault.file(path);
     const files =

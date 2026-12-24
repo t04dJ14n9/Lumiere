@@ -8,17 +8,21 @@
  * (EditorDropTarget sets pinned:true); the VS Code adapter reclaim hook
  * (`customEditors.registerExplorerAttachmentReclaim`) converts matching
  * pinned media tabs back into timestamp attachments. Preview (single-click)
- * opens are left alone. Portable hosts omit the hook.
+ * opens are left alone.
  */
 import type { Context, Plugin, PluginHandle } from "@workshop/core";
 import {
   decodeBase64,
   insertEmbed,
+  linkToFile,
   loadAttachmentSource,
   saveAttachment,
 } from "../../attachments";
 import type { EditorPanel } from "../editor/api";
 import type {} from "../vault/api";
+import { mediaKind } from "../../shared/media-kinds";
+import { extensionOf, lookupKey } from "../../shared/vault-path";
+import { relativeFilePath } from "../../shared/workspace-path";
 import { registerDeleteUnlinked } from "./delete-unlinked";
 import {
   noVaultMessage,
@@ -33,8 +37,6 @@ import { t } from "@workshop/l10n";
 type SaveResult = {
   ok: boolean;
   embed?: string;
-  path?: string;
-  error?: string;
 };
 
 export const attachmentsHost: Plugin = {
@@ -48,8 +50,8 @@ export const attachmentsHost: Plugin = {
       "dialogs",
       "hostDocuments",
       "hostCommands",
+      "customEditors",
     ],
-    optional: ["customEditors"],
   },
   apply(ctx) {
     answerNotePages(ctx);
@@ -100,16 +102,21 @@ function answerNotePages(ctx: Context): void {
 }
 
 /**
- * When the VS Code adapter offers Explorer drop reclaim, convert matching
- * pinned media tabs into attachments on the prior VSCodian note.
+ * Explorer drop reclaim: convert matching pinned media tabs into attachments
+ * on the prior VSCodian note.
  */
 function reclaimExplorerOpens(ctx: Context): void {
-  const register = ctx.customEditors?.registerExplorerAttachmentReclaim;
-  if (!register) {
-    return;
-  }
   ctx.effect(() =>
-    register({
+    ctx.customEditors.registerExplorerAttachmentReclaim({
+      isLinked: async (noteUri, fileUri) => {
+        const note = await ctx.vaults.locate(noteUri);
+        const file = await ctx.vaults.locate(fileUri);
+        return (
+          note !== undefined &&
+          file?.vault === note.vault &&
+          note.vault.index.resolvedLinks(note.path).has(file.path)
+        );
+      },
       reclaim: async ({ resourceUri, column, vscodianUri }) => {
         const panel = ctx.editors
           .all()
@@ -176,6 +183,10 @@ async function importUrlForPanel(
   url: string,
   { imagesOnly = false } = {},
 ): Promise<SaveResult> {
+  const linked = await linkInVault(ctx, panel, url);
+  if (linked) {
+    return linked;
+  }
   const loaded = await loadAttachmentSource(url, {
     imagesOnly,
     fetch: hostFetch,
@@ -197,6 +208,38 @@ async function importUrlForPanel(
   return writeAttachment(ctx, panel, loaded.bytes, loaded.ext);
 }
 
+/**
+ * The link to `url` when it names a file of the note's vault, which is then
+ * not copied. Nothing is read, so the untrusted page may name any of them.
+ */
+async function linkInVault(
+  ctx: Context,
+  panel: EditorPanel,
+  url: string,
+): Promise<SaveResult | undefined> {
+  const target = await attachmentTarget(ctx, panel);
+  if (!target) {
+    return undefined;
+  }
+  // A remote window's drag names the host's files `vscode-remote:`.
+  const file = /^vscode-remote:/i.test(url)
+    ? `file://${new URL(url).pathname}`
+    : url;
+  const path = relativeFilePath(file, target.root);
+  const paths = target.vaultPaths ?? [];
+  if (path === undefined || !paths.includes(path)) {
+    return undefined;
+  }
+  // An image with `#` in its path is not rendered as one: copy it instead.
+  if (path.includes("#") && mediaKind(extensionOf(path)) === "image") {
+    return undefined;
+  }
+  const isNameUnique = !paths.some(
+    (other) => other !== path && lookupKey(other) === lookupKey(path),
+  );
+  return { ok: true, embed: linkToFile({ ...target, path, isNameUnique }) };
+}
+
 async function writeAttachment(
   ctx: Context,
   panel: EditorPanel,
@@ -212,7 +255,7 @@ async function writeAttachment(
     if (!saved) {
       return fail(ctx, t("Could not save the attachment."));
     }
-    return { ok: true, embed: saved.embed, path: saved.path };
+    return { ok: true, embed: saved.embed };
   } catch (error) {
     const message =
       error instanceof Error
@@ -239,5 +282,5 @@ export function refusalMessage(
 
 function fail(ctx: Context, error: string): SaveResult {
   ctx.dialogs.error(error);
-  return { ok: false, error };
+  return { ok: false };
 }

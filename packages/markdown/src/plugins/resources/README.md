@@ -33,9 +33,16 @@ the index says one was rewritten (on disk, or as unsaved text in another
 editor), moved or removed, it tells the page, gathering a burst of changes
 into one notice within 100 ms, so its embeds show the new version.
 
-A `.base` embed needs every note's properties, tags, links and backlinks.
-The host keeps one snapshot of them per panel, built again only after the
-index changed (any change, or a resolve after silent updates and settings).
+A `.base` embed needs every note's properties, tags, links and backlinks, as
+Obsidian's Bases read them (`base-note.ts`): nested properties cross as
+objects (8 deep, 10,000 values a note at most), tags come from the body and
+then the `tags` property, links from the index's property links and then the
+body, each with its `#heading` and alias, and a note that links to itself is
+among its own backlinks. Some bases
+also need the vault's other files. The host keeps one snapshot of the
+notes per panel, built again only after the index changed (any change, or a
+resolve after silent updates and settings); excluded files are in it, marked,
+so that they are no rows while links and `this` still find them.
 Each base load says which version the page holds: the reply carries nothing
 when that is current, only the entries that changed when it is the version
 just before (the same notes in the same order), and every entry otherwise.
@@ -47,6 +54,24 @@ with the entry of the note at `source` as the base's `this`. The host
 answers only for a note the page showed, as `load` does, and the note's
 blocks share one request while it runs.
 
+A base that can list or look up a file that is not a note asks for those with
+`baseFiles`, naming a `FileScope` (all of them, or those of a folder or an
+extension). The host keeps a second snapshot, of every file in any scope the
+panel's bases asked for, versioned like the notes' and sent as columns (path,
+size, the two times, backlinks, a canvas's links, and which are excluded):
+30,000 files are about 2.4 MB, and a base over notes is sent none of them,
+or the canvases alone when it filters on a link.
+
+The index does not read canvases, so the host reads their links itself
+(`canvas-links.ts`) before it answers a base, each file again only after it
+changed.
+
+A base's card cover, `image()` value or picture in `html()` is asked for with
+`picture`: the link or path as the row's file writes it, and that file's vault
+path. The host answers with the address of a picture of the vault, found as
+that file's links are. The page shares one request, and what it found, among
+the files of a folder that name the same picture.
+
 A note opened from Git history (a `git:` URI) resolves its links as its file
 does (`noteRevision`). Each image it shows is sent inline, as a `data:` URL
 of its bytes at the note's revision; one that revision does not have keeps
@@ -56,13 +81,17 @@ the working tree's URL.
 
 - `manifest.ts`: core plugin metadata and surfaces.
 - `api.ts`: resource kind and service contracts.
-- `protocol.ts`: load and bases request/result schemas.
+- `protocol.ts`: load, bases, base files and picture request/result schemas.
 - `host.ts`: service and RPC registration.
 - `diff-resources.ts`: independent diff-side resolution and Git revision selection.
 - `revision-image.ts`: an image's bytes at the revision of a note from Git history.
 - `note-resources.ts`: known-source authorization, target containment, contained reads, kind selection and missing links.
-- `base-snapshot.ts`: the panel's snapshot of the notes for base embeds, and what a reply sends of it.
-- `page-base-snapshot.ts`: the page's copy of that snapshot, completed from each reply.
+- `base-snapshot.ts`: the panel's snapshots of the notes and of other files for base embeds.
+- `canvas-links.ts`: a canvas's `file.links`, and the reading of the vault's canvases.
+- `base-file-columns.ts`: files that are not notes, as they cross to the page.
+- `versioned-entries.ts`: a snapshot's versions, and what a reply sends of one.
+- `base-note.ts`: a note's properties, `file.tags`, `file.links` and `file.embeds` as a base reads them.
+- `page-base-snapshot.ts`: the page's copy of a snapshot, completed from each reply.
 - `containment.ts`: URI/realpath and virtual-symlink checks.
 - `webview.ts`: validated resource RPC client.
 - `note-resources.test.ts`: kind precedence, fallback and on-disk Markdown link units.

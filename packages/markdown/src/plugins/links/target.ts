@@ -100,6 +100,19 @@ function collectKnownKeys(vault: VaultIndex): string[] {
 }
 
 /**
+ * Whether a Markdown destination names a note, with folders or not: what
+ * Create This Note makes.
+ */
+export function namesNote(path: string): boolean {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  if (!name || path.includes("\\") || name === "." || name === "..") {
+    return false;
+  }
+  const dot = name.lastIndexOf(".");
+  return dot <= 0 || /^(?:md|markdown)$/i.test(name.slice(dot + 1));
+}
+
+/**
  * Whether an unresolved Markdown destination may create a note on click.
  * Basename-only note paths (`Note`, `Note.md`) match Obsidian; relative
  * paths (`./x`, `folder/x`) keep open-only. Creating is a last resort and
@@ -107,19 +120,5 @@ function collectKnownKeys(vault: VaultIndex): string[] {
  * looks for that first, the same way for either answer.
  */
 export function mayCreateNote(path: string): boolean {
-  if (
-    !path ||
-    path.includes("/") ||
-    path.includes("\\") ||
-    path === "." ||
-    path === ".."
-  ) {
-    return false;
-  }
-  const dot = path.lastIndexOf(".");
-  if (dot <= 0) {
-    return true;
-  }
-  const ext = path.slice(dot + 1).toLowerCase();
-  return ext === "md" || ext === "markdown";
+  return !path.includes("/") && namesNote(path);
 }

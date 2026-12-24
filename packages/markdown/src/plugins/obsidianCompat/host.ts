@@ -32,7 +32,7 @@ function createConfigs(ctx: Context): VaultConfigs {
     changed(change) {
       if (ctx.isLive) {
         ctx.emit("obsidianCompat/changed", change);
-        configuration?.invalidate();
+        configuration.invalidate();
       }
     },
   });
@@ -43,9 +43,6 @@ function registerService(ctx: Context, configs: VaultConfigs): void {
 }
 function registerOverrides(ctx: Context, configs: VaultConfigs): void {
   const configuration = ctx.settings.effective;
-  if (!configuration) {
-    return;
-  }
   const failures = new Set<string>();
   ctx.effect(() =>
     configuration.register({

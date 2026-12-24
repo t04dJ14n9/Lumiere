@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { EditorState, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { markdownLanguageSupport } from "../../../src/markdown/dialect";
+import {
+  movesAcrossProperties,
+  propertiesKeymap,
+} from "../../../src/markdown/move-lines";
 import { smartListsOn } from "../../../src/markdown/smart-lists";
 import { swapLine } from "../../../src/plugins/formatting/swap-lines";
 import { fixture } from "../features/fixture";
@@ -99,4 +103,58 @@ test("the Smart lists plugin switches list moves on for Swap Line", async () => 
     );
     await f.root.dispose();
   }
+});
+
+test("no line moves into or out of the properties, as in Obsidian 1.16.2", () => {
+  for (const [doc, step] of [
+    ["---\na: 1\n---\n- a|\n- b", -1],
+    ["---\na: 1\n---\nte|xt", -1],
+    ["---\na: 1\n---\n- a|\n  - child", -1],
+    ["---\nlist:\n  - a|\n---\nbody", 1],
+    ["---\na: 1|\nb: 2\n---", -1],
+    ["---\na: 1\n-|--\nbody", 1],
+    ["---\na: 1\n-|--\nbody", -1],
+  ] as const) {
+    for (const smartLists of [true, false]) {
+      assert.equal(swap(doc, step, smartLists), doc, doc);
+    }
+  }
+  // Lines move freely on either side of them.
+  assert.equal(swap("---\na: 1\nb|: 2\n---", -1), "---\nb|: 2\na: 1\n---");
+  assert.equal(swap("---\n---\n- a|\n- b", 1), "---\n---\n- b\n- a|");
+  assert.equal(swap("---\n---\n\n- a|", -1), "---\n---\n- a|\n");
+});
+
+test("Alt+Up and Down leave a line that would cross the properties alone", () => {
+  const taken = (doc: string, anchor: number, key: string) => {
+    const state = EditorState.create({
+      doc,
+      selection: { anchor },
+      extensions: [markdownLanguageSupport()],
+    });
+    const binding = propertiesKeymap.find((entry) => entry.key === key)!;
+    return binding.run!({ state } as EditorView);
+  };
+  const doc = "---\na: 1\n---\nbody\nmore";
+  assert.equal(taken(doc, 13, "Alt-ArrowUp"), true);
+  assert.equal(taken(doc, 13, "Alt-ArrowDown"), false);
+  assert.equal(taken(doc, 18, "Alt-ArrowUp"), false);
+});
+
+test("a selection ending at a line's start leaves that line out", () => {
+  const doc = "---\na: 1\nb: 2\n---\ntext";
+  const refused = (anchor: number, head: number, step: 1 | -1) =>
+    movesAcrossProperties(
+      EditorState.create({
+        doc,
+        selection: { anchor, head },
+        extensions: [markdownLanguageSupport()],
+      }),
+      step,
+    );
+  const a = doc.indexOf("a:");
+  const b = doc.indexOf("b:");
+  assert.equal(refused(a, b, 1), false);
+  assert.equal(refused(a, b + 1, 1), true);
+  assert.equal(refused(a, b, -1), true);
 });

@@ -12,7 +12,8 @@ interface Scanned {
  * The unlinked mentions found in each note, kept while the note's text cannot
  * have changed. Unlinked mentions read and parse every note of the vault, and
  * the view refreshes after each typing pause, so without this one pause in
- * one note costs a read and parse of the whole vault.
+ * one note costs a read and parse of the whole vault. The view keeps the
+ * lines of linking notes in a second one.
  *
  * The text cannot have changed while the note's `VaultIndex.revision` is the
  * one taken before the text was read: the revision rises on every file event

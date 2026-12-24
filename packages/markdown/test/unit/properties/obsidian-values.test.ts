@@ -254,3 +254,15 @@ test("a !!timestamp with a bare hour offset shows its source day, not the UTC da
   );
   assert.equal(propertyYamlInput("!!timestamp 2024-1-2"), "2024-01-02");
 });
+
+test("a committed Date & time always carries seconds, as Obsidian writes it", () => {
+  assert.equal(
+    propertyInput("datetime", "2024-05-02T11:00"),
+    "2024-05-02T11:00:00",
+  );
+  assert.equal(
+    propertyInput("datetime", "2024-05-02T11:00:30"),
+    "2024-05-02T11:00:30",
+  );
+  assert.equal(propertyInput("date", "2024-05-02"), "2024-05-02");
+});

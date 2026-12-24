@@ -38,7 +38,7 @@ export const MARKDOWN_EDITOR: EditorProvider = Object.freeze({
   multipleEditorsPerDocument: true,
 });
 
-/** Workspace state: Markdown opens through text first, then transfers to VSCodian. */
+/** Workspace state: Use VSCodian for Markdown was run in this workspace. */
 export const MARKDOWN_WORKSPACE_EDITOR_KEY =
   "vscodian.markdown.workspaceEditor";
 

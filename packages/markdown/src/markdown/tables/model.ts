@@ -25,6 +25,8 @@ export interface CellPosition {
 export interface CellRange {
   anchor: CellPosition;
   head: CellPosition;
+  /** The cell holding the caret, where Tab moves from: the anchor if unset. */
+  caret?: CellPosition;
 }
 
 /** Pipes preceded by an odd number of backslashes belong to the cell. */
@@ -67,6 +69,11 @@ function cells(line: string, offset: number): Cell[] {
       rawTo: offset + cut,
     };
   });
+}
+
+/** The texts of one line's cells, as a table's row reads them. */
+export function lineCells(line: string): string[] {
+  return cells(line, 0).map((cell) => cell.text);
 }
 
 export function parseTable(source: string): Table | undefined {
@@ -137,29 +144,6 @@ function withSurplus(
     ...Array.from({ length: width }, (_, column) => row[column] ?? ""),
     ...(surplus[index] ?? []),
   ]);
-}
-
-/** Add only the delimiters needed to represent an omitted trailing cell. */
-export function materializeCell(
-  table: Table,
-  position: CellPosition,
-  text: string,
-): { from: number; insert: string } {
-  const row = table.rows[position.row]!;
-  const cell = row[position.column]!;
-  const firstMissing = row.findIndex((entry) => entry.missing);
-  if (!cell.missing || firstMissing < 0) {
-    throw new Error("Only omitted cells need materialization.");
-  }
-  const previous = row[firstMissing - 1];
-  const closed = previous && previous.rawTo < cell.from;
-  return {
-    from: cell.from,
-    insert:
-      (closed ? "" : " |") +
-      "  |".repeat(position.column - firstMissing) +
-      ` ${cellText(text)} |`,
-  };
 }
 
 export function rectangle(range: CellRange) {
@@ -277,18 +261,6 @@ export function rangeTexts(table: Table, range: CellRange): string[][] {
     );
 }
 
-/** Wrap a cell in an inline marker, or unwrap it if already wrapped. */
-export function toggleMarker(text: string, marker: string): string {
-  if (!text) {
-    return "";
-  }
-  return text.startsWith(marker) &&
-    text.endsWith(marker) &&
-    text.length >= marker.length * 2
-    ? text.slice(marker.length, -marker.length)
-    : marker + text + marker;
-}
-
 /** The cell whose raw source, including padding, contains an offset. */
 export function cellAtOffset(
   table: Table,
@@ -342,40 +314,88 @@ export function cellForSourceOffset(
   };
 }
 
+/** Values written from a range's first cell on. */
+interface Fill {
+  values: readonly (readonly string[])[];
+  top: number;
+  left: number;
+  height: number;
+  width: number;
+  /** One column of values, taken by every column written. */
+  isOneColumn: boolean;
+}
+
+/**
+ * Write `values` from the range's first cell on, adding rows and columns as
+ * needed. One row of values fills every row of the range, and one column every
+ * column of it. `alignment`, one per column of `values`, is taken by new
+ * columns, and by all of them when the write starts in the header.
+ */
 export function writeCells(
   table: Table,
   range: CellRange,
   values: readonly (readonly string[])[],
+  alignment?: Table["alignments"],
 ): string {
   const rows = table.rows.map((row) => row.map((cell) => cell.text));
   const alignments = [...table.alignments];
   const area = rectangle(range);
-  const repeat = values.length === 1 && values[0]?.length === 1;
-  const height = repeat ? area.bottom - area.top + 1 : values.length;
-  const width = repeat
-    ? area.right - area.left + 1
-    : Math.max(0, ...values.map((row) => row.length));
-  while (alignments.length < area.left + width) {
+  const columns = Math.max(0, ...values.map((row) => row.length));
+  const fill: Fill = {
+    values,
+    top: area.top,
+    left: area.left,
+    height: values.length === 1 ? area.bottom - area.top + 1 : values.length,
+    width: columns === 1 ? area.right - area.left + 1 : columns,
+    isOneColumn: columns === 1,
+  };
+  while (alignments.length < fill.left + fill.width) {
     alignments.push(null);
   }
-  while (rows.length < area.top + height) {
-    rows.push([]);
+  if (alignment) {
+    alignColumns(alignments, fill, {
+      alignment,
+      kept: fill.top === 0 ? 0 : table.alignments.length,
+    });
   }
-  for (let row = 0; row < height; row++) {
-    const target = rows[area.top + row]!;
-    for (let column = 0; column < width; column++) {
-      const value = values[repeat ? 0 : row]?.[repeat ? 0 : column];
-      // A short clipboard row leaves the cells it does not cover as they were;
-      // only cells the table does not have yet start out empty.
-      if (value !== undefined || target[area.left + column] === undefined) {
-        target[area.left + column] = value ?? "";
-      }
-    }
-  }
+  fillCells(rows, fill);
   return serializeTable(
     withSurplus(rows, table.surplus, alignments.length),
     alignments,
   );
+}
+
+/** The columns written from `kept` on take the values' alignment. */
+function alignColumns(
+  alignments: Table["alignments"],
+  { left, width, isOneColumn }: Fill,
+  { alignment, kept }: { alignment: Table["alignments"]; kept: number },
+): void {
+  for (let column = Math.max(left, kept); column < left + width; column++) {
+    const source = isOneColumn ? 0 : column - left;
+    alignments[column] = alignment[source] ?? null;
+  }
+}
+
+function fillCells(
+  rows: string[][],
+  { values, top, left, height, width, isOneColumn }: Fill,
+): void {
+  while (rows.length < top + height) {
+    rows.push([]);
+  }
+  for (let row = 0; row < height; row++) {
+    const source = values[values.length === 1 ? 0 : row];
+    const target = rows[top + row]!;
+    for (let column = 0; column < width; column++) {
+      const value = source?.[isOneColumn ? 0 : column];
+      // A short clipboard row leaves the cells it does not cover as they were;
+      // only cells the table does not have yet start out empty.
+      if (value !== undefined || target[left + column] === undefined) {
+        target[left + column] = value ?? "";
+      }
+    }
+  }
 }
 
 export function insertRow(table: Table, after: number): string {

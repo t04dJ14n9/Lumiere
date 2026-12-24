@@ -416,15 +416,13 @@ test("a link's passage reaches the viewer with its parts as written: an encoded 
     text: passage,
   });
   assert.match(bare, /,of%20a%20query/u, "two parts, and an encoded comma");
-  for (const text of [bare, bare.replace(":~:", "#:~:")]) {
-    const done = state.invokeLink(text);
-    await microtasks();
-    state.opened.at(-1)!.resolve();
-    assert.equal(await done, true, text);
-  }
+  const done = state.invokeLink(bare);
+  await microtasks();
+  state.opened.at(-1)!.resolve();
+  assert.equal(await done, true);
   assert.deepEqual(
     state.jumps.map(({ textFragment }) => textFragment),
-    [passage, passage],
+    [passage],
   );
   state.registration.dispose();
 });

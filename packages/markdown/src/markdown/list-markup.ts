@@ -19,6 +19,49 @@ export function lineMarkup(text: string): LineMarkup {
   return { quotes, marker: list.slice(0, list.length - task.length), task };
 }
 
+/**
+ * How many quotes the line is in, and where its last `>` ends. A marker comes
+ * after at most three spaces or tabs.
+ */
+export function quoteMarks(text: string): { depth: number; end: number } {
+  let depth = 0;
+  let end = 0;
+  for (let at = 0; at < text.length && at - end <= 3; at++) {
+    if (text[at] === ">") {
+      depth++;
+      end = at + 1;
+    } else if (text[at] !== " " && text[at] !== "\t") {
+      break;
+    }
+  }
+  return { depth, end };
+}
+
+/**
+ * A line's quote markers, with the space after the last one, and the white
+ * space that indents what follows them.
+ */
+export function splitIndent(text: string): { quote: string; indent: string } {
+  let { end } = quoteMarks(text);
+  if (end > 0 && text[end] === " ") {
+    end++;
+  }
+  const rest = text.slice(end);
+  return {
+    quote: text.slice(0, end),
+    indent: rest.slice(0, rest.length - rest.replace(/^[ \t]+/u, "").length),
+  };
+}
+
+/**
+ * A list line's nesting level as Obsidian reads it: one per tab or `spaces`
+ * spaces of its indentation, so an item indented by less is beside the one
+ * above, not in it.
+ */
+export function listLevel(indent: string, spaces = 4): number {
+  return indent.match(new RegExp(`\\t| {${spaces}}`, "gu"))?.length ?? 0;
+}
+
 /** Where the line's own text starts, after its markup. */
 export function textStart(text: string): number {
   const { quotes, marker, task } = lineMarkup(text);

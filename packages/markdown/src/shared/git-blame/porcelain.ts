@@ -13,7 +13,7 @@ export type ParsedBlame =
 /**
  * Parse `git blame --line-porcelain` for a single -L line.
  * Uncommitted ONLY when the hunk header OID matches /^0+$/.
- * Porcelain `boundary` is informational; non-zero OID stays attributable.
+ * A porcelain `boundary` mark changes nothing: a non-zero OID is attributable.
  */
 export function parseBlamePorcelain(stdout: string, line: number): ParsedBlame {
   const lines = stdout.split("\n");
@@ -36,7 +36,6 @@ export function parseBlamePorcelain(stdout: string, line: number): ParsedBlame {
     status: "ok",
     blame: {
       commit: oid,
-      shortCommit: oid.slice(0, 7),
       authorName: fields.get("author") ?? "",
       authorEmail: (fields.get("author-mail") ?? "").replace(/^<|>$/g, ""),
       authorDate,
@@ -44,7 +43,6 @@ export function parseBlamePorcelain(stdout: string, line: number): ParsedBlame {
       body: "",
       line,
       ...(committerDate > 0 ? { committerDate } : {}),
-      ...(fields.has("boundary") ? { boundary: true } : {}),
     },
   };
 }

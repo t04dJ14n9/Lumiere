@@ -19,7 +19,16 @@ export type Value =
        */
       newId?: { at: number; before: string; insert: string };
     }
-  | { kind: "heading"; target: VaultFile; text: string }
+  | {
+      kind: "heading";
+      target: VaultFile;
+      text: string;
+      /** The heading line's own text, where `text` leaves marks out. */
+      written?: string;
+      level: number;
+      /** The headings above it as typed in a nested subpath (`H1#Sub`). */
+      parents?: readonly string[];
+    }
   /** A bookmark of a PDF: `[[paper.pdf#page=5|Methods]]`. */
   | { kind: "pdfSection"; target: VaultFile; page: number; title: string };
 export interface Candidate {
@@ -87,11 +96,13 @@ export function fileCandidates(
 ): Candidate[] {
   const metadata = vault.metadata(file.path);
   if (kind === "heading") {
-    return (metadata?.headings ?? []).map(({ heading, level }) =>
+    return (metadata?.headings ?? []).map(({ heading, written, level }) =>
       candidate(heading, `H${level} · ${file.path}`, {
         kind: "heading",
         target: file,
         text: heading,
+        ...(written !== undefined && { written }),
+        level,
       }),
     );
   }
@@ -127,6 +138,12 @@ export function fileCandidates(
       ),
     ),
   ];
+}
+/** A note's aliases, offered as the display text of a link to it. */
+export function aliasCandidates(vault: VaultIndex, path: string): Candidate[] {
+  return (vault.metadata(path)?.aliases ?? []).map((alias) =>
+    candidate(alias, path, { kind: "literal", text: alias }),
+  );
 }
 const byName = new Intl.Collator(undefined, {
   sensitivity: "base",

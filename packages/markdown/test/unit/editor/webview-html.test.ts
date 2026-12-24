@@ -4,9 +4,11 @@ import { webviewHTML } from "../../../src/plugins/editor/webview-html";
 import { parseTweet } from "../../../src/plugins/onlineVideos/parse";
 import { embedUrl } from "../../../src/plugins/onlineVideos/tweet-embed";
 import type { PanelShell } from "../../../src/shared/host";
+import { quietShell } from "../../support/vscode-fake";
 
 function shell(trusted: boolean): PanelShell {
   return {
+    ...quietShell,
     cspSource: "vscode-resource:",
     trusted,
     asset: (relative: string) => `vscode-resource:/${relative}`,
@@ -153,7 +155,7 @@ test("the note is not asked about when the host names no file to drop", () => {
   assert.equal(asked, 0);
 });
 
-test("a host with nothing to preload gets a page without hints", () => {
+test("a page with nothing to preload has no hints", () => {
   assert.doesNotMatch(webviewHTML(shell(true)), /modulepreload/);
 });
 
@@ -188,24 +190,20 @@ test("with a snapshot it is in #app and the editor loads by import()", () => {
   );
 });
 
-test("the page names the PDF engine the host serves, else its own copy", () => {
-  const engine = (html: string) => /data-pdfium-wasm="([^"]*)"/.exec(html)?.[1];
-  assert.equal(
-    engine(webviewHTML(shell(true))),
-    "vscode-resource:/webview/embedpdf.wasm",
-  );
-  const shared = {
+test("the page names the PDF engine the host serves", () => {
+  const html = webviewHTML({
     ...shell(true),
     pdfEngine: "vscode-resource:/pdf/webview/embedpdf.wasm",
-  } as unknown as PanelShell;
+  });
   assert.equal(
-    engine(webviewHTML(shared)),
+    /data-pdfium-wasm="([^"]*)"/.exec(html)?.[1],
     "vscode-resource:/pdf/webview/embedpdf.wasm",
   );
 });
 
 test("the editor's address cannot end the inline script", () => {
   const hostile = {
+    ...quietShell,
     cspSource: "vscode-resource:",
     trusted: true,
     asset: (relative: string) => `vscode-resource:/${relative}?a=</script><b>`,

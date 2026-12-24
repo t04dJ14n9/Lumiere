@@ -1,11 +1,15 @@
 import {
   EditorSelection,
   EditorState,
+  Prec,
   type Extension,
   type Text,
   type Transaction,
 } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { closingFenceOnLine } from "../../markdown/properties/header-parts";
+import { restoredSelection } from "../../webview/ui/editor-focus";
+import { typesText } from "../../webview/ui/typed-key";
 
 const bodyStarts = new WeakMap<Text, number | undefined>();
 
@@ -56,7 +60,9 @@ export function keepsHeader(transaction: Transaction): boolean {
 }
 
 const typed = (transaction: Transaction) =>
-  transaction.isUserEvent("input") ||
+  // Find's Replace is a command, not typing: it replaces in the header too.
+  (transaction.isUserEvent("input") &&
+    !transaction.isUserEvent("input.replace")) ||
   transaction.isUserEvent("delete") ||
   transaction.isUserEvent("move");
 
@@ -102,7 +108,89 @@ export function propertyCaretGuard(active: () => boolean): Extension {
           ),
           resulting.mainIndex,
         ),
+        // The positions are the new document's, after the changes.
+        sequential: true,
       },
     ];
   });
+}
+
+/**
+ * A note opens with the caret at 0, inside the header: selecting it again has
+ * the guard move it below. Nobody placed it there, so it reveals nothing.
+ */
+export function keepCaretBelowHeader(view: EditorView): void {
+  view.dispatch({
+    selection: view.state.selection,
+    annotations: restoredSelection.of(true),
+  });
+}
+
+/** Whether the note ends with its header's closing `---`, with no line after. */
+function endsWithHeader(doc: Text): boolean {
+  const hasOpenLine = doc.line(doc.lines).length === 0;
+  return !hasOpenLine && frontmatterBodyStart(doc) === doc.length;
+}
+
+/**
+ * Text that a paste, a command or typing puts after the closing `---` of such
+ * a note goes on a line of its own: on the `---` it would break the header.
+ */
+export function textBelowHeader(active: () => boolean): Extension {
+  return EditorState.transactionFilter.of((transaction) => {
+    const { doc } = transaction.startState;
+    if (
+      !transaction.isUserEvent("input") ||
+      !endsWithHeader(doc) ||
+      !active()
+    ) {
+      return transaction;
+    }
+    let isOnFence = false;
+    transaction.changes.iterChanges((from, ...[, , , inserted]) => {
+      isOnFence ||= from === doc.length && inserted.line(1).length > 0;
+    });
+    return isOnFence
+      ? [{ changes: { from: doc.length, insert: "\n" } }, transaction]
+      : transaction;
+  });
+}
+
+/**
+ * Such a note has no line on the page either, and the browser types nowhere
+ * without one, so the first key adds it.
+ */
+export function startBodyLine(event: KeyboardEvent, view: EditorView): void {
+  const { doc, readOnly } = view.state;
+  if (
+    event.target === view.contentDOM &&
+    typesText(event) &&
+    !readOnly &&
+    endsWithHeader(doc)
+  ) {
+    view.dispatch({
+      changes: { from: doc.length, insert: "\n" },
+      selection: { anchor: doc.length + 1 },
+      userEvent: "input",
+    });
+  }
+}
+
+/** What keeps the caret and typed text out of the header while its sheet shows. */
+export function headerGuards(active: () => boolean): Extension {
+  return [
+    propertyCaretGuard(active),
+    textBelowHeader(active),
+    // After Vim, whose normal mode takes the key.
+    Prec.lowest(
+      EditorView.domEventHandlers({
+        keydown(event, view) {
+          if (active()) {
+            startBodyLine(event, view);
+          }
+          return false;
+        },
+      }),
+    ),
+  ];
 }

@@ -1,5 +1,6 @@
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { restoredSelection } from "../../webview/ui/editor-focus";
 
 export interface OpeningSelection {
   anchor: number;
@@ -10,6 +11,8 @@ export interface OpeningSelection {
    * centering the selection.
    */
   topLine?: number;
+  /** A caret carried over with the view: it is not a placed one. */
+  isCarried?: boolean;
 }
 
 /**
@@ -33,6 +36,7 @@ export function openingEditorSelection(
     anchor,
     head,
     ...(selection.topLine !== undefined ? { topLine: selection.topLine } : {}),
+    ...(selection.isCarried ? { isCarried: true } : {}),
   };
 }
 
@@ -63,9 +67,13 @@ export function placeOpeningSelection(
     const range = EditorSelection.range(opening.anchor, opening.head);
     effects.push(EditorView.scrollIntoView(range, { y: "center" }));
   }
+  // Anything else is a jump; the top of the note is where every note opens.
+  const isCarried =
+    opening.isCarried === true || opening.anchor + opening.head === 0;
   view.dispatch({
     selection: { anchor: opening.anchor, head: opening.head },
     effects,
+    annotations: restoredSelection.of(isCarried),
   });
 }
 

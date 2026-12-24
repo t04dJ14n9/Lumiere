@@ -1,6 +1,6 @@
 # AGENT.md — Developing a VSCodian custom plugin
 
-> Complementary to [AGENTS.md](AGENTS.md); does **not** replace it. Use this
+> Complementary to [AGENTS.md](../../AGENTS.md); does **not** replace it. Use this
 > file for **user / third-party custom plugins**; use AGENTS.md when changing
 > VSCodian itself.
 
@@ -281,8 +281,8 @@ Restricted Mode (see VS Code Workspace Trust extension guide).
 - Dynamic-import or `eval` vault / workspace scripts into VSCodian.
 - Bundle or expect API v2 webview modules (`vscodian.markdown.webviewPlugins`)
   — designed, not the v1 custom-plugin path.
-- Register custom editors through VSCodian API v1 (that is P7 / API v2 editor
-  plugins — separate design). Using `onCustomEditor:vscodian.markdown.editor`
+- Register custom editors through VSCodian API v1 (editor plugins would be API
+  v2, a separate design). Using `onCustomEditor:vscodian.markdown.editor`
   only **activates** your extension when that editor opens; it does not make
   you the editor owner.
 - Change Markdown parsing / CodeMirror extensions from outside.
@@ -376,8 +376,8 @@ Before claiming a custom plugin works (**API / lifecycle + manual integration**)
 
 - Built-in plugins and contribution generation (`pnpm contributions`)
 - API v2 webview modules (DESIGN §18.5) — unrelated future path
-- External **editor** plugins / Manage File Types registration (P7) —
-  unrelated future path
+- External **editor** plugins / Manage File Types registration — unrelated
+  future path
 - Workspace-folder plugin loaders (Approach B as defined — permanently rejected)
 - Claiming remote SSH/WSL/Containers custom-plugin support in v1
 - Changing VSCodian kernel, lint rules, or AGENTS.md norms (except the
@@ -393,7 +393,7 @@ Before claiming a custom plugin works (**API / lifecycle + manual integration**)
 |-----|-----|
 | [API.md](API.md) | Normative Public API v1 |
 | [DESIGN.md](DESIGN.md) §18–§19 | Architecture + security |
-| [AGENTS.md](AGENTS.md) | VSCodian **core** agent rules (not plugin authors); must route custom-plugin tasks here |
+| [AGENTS.md](../../AGENTS.md) | VSCodian **core** agent rules (not plugin authors); must route custom-plugin tasks here |
 | `test/fixtures/sample-plugin/` | Canonical minimal extension (sole template for now) |
 | `docs/MANUAL_TEST_PLAN.md` § External plugins | Human acceptance script |
 

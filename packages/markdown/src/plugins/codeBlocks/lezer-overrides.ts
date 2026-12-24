@@ -1,4 +1,4 @@
-import type { Parser, TreeCursor } from "@lezer/common";
+import type { SyntaxNodeRef, Tree } from "@lezer/common";
 import Prism from "prism-languages";
 import type { CodeTokenRange } from "./code-highlight";
 import { normalizeLanguageName, resolveLezerId } from "./lezer-languages";
@@ -30,89 +30,89 @@ const PYTHON_BUILTINS = new Set(
 interface OverrideCollector {
   source: string;
   languageId: string;
-  overrides: Map<string, CodeTokenRange>;
+  overrides: CodeTokenRange[];
   removeSpans: { from: number; to: number }[];
   prismTokenize: (source: string, grammar: Prism.Grammar) => CodeTokenRange[];
 }
 
+/** The overrides for the nodes that touch `from..to`. */
 export function collectAstOverrides(
   source: string,
   languageId: string,
-  tree: ReturnType<Parser["parse"]>,
-  prismTokenize: (source: string, grammar: Prism.Grammar) => CodeTokenRange[],
-): {
-  overrides: Map<string, CodeTokenRange>;
-  removeSpans: { from: number; to: number }[];
-} {
-  const overrides = new Map<string, CodeTokenRange>();
-  const removeSpans: { from: number; to: number }[] = [];
-  if (
-    languageId !== "go" &&
-    languageId !== "python" &&
-    languageId !== "yaml" &&
-    languageId !== "markdown"
-  ) {
-    return { overrides, removeSpans };
-  }
+  tree: Tree,
+  {
+    from,
+    to,
+    prismTokenize,
+  }: {
+    from: number;
+    to: number;
+    prismTokenize: OverrideCollector["prismTokenize"];
+  },
+): Pick<OverrideCollector, "overrides" | "removeSpans"> {
   const state: OverrideCollector = {
     source,
     languageId,
-    overrides,
-    removeSpans,
+    overrides: [],
+    removeSpans: [],
     prismTokenize,
   };
-  const cursor = tree.cursor();
-  do {
-    visitOverrideNode(cursor, state);
-  } while (cursor.next());
-  return { overrides, removeSpans };
+  if (["go", "python", "yaml", "markdown"].includes(languageId)) {
+    tree.iterate({
+      from,
+      to,
+      enter: (node) => {
+        visitOverrideNode(node, state);
+      },
+    });
+  }
+  return state;
 }
 
-function visitOverrideNode(cursor: TreeCursor, state: OverrideCollector): void {
-  if (state.languageId === "go" && cursor.name === "VariableName") {
-    const classes = classifyGoVariable(cursor, state.source);
-    if (classes) {
-      state.overrides.set(`${cursor.from}:${cursor.to}`, {
-        from: cursor.from,
-        to: cursor.to,
-        classes,
-      });
+function visitOverrideNode(
+  node: SyntaxNodeRef,
+  state: OverrideCollector,
+): void {
+  if (state.languageId === "markdown") {
+    if (node.name === "FencedCode") {
+      applyMarkdownFallbackFence(node, state);
     }
-  } else if (state.languageId === "python" && cursor.name === "VariableName") {
-    const classes = classifyPythonVariable(cursor, state.source);
-    if (classes) {
-      state.overrides.set(`${cursor.from}:${cursor.to}`, {
-        from: cursor.from,
-        to: cursor.to,
-        classes,
-      });
-    }
-  } else if (state.languageId === "yaml" && cursor.name === "Literal") {
-    const classes = classifyYamlLiteral(cursor, state.source);
-    if (classes) {
-      state.overrides.set(`${cursor.from}:${cursor.to}`, {
-        from: cursor.from,
-        to: cursor.to,
-        classes,
-      });
-    }
-  } else if (state.languageId === "markdown" && cursor.name === "FencedCode") {
-    applyMarkdownFallbackFence(cursor, state);
+    return;
+  }
+  const classes = overrideClasses(node, state);
+  if (classes) {
+    state.overrides.push({ from: node.from, to: node.to, classes });
   }
 }
 
+function overrideClasses(
+  node: SyntaxNodeRef,
+  { languageId, source }: OverrideCollector,
+): string | undefined {
+  if (languageId === "go" && node.name === "VariableName") {
+    return classifyGoVariable(node, source);
+  }
+  if (languageId === "python" && node.name === "VariableName") {
+    return classifyPythonVariable(node, source);
+  }
+  if (languageId === "yaml" && node.name === "Literal") {
+    return classifyYamlLiteral(node, source);
+  }
+  return undefined;
+}
+
 function classifyGoVariable(
-  cursor: TreeCursor,
+  ref: SyntaxNodeRef,
   source: string,
 ): string | undefined {
-  const text = source.slice(cursor.from, cursor.to);
-  const parentName = cursor.node.parent?.name;
+  const text = source.slice(ref.from, ref.to);
+  const parentName = ref.node.parent?.name;
   if (parentName === "Key") {
     return "token property";
   }
   if (
     parentName === "SelectorExpr" &&
-    cursor.node.parent?.parent?.name === "CallExpr"
+    ref.node.parent?.parent?.name === "CallExpr"
   ) {
     return "token namespace";
   }
@@ -149,27 +149,27 @@ function isGoConstantIdent(
 }
 
 function classifyPythonVariable(
-  cursor: TreeCursor,
+  ref: SyntaxNodeRef,
   source: string,
 ): string | undefined {
-  const text = source.slice(cursor.from, cursor.to);
+  const text = source.slice(ref.from, ref.to);
   if (!PYTHON_BUILTINS.has(text)) {
     return undefined;
   }
-  const parentName = cursor.node.parent?.name;
+  const parentName = ref.node.parent?.name;
   return parentName === "TypeDef" || parentName === "ParamList"
     ? "token type class-name"
     : "token builtin";
 }
 
 function classifyYamlLiteral(
-  cursor: TreeCursor,
+  ref: SyntaxNodeRef,
   source: string,
 ): string | undefined {
-  if (cursor.node.parent?.name === "Key") {
+  if (ref.node.parent?.name === "Key") {
     return undefined;
   }
-  const text = source.slice(cursor.from, cursor.to).trim();
+  const text = source.slice(ref.from, ref.to).trim();
   if (/^(?:true|false|yes|no|on|off)$/i.test(text)) {
     return "token boolean";
   }
@@ -187,11 +187,11 @@ function classifyYamlLiteral(
 }
 
 function applyMarkdownFallbackFence(
-  cursor: TreeCursor,
+  ref: SyntaxNodeRef,
   state: OverrideCollector,
 ): void {
-  const infoNode = cursor.node.getChild("CodeInfo");
-  const textNode = cursor.node.getChild("CodeText");
+  const infoNode = ref.node.getChild("CodeInfo");
+  const textNode = ref.node.getChild("CodeText");
   if (!infoNode || !textNode) {
     return;
   }
@@ -210,8 +210,10 @@ function applyMarkdownFallbackFence(
   state.removeSpans.push({ from: textNode.from, to: textNode.to });
   const innerSource = state.source.slice(textNode.from, textNode.to);
   for (const range of state.prismTokenize(innerSource, grammar)) {
-    const from = textNode.from + range.from;
-    const to = textNode.from + range.to;
-    state.overrides.set(`${from}:${to}`, { from, to, classes: range.classes });
+    state.overrides.push({
+      from: textNode.from + range.from,
+      to: textNode.from + range.to,
+      classes: range.classes,
+    });
   }
 }

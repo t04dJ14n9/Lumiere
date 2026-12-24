@@ -15,6 +15,7 @@ interface Fixture {
     text: string;
   }[];
   notePayloads: { reference: string; selection: string; text: string }[];
+  copiedNotes: { reference: string; selection: string; text: string }[];
 }
 
 /** The one handoff format both products write: packages/agents/docs/agent-handoff-format.md. */
@@ -33,6 +34,12 @@ test("note references follow the shared handoff format", () => {
 
 test("note payloads follow the shared handoff format", () => {
   for (const { reference, selection, text } of fixture.notePayloads) {
+    assert.equal(agentPayload(reference, selection), text);
+  }
+});
+
+test("a selection past the limit is copied as its reference alone", () => {
+  for (const { reference, selection, text } of fixture.copiedNotes) {
     assert.equal(agentPayload(reference, selection), text);
   }
 });

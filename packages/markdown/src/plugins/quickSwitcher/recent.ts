@@ -4,7 +4,7 @@ export const RECENT_KEY = "markdownQuickSwitcherRecent";
 const MAX_RECENT = 50;
 
 /**
- * Vault file URIs most recently opened in this workspace, newest first:
+ * Vault file URIs most recently viewed in this workspace, newest first:
  * notes, and attachments opened from the switcher (Obsidian's order).
  */
 export function readRecent(storage: WorkspaceStorage): string[] {

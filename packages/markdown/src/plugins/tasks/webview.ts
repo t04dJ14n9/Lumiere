@@ -6,7 +6,7 @@ import type { InlineRenderer } from "../livePreview/api";
 import type {} from "../render/api";
 import { TaskBox } from "./widget";
 import { runChecklist } from "./edits";
-import { taskLine } from "./status";
+import { isDone, taskLine } from "./status";
 import { bindRenderedTasks } from "./post-process";
 export const tasksWebview: Plugin = {
   name: "tasks",
@@ -40,7 +40,7 @@ export const inlineTasks: InlineRenderer = {
     const status = cx.state.sliceDoc(node.from + 1, node.from + 2);
     const line = taskLine(status);
     cx.line(node.from, line.cls, line.attributes);
-    if (status !== " ") {
+    if (isDone(status)) {
       // Strike the task's text, not its indentation or checkbox.
       const text = cx.state.doc.lineAt(node.from);
       cx.mark(Math.min(node.to + 1, text.to), text.to, "md-task-done");

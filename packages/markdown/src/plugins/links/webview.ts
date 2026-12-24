@@ -1,10 +1,10 @@
 import { linkSuggestion } from "./suggestions";
-import { ViewPlugin, WidgetType } from "@codemirror/view";
+import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
-import type { Context, Plugin } from "@workshop/core";
+import type { Context, Infer, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import type {} from "../commands/api";
-import type { InlineContext, InlineRenderer } from "../livePreview/api";
+import type { InlineRenderer } from "../livePreview/api";
 import {
   isUnresolved,
   knownNotes,
@@ -21,18 +21,27 @@ import { linkClickHandlers, type OpenLink } from "./clicks";
 import { bindFlashingLifecycle, flashingHighlights } from "./target-highlight";
 import { navigator, type Navigate } from "./navigate";
 import { registerCaretFollowing } from "./follow-caret";
+import { registerMenuLink } from "./menu-link";
+import type { config } from "./manifest";
 export { linkAt } from "./caret-link";
 
-export const linksWebview: Plugin = {
+/** The options the view was last given, for the ones it reads itself. */
+const options = new WeakMap<Context, Infer<typeof config> | undefined>();
+
+// Started without options (tests), links are wikilinks, as by default.
+export const linksWebview: Plugin<Infer<typeof config> | undefined> = {
   name: "links",
   inject: { required: ["editor", "livePreview", "commands", "rpc"] },
   provides: ["links"],
-  // Link options are consumed by the host on each request. Keep this view's
-  // listeners and navigation-session lifetime when only those options change.
-  reconfigure() {
+  // Link options are consumed by the host on each request, but for Use
+  // Wikilinks, which `apply` reads at each trigger. Keep this view's listeners
+  // and navigation-session lifetime when only options change.
+  reconfigure(ctx, changed) {
+    options.set(ctx, changed);
     return true;
   },
-  apply(ctx) {
+  apply(ctx, given) {
+    options.set(ctx, given);
     const flashing = bindFlashingLifecycle(ctx.editor.view);
     ctx.effect(() => () => flashing.dispose());
     ctx.effect(() =>
@@ -42,7 +51,9 @@ export const linksWebview: Plugin = {
         flashing.extension,
       ]),
     );
-    ctx.on("suggest/trigger", linkSuggestion);
+    ctx.on("suggest/trigger", (at) =>
+      linkSuggestion(at, options.get(ctx)?.useWikilinks === false),
+    );
     const navigate = navigator(ctx);
     const open = linkOpener(ctx, navigate);
     registerNavigation(ctx, navigate);
@@ -54,17 +65,20 @@ export const linksWebview: Plugin = {
     registerLinkClicks(ctx, open);
     registerInsertWikilink(ctx);
     registerCaretFollowing(ctx, open);
+    registerMenuLink(ctx, open);
   },
 };
 
 function linkOpener(ctx: Context, navigate: Navigate): OpenLink {
-  return async (href, wiki, { side = false, tab = false, source } = {}) => {
+  return async (href, wiki, options = {}) => {
+    const { side = false, tab = false, source, create } = options;
     const request = {
       href,
       wiki,
       side,
       tab,
       ...(source === undefined ? {} : { source }),
+      ...(create ? { create } : {}),
     };
     if (ctx.bail("link/click", request)) {
       return true;
@@ -285,40 +299,9 @@ export const wikiLinkRenderer: InlineRenderer = {
     if (!revealed) {
       cx.hide(node.from, from);
       cx.hide(node.to - 2, node.to);
-      if (separator < 0) {
-        pathSeparators(cx, from, node.to - 2);
-      }
     }
   },
 };
-
-/** The ` > ` an unaliased link shows for each `#` of its path, as in Obsidian. */
-class PathSeparator extends WidgetType {
-  override eq(): boolean {
-    return true;
-  }
-  override toDOM(): HTMLElement {
-    const span = document.createElement("span");
-    span.textContent = " > ";
-    return span;
-  }
-}
-
-const PATH_SEPARATOR = new PathSeparator();
-
-/** `Note#Heading#^id` reads `Note > Heading > ^id`; repeated `#`s read one ` > `. */
-function pathSeparators(cx: InlineContext, from: number, to: number): void {
-  const text = cx.state.sliceDoc(from, to);
-  for (const found of text.matchAll(/#+/g)) {
-    const at = from + found.index;
-    const end = at + found[0].length;
-    if (found.index === 0 || end === to) {
-      cx.hide(at, end);
-    } else {
-      cx.replace(at, end, PATH_SEPARATOR);
-    }
-  }
-}
 
 function registerLinkClicks(ctx: Context, open: OpenLink): void {
   const view = ctx.editor.view;

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { agentText, pageReferenceText } from "../../src/shared/agent-text";
+import {
+  agentText,
+  copiedAgentText,
+  pageReferenceText,
+} from "../../src/shared/agent-text";
 
 const source = { path: "papers/attention_v2.pdf" };
 
@@ -95,7 +99,7 @@ test("a region with text quotes it when regions enabled; no image path", () => {
       "",
     ].join("\n"),
   );
-  assert.doesNotMatch(text, /Region image|SHA-256|Source:|#:~:text=/u);
+  assert.doesNotMatch(text, /Region image|SHA-256|Source:|:~:text=/u);
 });
 
 test("a path with spaces, # or parentheses stays one locator token", () => {
@@ -124,5 +128,41 @@ test("a path with a line break stays on the locator's line", () => {
   assert.equal(
     pageReferenceText({ path: "papers/a\r\nb.pdf" }, 3),
     "@papers/a%0D%0Ab.pdf#page=3\n",
+  );
+});
+
+test("a long region or mark is its locator alone: a mark's names its passage, not its box", () => {
+  const region = {
+    kind: "region",
+    page: 3,
+    rect: [72, 410, 292, 436],
+    text: `${"a".repeat(600)}\n${"b".repeat(600)}`,
+  } as const;
+  const passages = [{ page: 3, fragment: { textStart: "a", textEnd: "b" } }];
+  assert.equal(
+    copiedAgentText(region, source, { regionsEnabled: true }),
+    "@papers/attention_v2.pdf#page=3&viewrect=72,410,220,26\n",
+  );
+  assert.equal(
+    copiedAgentText({ ...region, mark: true }, source, {
+      regionsEnabled: true,
+      passages,
+    }),
+    "@papers/attention_v2.pdf#page=3:~:text=a,b\n",
+  );
+});
+
+test("a short selection is copied as before, passage or not", () => {
+  assert.equal(
+    copiedAgentText(
+      {
+        kind: "text",
+        text: "Scaled dot-product attention",
+        pages: [{ page: 3, rects: [[72, 83, 150, 95]] }],
+      },
+      source,
+      { passages: [{ page: 3, fragment: { textStart: "Scaled" } }] },
+    ),
+    "@papers/attention_v2.pdf#page=3\n\n> Scaled dot-product attention\n",
   );
 });

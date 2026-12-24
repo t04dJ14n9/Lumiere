@@ -9,6 +9,7 @@ import {
   type Simulation,
   type SimulationNodeDatum,
 } from "d3-force";
+import { LINK_DISTANCE } from "./placement";
 
 export interface LayoutPoint {
   id: string;
@@ -27,24 +28,25 @@ interface SimNode extends SimulationNodeDatum {
   y: number;
 }
 
-interface StartMessage {
+/** Typed arrays: an object per note costs more than the layout at 10,000. */
+export interface StartMessage {
   type: "start";
-  nodes: LayoutPoint[];
-  edges: LayoutEdge[];
+  /** x and y of each note in turn. */
+  positions: Float32Array;
+  /** The two ends of each line, by place. */
+  edges: Uint32Array;
 }
 
 interface WorkerHost {
   onmessage:
     ((event: MessageEvent<StartMessage | { type: "stop" }>) => void) | null;
-  postMessage(message: unknown): void;
+  postMessage(message: unknown, transfer?: ArrayBuffer[]): void;
 }
 
-/** Rest length. The seed uses a much smaller unit; the view rescales. */
-const LINK_DISTANCE = 30;
 /** Constant, so a hub's many leaves are not given a weaker spring than a bridge. */
 const LINK_STRENGTH = 0.8;
 const CHARGE = -40;
-/** Repulsion fades past this, so a leaf feels its hub and siblings, not the whole vault. */
+/** Past this a small drawing's notes do not repel, so a leaf feels its hub and siblings. */
 const CHARGE_REACH = 220;
 /** Small next to the link length: a floor that stops notes landing on each other. */
 const NODE_RADIUS = 10;
@@ -56,6 +58,15 @@ const VELOCITY_DECAY = 0.35;
 const MIN_TICKS = 90;
 const MAX_TICKS = 340;
 const TICKS_PER_NODE = 1.15;
+/**
+ * Past this a tick takes tens of milliseconds: fewer of them, coarser
+ * repulsion, no collision pass, and fewer positions sent to the page.
+ */
+const LARGE = 2000;
+const LARGE_TICKS = 100;
+/** Barnes-Hut's accuracy: a higher value takes farther cells as one. */
+const LARGE_THETA = 1.6;
+const LARGE_POST_MS = 150;
 
 let scope: WorkerHost | undefined;
 let generation = 0;
@@ -73,7 +84,7 @@ function boot(): void {
     if (!message || message.type === "stop") {
       return;
     }
-    run(message.nodes, message.edges, generation);
+    run(message, generation);
   };
 }
 
@@ -93,6 +104,9 @@ function isDedicatedWorker(): boolean {
  * ring; a few hundred need longer, and a vault does not run without a cap.
  */
 export function tickBudget(count: number): number {
+  if (count > LARGE) {
+    return LARGE_TICKS;
+  }
   const scaled = 50 + Math.round(count * TICKS_PER_NODE);
   if (scaled < MIN_TICKS) {
     return MIN_TICKS;
@@ -103,58 +117,62 @@ export function tickBudget(count: number): number {
   return scaled;
 }
 
-/** Run the whole budget on a copy. The worker posts the same steps in batches. */
-export function settleLayout(
-  points: readonly LayoutPoint[],
-  edges: readonly LayoutEdge[],
-): LayoutPoint[] {
-  const sim = createSimulation(points, edges);
-  if (!sim) {
-    return points.map((point) => ({ ...point }));
+function run({ positions, edges }: StartMessage, token: number): void {
+  const count = positions.length / 2;
+  const points = Array.from({ length: count }, (_, place) => ({
+    id: String(place),
+    x: positions[2 * place]!,
+    y: positions[2 * place + 1]!,
+  }));
+  const lines: LayoutEdge[] = [];
+  for (let at = 0; at + 1 < edges.length; at += 2) {
+    lines.push({ source: String(edges[at]), target: String(edges[at + 1]) });
   }
-  sim.tick(tickBudget(points.length));
-  return publish(sim.nodes());
-}
-
-function run(
-  nodes: readonly LayoutPoint[],
-  edges: readonly LayoutEdge[],
-  token: number,
-): void {
-  const sim = createSimulation(nodes, edges);
+  const sim = createSimulation(points, lines);
   if (!sim) {
-    post(nodes);
     finish(token);
     return;
   }
-  const budget = tickBudget(nodes.length);
-  const batch = nodes.length > 500 ? 8 : 20;
+  tickInBatches(sim, count, token);
+}
+
+function ticksPerTurn(count: number): number {
+  if (count > LARGE) {
+    return 1;
+  }
+  return count > 500 ? 8 : 20;
+}
+
+/** Between batches the worker hears a stop, and the page gets to draw. */
+function tickInBatches(
+  sim: Simulation<SimNode, undefined>,
+  count: number,
+  token: number,
+): void {
+  const budget = tickBudget(count);
+  const batch = ticksPerTurn(count);
+  const interval = count > LARGE ? LARGE_POST_MS : 0;
   let step = 0;
+  let sent = 0;
   const turn = () => {
     if (token !== generation) {
       return;
     }
-    step = advance(sim, step, Math.min(batch, budget - step));
-    if (token !== generation) {
-      return;
+    const ticks = Math.min(batch, budget - step);
+    sim.tick(ticks);
+    step += ticks;
+    const done = step >= budget;
+    if (done || performance.now() - sent >= interval) {
+      post(sim.nodes());
+      sent = performance.now();
     }
-    if (step >= budget) {
+    if (done) {
       finish(token);
       return;
     }
     setTimeout(turn, 0);
   };
   turn();
-}
-
-function advance(
-  sim: Simulation<SimNode, undefined>,
-  step: number,
-  count: number,
-): number {
-  sim.tick(count);
-  post(publish(sim.nodes()));
-  return step + count;
 }
 
 function finish(token: number): void {
@@ -164,8 +182,13 @@ function finish(token: number): void {
   scope?.postMessage({ type: "done" });
 }
 
-function post(positions: readonly LayoutPoint[]): void {
-  scope?.postMessage({ type: "positions", positions });
+function post(nodes: readonly SimNode[]): void {
+  const positions = new Float32Array(2 * nodes.length);
+  nodes.forEach((node, place) => {
+    positions[2 * place] = node.x;
+    positions[2 * place + 1] = node.y;
+  });
+  scope?.postMessage({ type: "positions", positions }, [positions.buffer]);
 }
 
 function createSimulation(
@@ -194,10 +217,11 @@ function attachForces(
   sim: Simulation<SimNode, undefined>,
   links: LayoutEdge[],
 ): void {
+  const large = sim.nodes().length > LARGE;
   sim
     .force("link", linkForce(links))
-    .force("charge", chargeForce())
-    .force("collide", collideForce())
+    .force("charge", chargeForce(large))
+    .force("collide", large ? null : collideForce())
     .force("center", forceCenter(0, 0))
     .force("x", forceX(0).strength(GRAVITY))
     .force("y", forceY(0).strength(GRAVITY));
@@ -210,11 +234,16 @@ function linkForce(links: LayoutEdge[]) {
     .strength(LINK_STRENGTH);
 }
 
-function chargeForce() {
+/**
+ * A large drawing takes coarse cells, and then no reach: a cell dropped by
+ * where its centre lies leaves arcs of that radius in the drawing.
+ */
+function chargeForce(large: boolean) {
   return forceManyBody<SimNode>()
     .strength(CHARGE)
-    .distanceMax(CHARGE_REACH)
-    .distanceMin(1);
+    .distanceMax(large ? Infinity : CHARGE_REACH)
+    .distanceMin(1)
+    .theta(large ? LARGE_THETA : 0.9);
 }
 
 function collideForce() {
@@ -268,8 +297,4 @@ function joins(edge: LayoutEdge, ids: ReadonlySet<string>): boolean {
     return false;
   }
   return ids.has(edge.source) && ids.has(edge.target);
-}
-
-function publish(nodes: readonly SimNode[]): LayoutPoint[] {
-  return nodes.map((node) => ({ id: node.id, x: node.x, y: node.y }));
 }

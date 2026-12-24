@@ -27,8 +27,8 @@ function extractTokens(raw: unknown): string[] {
 }
 
 /**
- * Extract sanitized CSS class names from `cssclasses` (and legacy `cssclass`)
- * in parsed YAML frontmatter values, matching Obsidian's `JT(frontmatter)`.
+ * Extract sanitized CSS class names from `cssclasses` in parsed YAML
+ * frontmatter values, matching Obsidian's `JT(frontmatter)`.
  */
 export function frontmatterCssClasses(
   values: Record<string, unknown> | undefined,
@@ -39,8 +39,7 @@ export function frontmatterCssClasses(
   const seen = new Set<string>();
   const result: string[] = [];
   for (const [key, value] of Object.entries(values)) {
-    const normalized = key.toLowerCase();
-    if (normalized !== "cssclasses" && normalized !== "cssclass") {
+    if (key.toLowerCase() !== "cssclasses") {
       continue;
     }
     for (const token of extractTokens(value)) {

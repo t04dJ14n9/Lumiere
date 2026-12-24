@@ -17,6 +17,7 @@ export class PropertyElement extends EventTarget {
   className = "";
   id = "";
   innerHTML = "";
+  style: Record<string, string> = {};
   parentElement: PropertyElement | null = null;
   children: PropertyElement[] = [];
   ownerDocument: PropertyDocument;

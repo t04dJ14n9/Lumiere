@@ -8,5 +8,4 @@ export default defineManifest({
   defaultEnabled: false,
   surfaces: ["host", "webview"],
   capabilities: ["editorChrome"],
-  needs: ["git"],
 } as const);

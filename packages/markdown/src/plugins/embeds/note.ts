@@ -1,4 +1,5 @@
 import { nestedAncestry } from "./budget";
+import { noteName } from "./missing";
 import { noteFragment } from "../../markdown/metadata/fragments";
 import { t } from "@workshop/l10n";
 
@@ -51,4 +52,22 @@ export function embeddedNote(
     ancestry: nestedAncestry(ancestry, key),
     sourceLine: text.slice(0, selection.from).split("\n").length - 1,
   };
+}
+
+/**
+ * An embed's content, under the note's name when it shows the whole note: a
+ * heading or block is only part of it and goes untitled.
+ */
+export function withNoteTitle(
+  content: HTMLElement,
+  target: string,
+  source: string,
+): HTMLElement[] {
+  if (/#./.test(target)) {
+    return [content];
+  }
+  const title = document.createElement("div");
+  title.className = "note-embed-title";
+  title.textContent = noteName(source) ?? "";
+  return [title, content];
 }

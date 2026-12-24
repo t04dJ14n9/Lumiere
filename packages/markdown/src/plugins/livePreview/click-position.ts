@@ -4,13 +4,15 @@ import { EditorView, ViewPlugin } from "@codemirror/view";
 import type { MouseSelectionStyle, ViewUpdate } from "@codemirror/view";
 import { CLICK_DRAG_PX, latchClickDrag } from "../../webview/ui/block-pointer";
 import { prepareRenderedActions } from "../../webview/ui/rendered-interaction";
+import { hybridInline } from "./inline-plugin";
+import { outsideMarks, takeHiddenMarks } from "./hidden-marks";
 
 /**
  * Map a screen point to a document offset via the browser caret API.
  * More accurate than CodeMirror's `posAtCoords` for soft-wrapped CJK / wide
  * glyphs when the line also carries Live Preview hide decorations.
  */
-function domCaretPosition(
+export function domCaretPosition(
   view: EditorView,
   point: { clientX: number; clientY: number },
 ): number | undefined {
@@ -19,11 +21,28 @@ function domCaretPosition(
   if (!caret || !view.contentDOM.contains(caret.startContainer)) {
     return undefined;
   }
+  if (isOutsideBlock(caret.startContainer, point.clientY)) {
+    return undefined;
+  }
   try {
     return view.posAtDOM(caret.startContainer, caret.startOffset);
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Above or below a rendered block the browser answers with the start of the
+ * block, on its own source line, which would put the caret before an embed.
+ */
+function isOutsideBlock(node: Node, clientY: number): boolean {
+  if (node.nodeType !== 1) {
+    return false;
+  }
+  const box = (node as Element)
+    .closest(".hybrid-block")
+    ?.getBoundingClientRect();
+  return box !== undefined && (clientY < box.top || clientY > box.bottom);
 }
 
 /** Whether a settled pointer click should adopt the browser caret offset. */
@@ -88,10 +107,20 @@ export function shouldApplySettledPointerCorrection(input: {
   return input.currentEmpty && input.currentHead === candidate.head;
 }
 
+/** Where a click at `at` puts the caret, past the marks hidden as drawn now. */
+function clickTarget(view: EditorView, at: number): number {
+  const drawn = view.plugin(hybridInline)?.decorations;
+  return drawn ? outsideMarks(view.state, drawn, at) : at;
+}
+
 type Press = {
   x: number;
   y: number;
   dragged: boolean;
+  /** Shift was held: the press stretches the selection to where it lands. */
+  extends: boolean;
+  /** A drag or a Shift-click selected text. */
+  selected?: boolean;
   /** CM head / DOM caret from select.pointer; applied only after release. */
   candidate: PointerClickCandidate | null;
 };
@@ -123,6 +152,7 @@ class ClickPositionSync {
             x: event.clientX,
             y: event.clientY,
             dragged: false,
+            extends: event.shiftKey,
             candidate: null,
           }
         : null;
@@ -143,11 +173,32 @@ class ClickPositionSync {
     // a candidate, then apply only once the gesture is known to be a click.
     queueMicrotask(() => {
       this.press = null;
-      if (active && this.view.dom.isConnected) {
-        this.applySettledCorrection(active);
+      if (!active || !this.view.dom.isConnected) {
+        return;
       }
+      if (active.selected) {
+        this.takeSelectedMarks();
+      }
+      this.applySettledCorrection(active);
     });
   };
+
+  /** Still drawn as at the press: the release has not revealed anything yet. */
+  private takeSelectedMarks(): void {
+    const { state } = this.view;
+    const drawn = this.view.plugin(hybridInline)?.decorations;
+    const { main, ranges } = state.selection;
+    if (!drawn || ranges.length > 1) {
+      return;
+    }
+    const taken = takeHiddenMarks(state, drawn, main);
+    if (taken.from !== main.from || taken.to !== main.to) {
+      this.view.dispatch({
+        selection: EditorSelection.create([taken]),
+        userEvent: "select",
+      });
+    }
+  }
 
   private applySettledCorrection(active: Press): void {
     const selection = this.view.state.selection.main;
@@ -163,8 +214,12 @@ class ClickPositionSync {
     ) {
       return;
     }
+    const { domPos } = active.candidate;
     this.view.dispatch({
-      selection: EditorSelection.cursor(active.candidate.domPos),
+      selection: EditorSelection.cursor(
+        domPos,
+        rowSide(this.view, domPos, active.y),
+      ),
       scrollIntoView: false,
     });
   }
@@ -173,10 +228,14 @@ class ClickPositionSync {
     const active = this.press;
     if (
       !active ||
-      active.dragged ||
       !update.selectionSet ||
       !update.transactions.some((tr) => tr.isUserEvent("select.pointer"))
     ) {
+      return;
+    }
+    const { empty } = update.state.selection.main;
+    if (active.dragged || (active.extends && !empty)) {
+      active.selected = true;
       return;
     }
     // Record only — never dispatch here. CM mouse-selection still owns the
@@ -193,13 +252,14 @@ class ClickPositionSync {
       return null;
     }
     const head = state.selection.main.head;
-    const domPos = domCaretPosition(this.view, {
+    const landed = domCaretPosition(this.view, {
       clientX: active.x,
       clientY: active.y,
     });
-    if (domPos === undefined) {
+    if (landed === undefined) {
       return null;
     }
+    const domPos = clickTarget(this.view, landed);
     const sameLine =
       state.doc.lineAt(domPos).number === state.doc.lineAt(head).number;
     return { head, domPos, sameLine, doc: state.doc };
@@ -215,6 +275,15 @@ class ClickPositionSync {
 export const clickPositionSync = ViewPlugin.fromClass(ClickPositionSync);
 
 /**
+ * The side of `pos` drawn on the row at `clientY`. At a wrap point one offset
+ * ends a row and starts the next, and only the caret's side tells them apart.
+ */
+function rowSide(view: EditorView, pos: number, clientY: number): -1 | 1 {
+  const after = view.coordsAtPos(pos, 1);
+  return after && clientY >= after.top && clientY <= after.bottom ? 1 : -1;
+}
+
+/**
  * Where a press or drag lands: the browser caret's offset when it is on the
  * same source line as CodeMirror's, else CodeMirror's. On a wrapped line whose
  * hidden markers are empty widgets (a heading with inline code), `posAtCoords`
@@ -223,19 +292,21 @@ export const clickPositionSync = ViewPlugin.fromClass(ClickPositionSync);
 function pointerPosition(
   view: EditorView,
   event: { clientX: number; clientY: number },
-): number {
-  const fallback = view.posAtCoords(
+): { pos: number; assoc: -1 | 1 } {
+  const fallback = view.posAndSideAtCoords(
     { x: event.clientX, y: event.clientY },
     false,
   );
   const domPos = domCaretPosition(view, event);
-  if (domPos === undefined) {
+  const { doc } = view.state;
+  if (
+    domPos === undefined ||
+    domPos === fallback.pos ||
+    doc.lineAt(domPos).number !== doc.lineAt(fallback.pos).number
+  ) {
     return fallback;
   }
-  const { doc } = view.state;
-  return doc.lineAt(domPos).number === doc.lineAt(fallback).number
-    ? domPos
-    : fallback;
+  return { pos: domPos, assoc: rowSide(view, domPos, event.clientY) };
 }
 
 /**
@@ -256,10 +327,16 @@ export const pointerDragPosition = EditorView.mouseSelectionStyle.of(
     ) {
       return null;
     }
-    let anchor = pointerPosition(view, event);
+    let anchor = pointerPosition(view, event).pos;
     return {
-      get: (current) =>
-        EditorSelection.single(anchor, pointerPosition(view, current)),
+      get: (current) => {
+        const { pos, assoc } = pointerPosition(view, current);
+        return EditorSelection.create([
+          pos === anchor
+            ? EditorSelection.cursor(clickTarget(view, pos), assoc)
+            : EditorSelection.range(anchor, pos),
+        ]);
+      },
       update: (update) => {
         if (update.docChanged) {
           anchor = update.changes.mapPos(anchor);

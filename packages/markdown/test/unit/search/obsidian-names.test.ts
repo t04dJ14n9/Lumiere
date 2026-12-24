@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileSearch } from "../../../src/markdown/search/evaluate";
+import { compileSearch } from "../../support/compile-search";
 
 // Measured with Obsidian's search over the same notes in a throwaway vault
 // (2026-10-17).

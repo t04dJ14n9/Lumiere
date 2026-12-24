@@ -3,6 +3,7 @@ import { require as requireTs } from "tsx/cjs/api";
 import { checkFirstViewInputs } from "./first-view-inputs.mjs";
 import { staticGraph, outputOfEntry } from "./static-graph.mjs";
 import { prismPlugin } from "./prism.mjs";
+import { stripContributions } from "./strip-contributions.mjs";
 import { featureChunks } from "./feature-chunks.mjs";
 import { mergeEntryGraph } from "./merge-entry-graph.mjs";
 import {
@@ -52,16 +53,39 @@ const webview = {
   target: "chrome120",
   // The PDF embeds run the engine in the editor's own thread (its page allows
   // no workers), so the engine's worker is left out of the lazy chunks.
-  plugins: [prismPlugin, embedPdfStubs({ workerSource: true })],
+  plugins: [
+    prismPlugin,
+    stripContributions,
+    embedPdfStubs({ workerSource: true }),
+  ],
+};
+/**
+ * Leaves the import of every Lucide icon to the page: bundled with the editor,
+ * those icons would join the module its few come from, and so the first load.
+ */
+const separateIcons = {
+  name: "separate-icons",
+  setup(build) {
+    build.onResolve({ filter: /^\.\/lucide-icons$/ }, () => ({
+      path: "./lucide-icons.js",
+      external: true,
+    }));
+  },
 };
 const builds = [
   {
     ...webview,
-    plugins: [...webview.plugins, markdownLanguage],
+    plugins: [...webview.plugins, markdownLanguage, separateIcons],
     entryPoints: { editor: "src/webview/main.ts" },
   },
   { ...webview, entryPoints: { diff: "src/webview/diff/main.ts" } },
   { ...webview, entryPoints: { graph: "src/webview/graph/main.ts" } },
+  // Every Lucide icon, fetched by a base's first icon() (ui/lucide-icon.ts).
+  {
+    ...webview,
+    splitting: false,
+    entryPoints: { "lucide-icons": "src/webview/ui/lucide-icons.ts" },
+  },
   // A blob worker cannot import a sibling chunk, so this file is one script.
   {
     ...webview,

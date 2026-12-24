@@ -14,6 +14,7 @@ import type { MarkdownService } from "../dialect/api";
 import type { BlockRenderer } from "../livePreview/api";
 import { tablesWebview } from "./webview";
 import { TableWidget } from "./widget";
+import { withFindBar } from "../../../test/unit/support/find-bar";
 
 type Root = ReturnType<typeof createRoot>;
 
@@ -108,6 +109,7 @@ async function startTables(before?: (root: Root) => void) {
   return {
     root,
     fiber,
+    view,
     renderers,
     extensions,
     commands,
@@ -127,19 +129,55 @@ const block = {
   to: 33,
 };
 
+test("only a table holding a match of the find bar shows its source, as in Obsidian", async () => {
+  const tables = await startTables();
+  const doc = `${block.source}\n\n3`;
+  const showsSource = (state: EditorState) =>
+    tables.renderers[0]!.showSource!(state, block);
+  const inCell = EditorState.create({ doc, selection: { anchor: 27 } });
+  assert.equal(showsSource(inCell), false);
+  assert.equal(showsSource(withFindBar(inCell, "2")), true);
+  assert.equal(showsSource(withFindBar(inCell, "3")), false);
+  await tables.root.dispose();
+});
+
 test("tables always register a widget and own their document-entry keys and commands", async () => {
   const tables = await startTables();
   const { renderers, extensions, commands } = tables;
   assert.equal(tables.fiber.state, "active");
   assert.equal(renderers[0]!.editing, "widget");
-  assert.equal(renderers[0]!.showSource, undefined);
   const state = EditorState.create({ extensions });
   assert.deepEqual(
     state
       .facet(keymap)
       .flatMap((bindings) => bindings.map((binding) => binding.key)),
-    ["ArrowUp", "ArrowDown"],
+    [
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "Mod-ArrowLeft",
+      "Mod-ArrowRight",
+      "Backspace",
+      "Shift-Backspace",
+      "Mod-Backspace",
+      undefined, // Cmd-Backspace, bound on macOS only.
+      "Delete",
+      "Mod-Delete",
+      // The Emacs keys CodeMirror binds on macOS only.
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ],
   );
+  const macKeys = state
+    .facet(keymap)
+    .flatMap((bindings) => bindings.map((binding) => binding.mac));
+  for (const key of ["Ctrl-b", "Ctrl-f", "Ctrl-h", "Ctrl-d", "Ctrl-k"]) {
+    assert.ok(macKeys.includes(key), key);
+  }
   assert.ok(commands.has("editor:insert-table"));
   assert.equal(await commands.get("editor:insert-table")!(), true);
   const document = tables.document();
@@ -214,5 +252,22 @@ test("a table menu action that fails is reported on the table", async () => {
   // The menu logs the rejection; the table shows its message.
   await assert.rejects(async () => paste.run!(), /Paste again/);
   assert.deepEqual(reported, ["The table changed. Paste again."]);
+  await tables.dispose();
+});
+
+test("Insert Table goes on into the new table only when the note has the focus", async () => {
+  const tables = await startTables();
+  const lookups: string[] = [];
+  Object.assign(tables.view.dom, {
+    querySelectorAll: (selector: string) => {
+      lookups.push(selector);
+      return [];
+    },
+  });
+  await tables.commands.get("editor:insert-table")!();
+  assert.deepEqual(lookups, []);
+  Object.assign(tables.view, { hasFocus: true });
+  await tables.commands.get("editor:insert-table")!();
+  assert.deepEqual(lookups, [".hybrid-table"]);
   await tables.dispose();
 });

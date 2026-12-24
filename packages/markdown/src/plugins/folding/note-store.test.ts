@@ -134,7 +134,7 @@ test("a fold in panel A is folded in panel B when B opens the note", async (t) =
   );
   await assert.rejects(
     a.client.call(protocol, "save", {
-      folds: [{ from: 9, to: 3 }],
+      folds: [{ from: 9, to: 3, edges: ["b", "a"] }],
       claim: true,
     }),
   );

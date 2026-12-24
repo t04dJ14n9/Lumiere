@@ -45,12 +45,13 @@ export function memoryVaults(notes: Record<string, string>, root = ROOT) {
   const vault: Vault = {
     index,
     settled: async () => {},
+    listed: async () => {},
     pathOf: (uri) =>
       uri.startsWith(`${root}/`)
         ? decodeURI(uri.slice(root.length + 1))
         : undefined,
   };
-  const opened: { uri: string; offset?: number }[] = [];
+  const opened: { uri: string; offset?: number; fragment?: string }[] = [];
   const vaults: Vaults = {
     forDocument: async () => vault,
     forWorkspace: async () => vault,
@@ -63,10 +64,14 @@ export function memoryVaults(notes: Record<string, string>, root = ROOT) {
       opened.push({
         uri,
         ...(options?.offset === undefined ? {} : { offset: options.offset }),
+        ...(options?.fragment === undefined
+          ? {}
+          : { fragment: options.fragment }),
       });
     },
     all: () => [vault],
     hasRootMarker: async () => true,
+    rootOf: async () => root,
   };
   return { vaults, index, texts, opened };
 }
@@ -87,6 +92,12 @@ export function fakeViews(
       message: string | undefined;
       disposed: boolean;
       visible: boolean;
+      /** The row the reader has selected. */
+      selected?: TreeNode | undefined;
+      /** The rows the plugin revealed, in order. */
+      revealed?: TreeNode[];
+      /** The reader opens or closes a row. */
+      toggle?(node: TreeNode, isExpanded: boolean): void;
       /** Show or hide the view, as the reader expanding or collapsing it does. */
       show(visible: boolean): void;
     }
@@ -117,8 +128,16 @@ export function fakeViews(
   const views: WorkbenchViews = {
     tree(id, source) {
       const listeners = new Set<(visible: boolean) => void>();
+      const expansion = new Set<
+        (node: TreeNode, isExpanded: boolean) => void
+      >();
       const record = {
         source,
+        selected: undefined as TreeNode | undefined,
+        revealed: [] as TreeNode[],
+        toggle(node: TreeNode, isExpanded: boolean) {
+          expansion.forEach((listener) => listener(node, isExpanded));
+        },
         message: undefined as string | undefined,
         disposed: false,
         visible: viewsVisible,
@@ -131,11 +150,23 @@ export function fakeViews(
       return {
         refresh() {},
         setMessage: (message) => (record.message = message),
-        async reveal() {},
+        async reveal(node) {
+          record.revealed.push(node);
+        },
         async expand() {},
-        async collapse() {},
+        async collapseAll() {},
+        keepsExpansion: true,
+        onExpansionChanged(listener) {
+          expansion.add(listener);
+          return () => {
+            expansion.delete(listener);
+          };
+        },
         get visible() {
           return record.visible;
+        },
+        get selected() {
+          return record.selected;
         },
         onVisibilityChanged: (listener) => {
           listeners.add(listener);

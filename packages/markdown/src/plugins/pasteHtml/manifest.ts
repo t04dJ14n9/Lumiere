@@ -7,5 +7,24 @@ export default defineManifest({
   kind: "feature",
   defaultEnabled: true,
   surfaces: ["webview"],
-  capabilities: ["editing", "clipboard"],
+  capabilities: ["editing", "clipboard", "commands"],
+  contributes: {
+    commands: [
+      {
+        id: "pasteAsPlainText",
+        title: "Paste as Plain Text",
+        editorCommand: "editor:paste-plain-text",
+        palette: false,
+      },
+    ],
+    menus: [
+      {
+        command: "pasteAsPlainText",
+        location: "webview/context",
+        // With VS Code's Cut, Copy and Paste, and left out with them on a link.
+        when: "webviewSection == 'markdownContent' && !vscodian.markdown.hidesCaretItems",
+        group: "5_cutcopypaste@4",
+      },
+    ],
+  },
 });

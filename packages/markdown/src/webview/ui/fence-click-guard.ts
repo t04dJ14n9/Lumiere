@@ -6,6 +6,7 @@ import {
   isBlockControl,
   latchClickDrag,
 } from "./block-pointer";
+import { uprightSelection } from "./upright-selection";
 
 /**
  * Whether a primary mousedown that missed the widget DOM maps into a replaced
@@ -22,11 +23,14 @@ export function shouldGuardFenceMouseDown(input: {
   blockTo: number;
   modified?: boolean;
   onChrome?: boolean;
+  /** A miss above or below the block is a click on the note, not its margin. */
+  aboveOrBelow?: boolean;
 }): boolean {
   if (
     input.button !== 0 ||
     input.onControl ||
     input.targetInsideShell ||
+    input.aboveOrBelow ||
     input.pos === null ||
     input.modified ||
     input.onChrome
@@ -104,14 +108,8 @@ export function resolveFenceGuardSelection(input: {
   return null;
 }
 
-const setFenceGuardSelection = StateEffect.define<EditorSelection | null>();
-
-/** Test helper: arm or clear the mapped fence-restore selection. */
-export function setFenceGuardSelectionEffect(
-  value: EditorSelection | null,
-): ReturnType<typeof setFenceGuardSelection.of> {
-  return setFenceGuardSelection.of(value);
-}
+export const setFenceGuardSelection =
+  StateEffect.define<EditorSelection | null>();
 
 /**
  * Armed fence-restore selection; mapped through `tr.changes` like
@@ -152,7 +150,7 @@ function clearFenceGuardSelection(view: EditorView): void {
 
 /**
  * Scrollbar / gutter / non-content chrome. Clicks here must not arm the fence
- * restore (and previously must not have been preventDefault'd).
+ * restore.
  */
 function isEditorChromeTarget(
   view: {
@@ -299,10 +297,12 @@ class FenceClickGuard {
       return false;
     }
     const pos = this.view.posAtCoords({ x: event.clientX, y: event.clientY });
+    const box = this.shell.getBoundingClientRect();
     return shouldGuardFenceMouseDown({
       button: event.button,
       onControl: isBlockControl(this.shell, event.target),
       targetInsideShell: eventTargetInside(this.shell, event.target),
+      aboveOrBelow: event.clientY < box.top || event.clientY > box.bottom,
       pos: pos ?? null,
       ...offsets,
       modified: isModified(event),
@@ -325,7 +325,11 @@ class FenceClickGuard {
     });
     const effects = mapped ? [setFenceGuardSelection.of(null)] : [];
     if (selection) {
-      view.dispatch({ selection, scrollIntoView: false, effects });
+      view.dispatch({
+        selection: uprightSelection(selection),
+        scrollIntoView: false,
+        effects,
+      });
     } else if (effects.length) {
       // Doc changed while held and no mapped selection — skip stale coords.
       view.dispatch({ effects });

@@ -1,54 +1,49 @@
 import {
-  copyCells,
-  copyCellsHtml,
-  copyCellsMarkdown,
-  copyCellsObsidian,
-  pastedCells,
-  pastedMarkdownCells,
-  pastedObsidianRows,
+  blockFlavours,
+  cellFlavours,
+  shownCellText,
+  type Flavours,
 } from "../../markdown/tables/clipboard-formats";
 import {
-  parseTable,
   rangeTexts,
-  toggleMarker,
+  rectangle,
   writeCells,
-  type CellPosition,
   type CellRange,
 } from "../../markdown/tables/model";
 
 import type { TableGrid } from "./grid";
 import type { CellProjection } from "./projection";
+import { sameCell } from "./grid";
 import type { TableSelection } from "./selection";
 import type { TableEnvironment } from "./environment";
+import { CellPaste, isCurrentCellSession } from "./cell-paste";
 import { t } from "@workshop/l10n";
-
-interface CellSessionSnapshot {
-  revision: number;
-  active: Partial<CellPosition>;
-}
-
-function isCurrentCellSession(
-  projection: Pick<CellProjection, "sessionRevision" | "active">,
-  snapshot: CellSessionSnapshot,
-): boolean {
-  return (
-    snapshot.revision === projection.sessionRevision &&
-    snapshot.active.row === projection.active?.row &&
-    snapshot.active.column === projection.active?.column
-  );
-}
 
 /** Clipboard and formatting operations over cell text or a rectangular range. */
 export class TableClipboard {
+  readonly pasting: CellPaste;
+  /** Cut removes whole rows or columns; false leaves them to be emptied. */
+  removeLines?: (range: CellRange, back: boolean) => boolean;
+
   constructor(
     private readonly grid: TableGrid,
     private readonly projection: CellProjection,
     private readonly selection: TableSelection,
     private readonly environment: Pick<
       TableEnvironment,
-      "copy" | "paste" | "wrap" | "clearFormatting" | "canFormat"
+      | "copy"
+      | "browserCopy"
+      | "cellHtml"
+      | "convertPaste"
+      | "paste"
+      | "wrap"
+      | "toggleFormatting"
+      | "clearFormatting"
+      | "canFormat"
     >,
-  ) {}
+  ) {
+    this.pasting = new CellPaste(grid, projection, selection, environment);
+  }
 
   get canFormat(): boolean {
     return this.environment.canFormat;
@@ -58,8 +53,10 @@ export class TableClipboard {
   private get isReadOnly(): boolean {
     return this.grid.outer.state.readOnly;
   }
+
   keyDown(event: KeyboardEvent): void {
     const range = this.selection.range;
+    const key = event.key.toLowerCase();
     if (
       !range ||
       event.defaultPrevented ||
@@ -67,118 +64,97 @@ export class TableClipboard {
       event.altKey ||
       event.shiftKey ||
       !(event.metaKey || event.ctrlKey) ||
-      event.key.toLowerCase() !== "c"
+      (key !== "c" && key !== "x")
     ) {
       return;
     }
-    // Grid selection focuses a non-editable element with no DOM text range.
-    // Chromium may never emit copy there; the host also owns native clipboard
-    // access in VS Code. Claim the key so forwarding cannot overwrite the TSV.
+    // Claim the key so VS Code's forwarding does not copy a second time.
     event.preventDefault();
     event.stopPropagation();
-    void this.environment.copy(copyCells(this.grid.model, range));
+    void this.copyFromMenu(range, key === "x");
   }
 
+  /** A copy or cut event while cells are selected: every flavour, from here. */
   copy(event: ClipboardEvent, cut: boolean): void {
-    if (!this.selection.range || !event.clipboardData) {
-      return;
-    }
-    event.preventDefault();
     const range = this.selection.range;
-    const model = this.grid.model;
-    // The four flavors Obsidian offers for a copied table: TSV as text/plain
-    // for spreadsheets, Markdown and HTML for notes, and obsidian/table rows,
-    // which a table paste reads back cell for cell.
-    event.clipboardData.setData("text/plain", copyCells(model, range));
-    event.clipboardData.setData(
-      "text/markdown",
-      copyCellsMarkdown(model, range),
-    );
-    event.clipboardData.setData("text/html", copyCellsHtml(model, range));
-    event.clipboardData.setData(
-      "obsidian/table",
-      JSON.stringify(copyCellsObsidian(model, range)),
-    );
-    if (cut) {
-      this.grid.replace(writeCells(model, range, [[""]]));
-    }
-  }
-
-  paste(event: ClipboardEvent): void {
-    if (event.defaultPrevented) {
-      return;
-    }
-    const data = event.clipboardData;
-    const range =
-      this.selection.range ??
-      (this.projection.active && {
-        anchor: this.projection.active,
-        head: this.projection.active,
-      });
-    if (!data || !range) {
-      return;
-    }
-    const rows = pastedObsidianRows(data.getData("obsidian/table"));
-    if (rows) {
-      event.preventDefault();
-      this.grid.replace(writeCells(this.grid.model, range, rows));
-      return;
-    }
-    const text =
-      data.getData("text/plain") || data.getData("text/markdown") || "";
-    if (!this.selection.range && !/[\t\r\n|]/.test(text)) {
+    if (!range || !event.clipboardData) {
       return;
     }
     event.preventDefault();
-    this.pasteText(text, range);
+    for (const [type, value] of this.flavours(range)) {
+      event.clipboardData.setData(type, value);
+    }
+    if (cut) {
+      this.remove(range, true);
+    }
+  }
+
+  /** As in Obsidian there is no table of one cell: it copies as its text. */
+  private flavours(range: CellRange): Flavours {
+    const render = this.environment.cellHtml;
+    return sameCell(range.anchor, range.head)
+      ? cellFlavours(rangeTexts(this.grid.model, range)[0]![0]!, render)
+      : blockFlavours(this.grid.model, range, render);
   }
 
   /**
-   * Write pasted text into the range: a Markdown table cell for cell, other
-   * text split at tabs and lines. Plain text is never read as a table.
+   * What Cut, Backspace (`back`) and Delete take from selected cells: whole
+   * rows or columns, else their text, with the caret left in the block's
+   * first cell (Delete: its last).
    */
-  pasteText(text: string, range: CellRange, plainText = false): void {
-    if (!text) {
+  remove(range: CellRange, back: boolean): void {
+    if (this.isReadOnly || this.removeLines?.(range, back)) {
       return;
     }
-    const cells =
-      !plainText && looksLikeMarkdownTable(text)
-        ? pastedMarkdownCells(text)
-        : pastedCells(text);
-    this.grid.replace(writeCells(this.grid.model, range, cells));
+    this.clearCells(range);
+    const { top, left, bottom, right } = rectangle(range);
+    this.projection.open(
+      back ? { row: top, column: left } : { row: bottom, column: right },
+      0,
+    );
   }
 
   /**
-   * Menu Copy or Cut. A Cut clears only after the clipboard has the text, and
-   * only if the table or cell still holds what was copied; a write that fails
-   * keeps the cells. Copy does not wait for the clipboard.
+   * Copy or Cut by the menu or a key: the browser's own command, whose event
+   * the table or the open cell fills with every flavour. Only when that is
+   * refused does the host's clipboard take the text.
    */
   async copyFromMenu(range: CellRange, cut: boolean): Promise<void> {
-    const context = this.environment;
-    const inner = this.projection.inner;
+    const inner = this.selection.range ? undefined : this.projection.inner;
+    // A menu removes its focused DOM before the action runs: restore focus,
+    // which also names the table or cell the event is for.
+    (inner ?? this.grid.root).focus();
+    if (this.environment.browserCopy(cut ? "cut" : "copy")) {
+      return;
+    }
     const selection = inner?.state.selection.main;
-    if (!this.selection.range && inner && selection && !selection.empty) {
-      const text = inner.state.sliceDoc(selection.from, selection.to);
-      if (!cut) {
-        void context.copy(text);
-        inner.focus();
-        return;
-      }
-      await this.cutCellText(inner, text);
+    if (!inner || !selection || selection.empty) {
+      await this.copyCellsThroughHost(range, cut);
       return;
     }
-    const text = copyCells(this.grid.model, range);
+    const text = inner.state.sliceDoc(selection.from, selection.to);
     if (!cut) {
-      void context.copy(text);
-      (this.projection.inner ?? this.grid.outer).focus();
+      void this.environment.copy(shownCellText(text));
       return;
     }
-    // Menus remove their focused DOM before the action runs: restore focus so
-    // blur cleanup does not close the table while the clipboard is written.
-    (this.projection.inner ?? this.grid.outer).focus();
-    const expected = this.grid.block.source;
+    await this.cutCellText(inner, text);
+  }
+
+  private async copyCellsThroughHost(
+    range: CellRange,
+    cut: boolean,
+  ): Promise<void> {
     const grid = this.selection.range;
-    if (!(await context.copy(text))) {
+    // A cell the menu was opened on copies as its text.
+    const [, text] = this.flavours(range)[0]!;
+    if (!cut) {
+      void this.environment.copy(text);
+      return;
+    }
+    // The Cut clears only after the clipboard has the text, and only if the
+    // table still holds what was copied; a write that fails keeps the cells.
+    const expected = this.grid.block.source;
+    if (!(await this.environment.copy(text))) {
       return;
     }
     if (expected !== this.grid.block.source || grid !== this.selection.range) {
@@ -186,7 +162,30 @@ export class TableClipboard {
         t("The table or selection changed before Cut completed. Cut again."),
       );
     }
-    this.clearCells(range);
+    // A cell the menu was opened on is emptied, never a whole row or column.
+    if (grid) {
+      this.remove(range, true);
+    } else {
+      this.clearCells(range);
+    }
+  }
+
+  /** A copy, cut or paste while cells are selected and the table has the focus. */
+  route(event: ClipboardEvent): void {
+    const { root } = this.grid;
+    if (
+      !this.selection.range ||
+      !root.contains(root.ownerDocument.activeElement)
+    ) {
+      return;
+    }
+    if (event.type !== "paste") {
+      this.copy(event, event.type === "cut");
+    } else if (this.pasting.paste(event)) {
+      event.preventDefault();
+    }
+    // The note must not act on it too, wherever the browser sent it.
+    event.stopPropagation();
   }
 
   /**
@@ -206,7 +205,7 @@ export class TableClipboard {
       revision: this.projection.sessionRevision,
       active: { ...this.projection.active },
     };
-    if (!(await this.environment.copy(text))) {
+    if (!(await this.environment.copy(shownCellText(text)))) {
       inner.focus();
       return;
     }
@@ -224,7 +223,6 @@ export class TableClipboard {
       inner.dispatch(inner.state.replaceSelection(""));
     }
     inner.focus();
-    return;
   }
 
   async pasteFromMenu(range: CellRange, plainText = false): Promise<void> {
@@ -264,33 +262,9 @@ export class TableClipboard {
         ),
       );
     }
-    this.insertPasted(text, range, plainText);
-  }
-
-  /**
-   * Paste's write: one line of text into the open cell, anything else over
-   * the cells. Nothing when the note turned read-only while the clipboard
-   * was read: no cell closes and the selection stays.
-   */
-  private insertPasted(text: string, range: CellRange, plainText: boolean) {
-    if (this.isReadOnly) {
-      return;
-    }
-    if (
-      this.projection.inner &&
-      !this.selection.range &&
-      !/[\t\r\n]/.test(text)
-    ) {
-      this.projection.inner.dispatch(
-        this.projection.inner.state.replaceSelection(text),
-      );
-      this.projection.inner.focus();
-    } else {
-      this.projection.close();
-      this.selection.range = range;
-      this.pasteText(text, range, plainText);
-      this.selection.highlight();
-      this.grid.root.focus();
+    // The note may have turned read-only while the clipboard was read.
+    if (!this.isReadOnly) {
+      this.pasting.pasteText(text, range, plainText);
     }
   }
 
@@ -335,17 +309,10 @@ export class TableClipboard {
       row.map((text) =>
         marker === null
           ? this.environment.clearFormatting(text)
-          : toggleMarker(text, marker),
+          : this.environment.toggleFormatting(text, marker),
       ),
     );
     this.grid.replace(writeCells(this.grid.model, range, values));
     this.grid.root.focus();
   }
-}
-
-function looksLikeMarkdownTable(text: string): boolean {
-  // The header and delimiter rows decide, as in the editor's table parser:
-  // one or more dashes per delimiter cell and as many cells as the header.
-  const lines = text.replace(/\r\n?/g, "\n").trim().split("\n");
-  return parseTable(lines.slice(0, 2).join("\n")) !== undefined;
 }

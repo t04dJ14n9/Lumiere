@@ -1,7 +1,8 @@
 import { Schema, type Infer } from "@workshop/core";
 import { defineProtocol } from "../../shared/rpc/protocol";
 export const query = Schema.object({
-  kind: Schema.union(["link", "heading", "block", "tag"]),
+  /** `display` is the text after `|`: `note`'s aliases. */
+  kind: Schema.union(["link", "heading", "block", "tag", "display"]),
   query: Schema.string().max(4096),
   note: Schema.string().max(4096).optional(),
   /** `^` typed without `#` (`[[Note^`): the link gets its `#`. */
@@ -10,14 +11,22 @@ export const query = Schema.object({
    * The text is typed inside a Markdown link's parentheses (`[text](`):
    * `note` names its file as a link does, and a suggestion is only the
    * destination (or the fragment), written from the vault's root after a
-   * typed leading `/` and relative to the note otherwise.
+   * typed leading `/`, relative to the note after `./` or `../`, and in the
+   * New link format otherwise.
    */
-  destination: Schema.union(["relative", "root"]).optional(),
+  destination: Schema.union(["format", "relative", "root"]).optional(),
   /**
    * Where the caret is in the note being edited, for `[[^^`: the block it
    * is in is not offered, as in Obsidian.
    */
   caret: Schema.number().min(0).optional(),
+  /**
+   * The caret's line, counted from 0, for links and tags: what is typed there
+   * is told from the same name written elsewhere.
+   */
+  line: Schema.number().min(0).optional(),
+  /** A link in a property is a wikilink whatever the setting for new links. */
+  wikilinks: Schema.boolean().optional(),
 });
 /**
  * The id a picked block without one gets, as in Obsidian: `insert` at `at`
@@ -35,6 +44,22 @@ export const blockId = Schema.object({
 });
 export const suggestion = Schema.object({
   replaceLink: Schema.boolean().optional(),
+  /** Accepting keeps what was typed and only finishes the link. */
+  keepTyped: Schema.boolean().optional(),
+  /**
+   * With Use Wikilinks off, the `[[…` typed becomes a Markdown link: of the
+   * text as typed (`keepTyped`), else showing `insert`, a picked alias.
+   */
+  markdown: Schema.boolean().optional(),
+  /** With `markdown`, a picked alias: the encoded path of its note. */
+  destination: Schema.string().max(32768).optional(),
+  /** With `markdown`: without a `|words`, the text is the heading's name. */
+  namesHeading: Schema.boolean().optional(),
+  /**
+   * With Use Wikilinks off, what `#` or `^` writes for the row instead of
+   * `insert`: a wikilink-shaped draft the list goes on from.
+   */
+  draft: Schema.string().max(32768).optional(),
   label: Schema.string().max(8192),
   insert: Schema.string().max(8192),
   detail: Schema.string().max(8192),

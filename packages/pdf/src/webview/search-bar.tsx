@@ -102,7 +102,12 @@ function SearchField(props: {
       value={props.query}
       onChange={(event) => props.onQuery(event.currentTarget.value)}
       onKeyDown={(event) => {
-        if (event.key === "Enter") {
+        const { isComposing, keyCode } = event.nativeEvent;
+        // An input method's key: 229 is all Chromium says for some of them.
+        if (isComposing || keyCode === 229) {
+          // Kept from the viewer's own Escape, which would close Find.
+          event.stopPropagation();
+        } else if (event.key === "Enter") {
           props.onStep(event.shiftKey ? -1 : 1);
         } else if (event.key === "Escape") {
           props.onClose();
@@ -153,18 +158,23 @@ function useDocumentSearch(query: string, navigation: Navigation) {
   // Read when results arrive, without starting a new search on every scroll.
   const latestNavigation = useRef(navigation);
   latestNavigation.current = navigation;
-  useEffect(
-    () =>
-      search
-        ? searchSoon(search, query, () => latestNavigation.current)
-        : undefined,
+  const pending = useRef<PendingSearch | undefined>(undefined);
+  useEffect(() => {
+    if (!search) {
+      return;
+    }
+    pending.current = searchSoon(search, query, () => latestNavigation.current);
+    return pending.current.cancel;
     // Only a new query starts a new search.
-    [search, query],
-  );
+  }, [search, query]);
   useEffect(() => () => search?.clear(), [search]);
   return {
     state,
     step(direction: 1 | -1): void {
+      // The matches still held are the last query's: search for this one.
+      if (pending.current?.runNow()) {
+        return;
+      }
       const count = search?.getHitCount() ?? 0;
       if (!search || count === 0) {
         return;
@@ -176,24 +186,28 @@ function useDocumentSearch(query: string, navigation: Navigation) {
   };
 }
 
+interface PendingSearch {
+  /** Run a search still waiting, as Enter asks; false when none waits. */
+  runNow(): boolean;
+  cancel(): void;
+}
+
 /**
  * After a short pause, search the whole document and go to the first match
- * on or after the current page. Returns the cancellation; a newer navigation
- * also cancels it.
+ * on or after the current page. A newer navigation cancels the move, not the
+ * search: the count and the highlights are always the query's.
  */
 function searchSoon(
   search: SearchCapability,
   query: string,
   navigation: () => Navigation,
-): () => void {
+): PendingSearch {
   let cancelled = false;
+  let waiting = true;
   const intent = navigation().intent;
-  const generation = intent.advance();
-  const isCurrent = () => !cancelled && intent.owns(generation);
-  const timer = window.setTimeout(() => {
-    if (!isCurrent()) {
-      return;
-    }
+  let generation = intent.advance();
+  const run = (deliberate: boolean): void => {
+    waiting = false;
     const text = query.trim();
     if (!text) {
       search.clear();
@@ -204,7 +218,11 @@ function searchSoon(
     // the page in view and wraps, which would number the matches from there.
     search.search({ text }, { from: 0 }).then(
       (result) => {
-        if (!isCurrent() || result.status !== "complete") {
+        if (
+          cancelled ||
+          !intent.owns(generation) ||
+          result.status !== "complete"
+        ) {
           return;
         }
         const fromPage = navigation().currentPage - 1;
@@ -212,15 +230,27 @@ function searchSoon(
           0,
           search.listHits().findIndex((hit) => hit.pageIndex >= fromPage),
         );
-        showHit(navigation(), search, index, false);
+        showHit(navigation(), search, index, deliberate);
       },
       // Refused (a PDF that forbids searching) or failed: the state says so.
       () => undefined,
     );
-  }, SEARCH_DELAY_MS);
-  return () => {
-    cancelled = true;
-    window.clearTimeout(timer);
+  };
+  const timer = window.setTimeout(() => run(false), SEARCH_DELAY_MS);
+  return {
+    runNow() {
+      if (!waiting) {
+        return false;
+      }
+      window.clearTimeout(timer);
+      generation = intent.advance();
+      run(true);
+      return true;
+    },
+    cancel() {
+      cancelled = true;
+      window.clearTimeout(timer);
+    },
   };
 }
 

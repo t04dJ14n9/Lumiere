@@ -14,7 +14,7 @@ import { protocol } from "../../../src/plugins/editor/protocol";
 import type { Documents } from "../../../src/plugins/document/api";
 import type { PanelShell } from "../../../src/shared/host";
 import { rpcPair } from "../../support/rpc-pair";
-import { fakeDocument, fakeHost } from "../../support/vscode-fake";
+import { fakeDocument, fakeHost, quietShell } from "../../support/vscode-fake";
 
 function recordingChannel() {
   const lines: string[] = [];
@@ -141,6 +141,7 @@ test("panel kernels log through the window logger, tagged by panel", async () =>
     id: "panel-7",
     column: undefined,
     document: fakeDocument(),
+    ...quietShell,
     cspSource: "test",
     trusted: false,
     transport: { send() {}, listen: () => () => {} },
@@ -176,4 +177,34 @@ test("panel kernels log through the window logger, tagged by panel", async () =>
   );
   assert.ok(panel.id === "panel-7");
   await owned?.dispose();
+});
+
+test("a closed output channel loses no cleanup: the rest of the teardown runs", async (t) => {
+  const fallback = t.mock.method(console, "error", () => {});
+  const closed = () => {
+    throw new Error("Channel has been closed");
+  };
+  const root = createRoot({
+    logger: outputLogger(
+      { info: closed, warn: closed, error: closed },
+      () => false,
+    ),
+  });
+  const released: string[] = [];
+  root.plugin({
+    name: "teardown",
+    apply(ctx) {
+      ctx.effect(() => () => void released.push("first"));
+      ctx.effect(() => async () => {
+        throw new Error("Canceled");
+      });
+    },
+  });
+  await root.settled();
+  await root.dispose();
+  assert.deepEqual(released, ["first"]);
+  assert.ok(
+    String(fallback.mock.calls[0]?.arguments[0]).includes("Disposal failed"),
+    "the message still reaches the console",
+  );
 });

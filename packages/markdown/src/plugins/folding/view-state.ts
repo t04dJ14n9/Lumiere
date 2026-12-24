@@ -20,12 +20,8 @@ function stillFits(doc: Text, fold: SavedFold): boolean {
   if (fold.to > doc.length) {
     return false;
   }
-  const { edges } = fold;
-  if (!edges) {
-    return true;
-  }
   const [start, end] = foldEdges(doc, fold.from, fold.to);
-  return start === edges[0] && end === edges[1];
+  return start === fold.edges[0] && end === fold.edges[1];
 }
 
 /**

@@ -14,8 +14,7 @@ import type { ViewerMessage, ViewerPatch } from "../shared/messages";
 type HistoryMessage = Extract<
   ViewerMessage,
   {
-    type:
-      "historyJump" | "historyTraverse" | "historyCaptured" | "historyRestored";
+    type: "historyJump" | "historyCaptured" | "historyRestored";
   }
 >;
 export type OutgoingMessage =

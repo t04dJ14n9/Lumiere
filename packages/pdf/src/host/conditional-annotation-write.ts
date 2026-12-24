@@ -17,7 +17,7 @@ interface AnnotationDirectory {
   move(from: string, to: string, overwrite: boolean): PromiseLike<void>;
   remove(path: string, recursive: boolean): PromiseLike<void>;
   names(path: string): PromiseLike<string[]>;
-  stat(path: string): PromiseLike<{ directory: boolean; mtime: number }>;
+  stat(path: string): PromiseLike<unknown>;
   missing(error: unknown): boolean;
 }
 
@@ -82,19 +82,11 @@ async function recoverLock(
   dir: AnnotationDirectory,
   lock: string,
 ): Promise<void> {
-  const stat = await ifPresent(dir, () => dir.stat(lock));
-  if (!stat) {
-    return;
-  }
-  if (!stat.directory) {
-    // Hosts predating leases used an empty lock file.
-    if (expired(stat.mtime)) {
-      await removeEmptyLock(dir, lock);
-    }
-    return;
-  }
   const owners = await ifPresent(dir, () => dir.names(lock));
-  for (const owner of owners ?? []) {
+  if (!owners) {
+    return;
+  }
+  for (const owner of owners) {
     if (ownerPattern.test(owner) && !staleOwner(owner)) {
       return;
     }
@@ -193,24 +185,12 @@ export function replaceLocalAnnotations(
       write: (p, bytes) => fs.writeFile(path(p), bytes),
       move: (from, to) => fs.rename(path(from), path(to)),
       remove: (p, recursive) =>
-        recursive ? fs.rm(path(p), { recursive }) : removeLocalLock(path(p)),
+        recursive ? fs.rm(path(p), { recursive }) : fs.rmdir(path(p)),
       names: (p) => fs.readdir(path(p)),
-      stat: async (p) => {
-        const stat = await fs.lstat(path(p));
-        return { directory: stat.isDirectory(), mtime: stat.mtimeMs };
-      },
+      stat: (p) => fs.lstat(path(p)),
       missing: (error) => (error as NodeJS.ErrnoException).code === "ENOENT",
     },
     basename(file),
     change,
   );
-}
-
-async function removeLocalLock(path: string): Promise<void> {
-  // rmdir only accepts directories, while unlink handles the old lock file.
-  if ((await fs.lstat(path)).isDirectory()) {
-    await fs.rmdir(path);
-  } else {
-    await fs.unlink(path);
-  }
 }

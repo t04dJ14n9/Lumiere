@@ -9,9 +9,10 @@ import type {} from "../editor/api";
 import type {} from "../commands/api";
 import type {} from "./api";
 import { toggleComment } from "./comment";
-import { clearInlineFormatting, wrapSelection } from "./inline";
+import { clearInlineFormatting, toggleInline, wrapSelection } from "./inline";
 import { toggleHighlightColour } from "./highlight-colour";
 import { highlightColourSuggestion } from "./highlight-suggest";
+import { highlightSwatchMenu } from "./highlight-menu";
 import type {} from "../suggest/api";
 import { HIGHLIGHT_COLOURS } from "../../markdown/dialect/highlight";
 import type { HighlightColour } from "../../markdown/dialect/highlight";
@@ -19,9 +20,20 @@ import { fenceLines, lineEdit, linkEdit, ruleEdit, tagEdit } from "./lines";
 import { addCursor } from "./cursors";
 import { swapLine } from "./swap-lines";
 import { linkPasteHandler } from "./paste-link";
+import { pendingPairs } from "./pending-pair";
 import { keepFormatKeys } from "./format-keys";
 import { selectAllOccurrences } from "./select-occurrences";
 import { selectionCoversTable } from "../../markdown/table-cell";
+
+/** The commands that format selected table cells, and the marker each toggles. */
+const CELL_FORMATS = new Map<string, string | null>([
+  ["editor:toggle-bold", "**"],
+  ["editor:toggle-italics", "*"],
+  ["editor:toggle-strikethrough", "~~"],
+  ["editor:toggle-highlight", "=="],
+  ["editor:toggle-code", "`"],
+  ["editor:clear-formatting", null],
+]);
 
 /** Commands whose Obsidian registrations check `inTableCell`. */
 const REFUSE_IN_TABLE_CELL = new Set([
@@ -46,21 +58,61 @@ function refuseInTableCell(run: Command): Command {
 
 export const formattingWebview: Plugin = {
   name: "formatting",
-  inject: { required: ["editor", "commands"] },
+  inject: { required: ["editor", "commands", "menu"] },
   provides: ["formatting"],
   apply(ctx) {
     ctx.provide("formatting", {
-      wrap: (marker, view) => wrapSelection(marker)(view),
+      wrap: (marker, view, options) => wrapSelection(marker, options)(view),
       clear: clearInlineFormatting,
+      toggle: toggleInline,
     });
-    const commands = formattingCommands();
+    const commands = actOnCellSelection(ctx, formattingCommands());
     registerFormattingCommands(ctx, commands);
-    registerFormattingKeys(ctx, commands);
-    registerFormatKeyOwnership(ctx, commands);
+    const keyed = new Map([
+      ...commands,
+      ...actOnCellSelection(ctx, hotkeyCommands()),
+    ]);
+    registerFormattingKeys(ctx, keyed);
+    registerFormatKeyOwnership(ctx, keyed);
     ctx.effect(() => ctx.editor.extend(linkPasteHandler));
+    ctx.effect(() => ctx.editor.extend(highlightSwatchMenu(ctx.menu)));
+    ctx.effect(() => ctx.editor.extend(pendingPairs));
     ctx.on("suggest/trigger", highlightColourSuggestion);
   },
 };
+
+/**
+ * While cells are selected the note's caret sits wherever it was before, so no
+ * command may edit at it: the inline formats go to the cells, the rest refuse.
+ */
+function actOnCellSelection(
+  ctx: Context,
+  commands: Map<string, Command>,
+): Map<string, Command> {
+  for (const [id, run] of commands) {
+    commands.set(id, (view) => {
+      const cells = ctx.bail("formatting/cellSelection");
+      if (!cells) {
+        return run(view);
+      }
+      const marker = CELL_FORMATS.get(id);
+      if (marker === undefined) {
+        return false;
+      }
+      cells.format(marker);
+      return true;
+    });
+  }
+  return commands;
+}
+
+/** The commands as their keys run them, where that differs from the menu. */
+function hotkeyCommands(): Map<string, Command> {
+  return new Map([
+    ["editor:toggle-bold", wrapSelection("**", { fromKey: true })],
+    ["editor:toggle-italics", wrapSelection("*", { fromKey: true })],
+  ]);
+}
 
 export function formattingCommands(): Map<string, Command> {
   const commands = new Map<string, Command>();

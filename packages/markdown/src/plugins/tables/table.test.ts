@@ -34,7 +34,8 @@ test("every contributed table command produces a valid operation and preserves a
   for (const [id] of tableCommands) {
     const operation = tableOperation(id, { row: 1, column: 1 });
     assert.ok(operation, id);
-    assert.ok(parseTable(operateTable(model, operation)), id);
+    const next = operateTable(model, operation);
+    assert.ok(id === "delete-table" ? next === "" : parseTable(next), id);
   }
   const insert = tableOperation("insert-row-below", { row: 1, column: 0 })!;
   assert.equal(parseTable(operateTable(model, insert))!.rows.length, 3);
@@ -58,6 +59,7 @@ test("a palette command acts on the whole cell selection, as the context menu do
     selectAll() {},
     format() {},
     clear() {},
+    remove() {},
     execute(operation) {
       executed = operation;
     },
@@ -186,4 +188,14 @@ test("typed characters and line breaks use one filtered cell transaction without
     changes: { from: 0, to: state.doc.length, insert: "**b** `c|d`\nnext" },
   }).state;
   assert.equal(state.doc.toString(), "**b** `c\\|d`<br>next");
+});
+
+test("Align Default writes a plain delimiter and Delete Table removes the table", () => {
+  const table = parseTable("| a | b |\n| :-: | --: |\n| 1 | 2 |")!;
+  const cell = { row: 1, column: 1 };
+  assert.equal(
+    operateTable(table, tableOperation("align-default", cell)!),
+    "|  a  | b   |\n| :-: | --- |\n|  1  | 2   |",
+  );
+  assert.equal(operateTable(table, tableOperation("delete-table", cell)!), "");
 });

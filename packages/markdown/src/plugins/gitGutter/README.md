@@ -41,7 +41,8 @@ for each added (green), modified (blue) or removed (red triangle) range, against
 - **Navigation.** **Go to Next/Previous Git Change** (Alt+F5 / Shift+Alt+F5)
   move the caret, wrapping at the ends, and carry an open peek along.
 - **Service.** Provides `gitDiff` (`api.ts`): the hunk `StateField`, the
-  baseline, `revert`, and `openHunk`. Emits `git-diff:open-full` when Open Full
+  baseline, `revert` (several hunks as one edit, all or none), `context` (the
+  whole blocks around some hunks, committed and current) and `openHunk`. Emits `git-diff:open-full` when Open Full
   Diff is used. `gitInline` builds on the service.
 - **Colours.** Theme variables only, through the tokens in
   `src/webview/styles/git-diff.css` (`editorGutter.*Background`,

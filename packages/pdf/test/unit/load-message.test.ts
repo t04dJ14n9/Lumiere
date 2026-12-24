@@ -24,26 +24,17 @@ test("a load with its bytes in the message is accepted with its fields as sent",
   assert.equal(parsed.load, 1);
   assert.equal(parsed.sha256, SHA);
   assert.equal(parsed.settings, settings);
-  assert.ok("data" in parsed && parsed.data === sent.data);
+  assert.equal(parsed.data, sent.data);
   assert.equal(parsed.annotations, undefined);
   assert.equal(parsed.position, undefined);
   assert.equal(parsed.sidePanel, undefined);
 });
 
-test("a typed array of bytes is accepted, as Node and VS Code send it", () => {
-  assert.ok(parseLoadMessage(load({ data: new Uint8Array(4) })));
-});
-
-test("a load delivered at a URL is accepted", () => {
-  assert.ok(
-    parseLoadMessage({
-      type: "load",
-      load: 2,
-      settings,
-      sha256: SHA,
-      url: "/vscodian/pdf/bytes?panel=p&load=2",
-    }),
-  );
+test("a typed array of bytes is accepted, as Node and VS Code send it, as its own bytes", () => {
+  const view = new Uint8Array([9, 9, 4, 0]).subarray(2);
+  const parsed = parseLoadMessage(load({ data: view }));
+  assert.ok(parsed);
+  assert.deepEqual(new Uint8Array(parsed.data), new Uint8Array([4, 0]));
 });
 
 test("optional annotations, position and side panel are kept when well-formed", () => {
@@ -103,13 +94,9 @@ test("malformed optional fields are dropped and the PDF still loads, as before",
   assert.equal(parsed.sidePanel, undefined);
 });
 
-test("a load with no bytes and no URL, or with data that is not bytes, is refused", () => {
+test("a load with no bytes, or with data that is not bytes, is refused", () => {
   assert.equal(parseLoadMessage(load({ data: undefined })), undefined);
   assert.equal(parseLoadMessage(load({ data: "%PDF" })), undefined);
-  assert.equal(
-    parseLoadMessage({ type: "load", load: 1, settings, sha256: SHA, url: "" }),
-    undefined,
-  );
 });
 
 test("anything that is not a load message is refused", () => {

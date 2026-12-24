@@ -49,9 +49,7 @@ function fitBlameText(blame: GitBlameOk): GitBlameOk {
     authorName: clip(blame.authorName, limits.authorName),
     authorEmail: clip(blame.authorEmail, limits.authorEmail),
     subject: clip(blame.subject, limits.subject),
-    ...(blame.body === undefined
-      ? {}
-      : { body: clip(blame.body, limits.body) }),
+    body: clip(blame.body, limits.body),
   };
 }
 

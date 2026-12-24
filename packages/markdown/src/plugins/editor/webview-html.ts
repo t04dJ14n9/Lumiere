@@ -49,7 +49,7 @@ export function webviewHTML(
   const script = snapshot
     ? `<script nonce="${nonce}">${importEditor(entry)}</script>`
     : `<script type="module" nonce="${nonce}" src="${escape(entry)}"></script>`;
-  return `<!doctype html><html lang="${escape(l10nLanguage())}"><head><meta charset="UTF-8">${l10nMeta()}<meta http-equiv="Content-Security-Policy" content="${escape(policy)}"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="${escape(panel.asset("webview/editor.css"))}">${preloads(panel, nonce, hasFrontmatter)}<style>html,body,#app{height:100%;margin:0;background:var(--vscode-editor-background,transparent)}</style></head><body><main id="app" data-pdfium-wasm="${escape(panel.pdfEngine ?? panel.asset("webview/embedpdf.wasm"))}">${snapshot}</main>${script}</body></html>`;
+  return `<!doctype html><html lang="${escape(l10nLanguage())}"><head><meta charset="UTF-8">${l10nMeta()}<meta http-equiv="Content-Security-Policy" content="${escape(policy)}"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="${escape(panel.asset("webview/editor.css"))}">${preloads(panel, nonce, hasFrontmatter)}<style>html,body,#app{height:100%;margin:0;background:var(--vscode-editor-background,transparent)}</style></head><body><main id="app" data-pdfium-wasm="${escape(panel.pdfEngine)}">${snapshot}</main>${script}</body></html>`;
 }
 
 /**
@@ -67,11 +67,11 @@ function preloads(
   nonce: string,
   hasFrontmatter: () => boolean,
 ): string {
-  const optional = panel.preloadWithFrontmatter ?? [];
+  const optional = panel.preloadWithFrontmatter;
   const skipped = new Set(
     optional.length > 0 && !hasFrontmatter() ? optional : [],
   );
-  return (panel.preload ?? [])
+  return panel.preload
     .filter((file) => !skipped.has(file))
     .map(
       (file) =>

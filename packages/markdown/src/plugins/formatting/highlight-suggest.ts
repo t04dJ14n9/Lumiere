@@ -15,7 +15,7 @@ import { t } from "@workshop/l10n";
 const MATH = new Set(["InlineMath", "BlockMath", "MathBlock"]);
 
 /** The colour menu, labelled when it opens, not when the module loads. */
-function colourOptions(): readonly LocalSuggestion[] {
+export function colourOptions(): readonly LocalSuggestion[] {
   const labels: Record<HighlightColour, string> = {
     red: t("Red"),
     orange: t("Orange"),

@@ -1,4 +1,4 @@
-/** Legacy global Allow and the prefix for scoped choices in trusted workspaces. */
+/** Restricted Mode's Allow, and the prefix of a trusted workspace's. */
 export const MERMAID_TRUST_KEY = "vscodian.mermaid-vault-trust";
 
 export interface MermaidTrust {
@@ -15,7 +15,8 @@ export interface MermaidTrustOptions {
 
 /**
  * Webview localStorage mirror of Obsidian's loadLocalStorage/saveLocalStorage.
- * Restricted Mode retains the original global storage key.
+ * Restricted Mode has one Allow for every note. A trusted workspace has one per
+ * workspace, or per note outside any; with neither, Allow lasts for the panel.
  */
 export function createMermaidTrust(
   {
@@ -26,10 +27,8 @@ export function createMermaidTrust(
   }: MermaidTrustOptions = { workspaceTrusted: false, workspace: "" },
 ): MermaidTrust {
   const scope = workspace || (documentUri && `note:${documentUri}`);
-  const key =
-    workspaceTrusted && scope
-      ? `${MERMAID_TRUST_KEY}:${scope}`
-      : MERMAID_TRUST_KEY;
+  const scopedKey = scope ? `${MERMAID_TRUST_KEY}:${scope}` : undefined;
+  const key = workspaceTrusted ? scopedKey : MERMAID_TRUST_KEY;
   let memory = false;
   return {
     isTrusted() {
@@ -37,10 +36,7 @@ export function createMermaidTrust(
         return true;
       }
       try {
-        return (
-          storage?.getItem(MERMAID_TRUST_KEY) === "1" ||
-          storage?.getItem(key) === "1"
-        );
+        return key !== undefined && storage?.getItem(key) === "1";
       } catch {
         return false;
       }
@@ -48,7 +44,7 @@ export function createMermaidTrust(
     allow() {
       memory = true;
       try {
-        if (!workspaceTrusted || scope) {
+        if (key !== undefined) {
           storage?.setItem(key, "1");
         }
       } catch {

@@ -18,7 +18,7 @@ last. Properties focus uses typed events rather than another plugin's DOM intern
 ## Files
 
 - `manifest.ts`: default enablement and runtime surfaces.
-- `protocol.ts`: rename/result/focus schemas and transfer validation.
+- `protocol.ts`: rename/result/focus schemas.
 - `title.ts`: filename display and safe same-folder target construction.
 - `webview.ts`: title registration, RPC and focus events.
 - `widget.ts`: title state field and widget reconciliation/lifetime.

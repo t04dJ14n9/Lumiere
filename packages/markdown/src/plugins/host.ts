@@ -18,7 +18,6 @@ export { outlineHost } from "./outline/host";
 export { quickSwitcherHost } from "./quickSwitcher/host";
 export { wordCountHost } from "./wordCount/host";
 export { linkUpdatesHost } from "./linkUpdates/host";
-export { bridgeHost } from "./bridge/host";
 export { attachmentsHost } from "./attachments/host";
 export { scratchHost } from "./scratch/host";
 export { templatesHost } from "./templates/host";
@@ -33,7 +32,7 @@ export { agentBridgeHost } from "./agentBridge/host";
 export { ideContextHost } from "./ideContext/host";
 export { cursorBridgeHost } from "./cursorBridge/host";
 export { cursorBridgePanelHost } from "./cursorBridge/panel-host";
-export { vimHost, vimPanelHost } from "./vim/host";
+export { vimHost } from "./vim/host";
 export { lookUpHost } from "./lookUp/host";
 export { markersHost } from "./markers/host";
 export { inspectLayoutHost } from "./inspectLayout/host";
@@ -45,3 +44,5 @@ export { publicApiHost } from "./publicApi/host";
 export { settingsHost } from "./settings/host";
 
 export { gitBlameHost } from "./gitBlame/host";
+
+export { calloutsHost } from "./callouts/host";

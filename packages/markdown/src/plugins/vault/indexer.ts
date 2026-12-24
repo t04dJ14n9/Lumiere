@@ -7,6 +7,11 @@ import type { FileEntry } from "./file-table";
 import { MemoryVaultIndex } from "./memory-index";
 import { ParseQueue } from "./parse-queue";
 import { Snapshot, reusableHash } from "./snapshot";
+import {
+  DEFAULT_DELAYS,
+  INITIAL_READY_BUDGET_MS,
+  type IndexerDelays,
+} from "./delays";
 import { KeyedTimers } from "./keyed-timers";
 import { LateStats } from "./late-stats";
 import { FileLimit, type FileLimitOptions } from "./file-limit";
@@ -21,20 +26,6 @@ import type {
   VaultSettings,
 } from "./api";
 
-/** At most one snapshot write per interval (DESIGN §12.2). */
-const SAVE_DELAY_MS = 2_000;
-
-/**
- * Typing in an open note re-indexes it after this pause. Obsidian updates
- * unresolved link chrome near-instantly; 300 ms left new `[[Missing]]`
- * looking resolved. 50 ms still coalesces keystrokes without the lag.
- */
-export const OVERLAY_DELAY_MS = 50;
-/**
- * Maximum time `ready` waits for a cold vault file-system scan before letting
- * the editor open while indexing continues in the background.
- */
-export const INITIAL_READY_BUDGET_MS = 500;
 /** Long start-up work runs in slices of about this long, between other events. */
 
 export interface IndexerOptions extends FileLimitOptions {
@@ -47,7 +38,7 @@ export interface IndexerOptions extends FileLimitOptions {
   /** Called each time indexing settles (Obsidian's `resolved`). */
   onResolved?: () => void;
   onError?: (message: string, error: unknown) => void;
-  delays?: { save: number; overlay: number; ready?: number };
+  delays?: IndexerDelays;
 }
 
 /**
@@ -69,8 +60,11 @@ export class VaultIndexer {
   private isExcluded: (path: string) => boolean;
   /** The settings the index was built with (`indexSettingsKey`). */
   private indexedWith: string;
-  /** Resolves as soon as the initial file list is in the index. */
-  private fileListReady: Promise<void>;
+  /**
+   * Resolves once the file system's first listing is in the index, or failed.
+   * A warm start's `ready` comes earlier, with the previous session's files.
+   */
+  readonly fileListReady: Promise<void>;
   private markFileListReady!: () => void;
   /** False until the initial vault listing (or cache) has populated the file table. */
   private listingReady = false;
@@ -85,6 +79,7 @@ export class VaultIndexer {
       options.fs,
       options.root,
       this.onFileEvent.bind(this),
+      (apply) => this.index.batch(apply),
     );
     const settings = options.settings();
     const { folderNote, linkFormat } = settings;
@@ -193,9 +188,7 @@ export class VaultIndexer {
   }
 
   private get delays() {
-    return (
-      this.options.delays ?? { save: SAVE_DELAY_MS, overlay: OVERLAY_DELAY_MS }
-    );
+    return this.options.delays ?? DEFAULT_DELAYS;
   }
 
   private createQueue(): ParseQueue {
@@ -205,7 +198,8 @@ export class VaultIndexer {
       fs: this.options.fs,
       parse: this.options.parse,
       hash: this.options.hash,
-      onSnapshotChanged: () => this.scheduleSave(),
+      onSnapshotChanged: ({ isEdit }) =>
+        this.scheduleSave(isEdit ? this.delays.editSave : undefined),
       onDrained: () => this.drained(),
       onError: (path, error) =>
         this.options.onError?.(`Could not index ${path}`, error),
@@ -241,14 +235,7 @@ export class VaultIndexer {
     const cached = Object.entries(this.snapshot.files);
     await inSlicesBatch(cached, (batch) =>
       this.index.addFiles(
-        batch.map(([path, file]) =>
-          this.entry({
-            uri: file.uri,
-            path,
-            mtime: file.mtime,
-            size: file.size,
-          }),
-        ),
+        batch.map(([path, file]) => this.entry({ ...file, path })),
       ),
     );
     await inSlices(cached, ([path, file]) => {
@@ -327,6 +314,11 @@ export class VaultIndexer {
       this.drained();
     }
     await lateStats;
+    // The late stats changed files without events: what was read from the
+    // index since it settled (a base's rows) has no times or sizes for them.
+    if (listing.stats && !this.disposed && this.queue.isIdle) {
+      this.drained();
+    }
   }
 
   /** Late stats of files still listed, added without events as the listing's are. */
@@ -377,7 +369,11 @@ export class VaultIndexer {
   ): boolean {
     if (cached?.mtime !== file.mtime || cached.size !== file.size) {
       this.snapshot.setFile(file.path, { ...file });
-      this.scheduleSave();
+      // A build rewrites files all day, and saving lists every file of the
+      // vault. New stats wait for the next save: start-up stats them again.
+      if (!cached) {
+        this.scheduleSave();
+      }
     }
     return false;
   }
@@ -396,7 +392,10 @@ export class VaultIndexer {
       event.type === "delete" ? event.path : event.file.path,
     );
     if (event.type === "delete") {
-      this.deletePath(event.path);
+      // Nothing ignored is indexed, and an unknown path is read as a folder.
+      if (!isIgnoredPath(event.path)) {
+        this.deletePath(event.path);
+      }
       return;
     }
     if (isIgnoredPath(event.file.path) || this.fileLimit.refuses(event)) {
@@ -423,10 +422,8 @@ export class VaultIndexer {
           .files()
           .map((file) => file.path)
           .filter((other) => other.startsWith(prefix));
-    for (const deleted of paths) {
-      this.index.deleteFile(deleted);
-      this.snapshot.deleteFile(deleted);
-    }
+    this.index.deleteFiles(paths);
+    paths.forEach((deleted) => this.snapshot.deleteFile(deleted));
     this.scheduleSave();
   }
 
@@ -447,6 +444,7 @@ export class VaultIndexer {
       uri: file.uri,
       path: file.path,
       mtime: known?.mtime ?? file.mtime,
+      ctime: known?.ctime ?? file.ctime ?? 0,
       size: known?.size ?? file.size,
       excluded: this.isExcluded(file.path),
     };
@@ -460,11 +458,10 @@ export class VaultIndexer {
     this.options.onResolved?.();
   }
 
-  private scheduleSave(): void {
-    if (!this.options.store || this.timers.has("save")) {
-      return;
+  private scheduleSave(delay = this.delays.save): void {
+    if (this.options.store) {
+      this.timers.within("save", delay, () => void this.save());
     }
-    this.timers.debounce("save", this.delays.save, () => void this.save());
   }
 
   private save(): Promise<void> {

@@ -95,9 +95,10 @@ export class TableGrid {
    * Write `tableMarkdown` back as this block, every line after the first
    * indented like the table's rows, so a table in a list item stays in it.
    * Returns false, writing nothing, when the note no longer holds the table
-   * where this grid is (see `locate`) or is read-only.
+   * where this grid is (see `locate`) or is read-only. `caret` moves the
+   * note's caret, counting from the block's start in the written text.
    */
-  replace(tableMarkdown: string): boolean {
+  replace(tableMarkdown: string, caret?: number): boolean {
     if (this.outer.state.readOnly) {
       return false;
     }
@@ -109,11 +110,35 @@ export class TableGrid {
     if (from === undefined) {
       return false;
     }
+    const start = source ? from : this.removalStart(from);
+    // A removed table leaves the caret where it was.
+    const offset = source ? caret : 0;
     this.outer.dispatch({
-      changes: { from, to: from + this.block.source.length, insert: source },
+      ...(offset !== undefined && { selection: { anchor: start + offset } }),
+      changes: {
+        from: start,
+        to: from + this.block.source.length,
+        insert: source,
+      },
       annotations: editGroup.of(this.commandGroup()),
     });
     return true;
+  }
+
+  /** `replace`, adding an empty line above (-1) or below, the caret on it. */
+  replaceBesideLine(tableMarkdown: string, edge: -1 | 1): boolean {
+    const written = edge < 0 ? `\n${tableMarkdown}` : `${tableMarkdown}\n`;
+    return this.replace(written, edge < 0 ? 0 : this.sourceFor(written).length);
+  }
+
+  /**
+   * Where removing the table at `from` starts. The indent before a table in a
+   * list item is not part of the block, so a line holding only that goes too;
+   * a list or quote marker stays.
+   */
+  private removalStart(from: number): number {
+    const line = this.outer.state.doc.lineAt(from);
+    return line.text.slice(0, from - line.from).trim() ? from : line.from;
   }
 
   /** The block's source for `tableMarkdown` (see `replace`). */

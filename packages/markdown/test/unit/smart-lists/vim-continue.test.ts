@@ -73,6 +73,37 @@ test("vim's o off a list falls back to a plain newline", () => {
   }
 });
 
+/** The note after Vim opens a line after `|`, as `o` and `O` both do. */
+function openedAt(text: string): string {
+  const { view, cm } = viewAt(text);
+  CodeMirror.commands.newlineAndIndentContinueComment(cm);
+  const at = view.state.selection.main.head;
+  return view.state.sliceDoc(0, at) + "|" + view.state.sliceDoc(at);
+}
+
+test("vim's o and O leave an empty quoted line, item or marker as it is", () => {
+  const stop = installPage();
+  try {
+    // `O` opens below the line above, so that line must not change.
+    for (const [before, opened] of [
+      ["> para one\n>|\n> para two", "> para one\n>\n> |\n> para two"],
+      ["> > |\nnext", "> > \n> > |\nnext"],
+      ["- |\n- next", "- \n- |\n- next"],
+      ["- a\n  - |", "- a\n  - \n  - |"],
+      ["1. |\n2. next", "1. \n2. |\n2. next"],
+      ["- [ ] |", "- [ ] \n- [ ] |"],
+      ["> - |", "> - \n> - |"],
+      ["# |", "# \n|"],
+      ["> [!note] |", "> [!note] \n> |"],
+      ["[^a]: |", "[^a]: \n|"],
+    ] as const) {
+      assert.equal(openedAt(before), opened, before);
+    }
+  } finally {
+    stop();
+  }
+});
+
 test("stopping the page gives back Vim's own o command", () => {
   const before = CodeMirror.commands.newlineAndIndentContinueComment;
   const stop = installPage();

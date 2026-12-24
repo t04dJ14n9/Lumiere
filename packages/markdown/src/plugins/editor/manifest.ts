@@ -17,7 +17,7 @@ export const config = Schema.object({
   reclaimTextEditor: Schema.union(["auto", "on", "off"])
     .default("auto")
     .description(
-      "Reopen a note in VSCodian when Cursor's Preview | Markdown switch sends it to the text editor. auto does this in Cursor, and in VS Code only in a workspace that still routes Markdown through the text editor first; on always, off never.",
+      "Reopen a note in VSCodian when Cursor's Preview | Markdown switch sends it to the text editor. auto does this in Cursor only, on also outside Cursor, off never.",
     ),
   /**
    * Reclaim when a tool replaces a VSCodian tab in place with the text editor
@@ -27,7 +27,7 @@ export const config = Schema.object({
   reclaimInPlaceTextEditor: Schema.boolean()
     .default(false)
     .description(
-      "Reclaim when a tool replaces a VSCodian tab in place with the text editor (Claude chat open_file). Off by default.",
+      "Reclaim when a tool replaces a VSCodian tab in place with the text editor (Claude chat open_file). Needs Reclaim Text Editor set to on, or to auto in Cursor. Off by default.",
     ),
   /** Open TextDocuments early so Cursor can resolve our custom editor for agent-edited notes. */
   warmTextDocument: Schema.union(["auto", "on", "off"])
@@ -115,14 +115,6 @@ export default defineManifest({
     "statusBar",
     "clipboard",
   ],
-  // They decide how the note shares its file with VS Code's text editor.
-  settingNeeds: {
-    reclaimTextEditor: ["workbench"],
-    reclaimInPlaceTextEditor: ["workbench"],
-    warmTextDocument: ["workbench"],
-    // A host without VS Code's window saves notes itself, a moment after typing pauses.
-    autosave: ["workbench"],
-  },
   contributes: {
     commands: [
       { id: "jumpBack", title: "Go Back in Note", icon: "$(arrow-left)" },

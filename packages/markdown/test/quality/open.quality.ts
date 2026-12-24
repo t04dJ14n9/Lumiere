@@ -215,10 +215,10 @@ test("a vault's property types and a collapsed sheet redraw no block of a note w
   });
   // Nothing drawn again, and the sheet is not left as the editor started:
   // `rating: 3` is a number until the vault says it is text.
-  await expect(page.locator('[data-property-input="rating"]')).toHaveAttribute(
-    "data-property-kind",
-    "text",
-  );
+  // (the value keeps the number's control, so the type button tells).
+  await expect(
+    page.locator('[data-property-row="rating"] button[data-property-type]'),
+  ).toHaveAttribute("title", "Text");
   await expect(page.locator(".hybrid-properties .properties")).toHaveClass(
     /is-collapsed/,
   );

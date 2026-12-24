@@ -192,6 +192,9 @@ class RenderedDiffPanel implements DiffPanel {
     this.latest = { left, right };
     this.post();
   }
+  reveal(): void {
+    this.panel.reveal();
+  }
   onDispose(listener: () => void): Disposer {
     this.listeners.add(listener);
     return () => {

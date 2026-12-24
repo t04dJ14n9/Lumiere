@@ -6,11 +6,12 @@ import {
 } from "@codemirror/state";
 import type { Decoration } from "@codemirror/view";
 import type { OffscreenDrawing, OffscreenReuse } from "./offscreen-reuse";
-import { revealRanges } from "../../webview/ui/pointer-selection";
+import { revealedSelection } from "../../webview/ui/pointer-selection";
+import { findMatchTouches } from "./find-match";
 import type { EditorState, SelectionRange } from "@codemirror/state";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { documentTree } from "./document-tree";
-import { inlineHtmlEnd } from "./inline-html";
+import { htmlElementAt } from "./html-elements";
 import type { InlineContext, InlineRenderer } from "./api";
 import { changedBlocks } from "./changed-region";
 import { editTouches, isPlainTextEdit } from "./plain-edit";
@@ -22,10 +23,11 @@ export const inlineRenderers = Facet.define<
   combine: (values) => values,
 });
 /**
- * Reveal ranges are a pure function of an immutable EditorState. The opening
- * frame asks `revealed()` once per block and inline element, so compute them
- * once per state instead of mapping the selection into a fresh array on every
- * call. This also shaves every redecoration and scroll frame.
+ * The selection's reveal ranges are a pure function of an immutable
+ * EditorState. The opening frame asks `revealed()` once per block and inline
+ * element, so compute them once per state instead of mapping the selection
+ * into a fresh array on every call. This also shaves every redecoration and
+ * scroll frame.
  */
 const revealRangesCache = new WeakMap<EditorState, readonly SelectionRange[]>();
 
@@ -34,14 +36,17 @@ export function cachedRevealRanges(
 ): readonly SelectionRange[] {
   let ranges = revealRangesCache.get(state);
   if (!ranges) {
-    ranges = revealRanges(state);
+    ranges = revealedSelection(state);
     revealRangesCache.set(state, ranges);
   }
   return ranges;
 }
 
-/** Inclusive endpoints keep source visible at a block's last character. */
-export function revealed(
+/**
+ * Whether the selection touches `from`–`to` and reveals it. Inclusive
+ * endpoints keep source visible at a block's last character.
+ */
+export function revealedAtCaret(
   state: EditorState,
   from: number,
   to: number,
@@ -49,6 +54,15 @@ export function revealed(
   return cachedRevealRanges(state).some(
     (range) => range.from <= to && range.to >= from,
   );
+}
+
+/** Whether the selection or a highlighted find match reveals `from`–`to`. */
+export function revealed(
+  state: EditorState,
+  from: number,
+  to: number,
+): boolean {
+  return revealedAtCaret(state, from, to) || findMatchTouches(state, from, to);
 }
 
 const inlineElements = new Set([
@@ -63,7 +77,6 @@ const inlineElements = new Set([
   "WikiEmbed",
   "Image",
   "InlineMath",
-  "HTMLTag",
 ]);
 type RevealRange = { from: number; to: number };
 // Syntax, not selection, determines chains. Reuse them while the caret moves.
@@ -112,11 +125,9 @@ function collectInlineChains(
 ): RevealRange[] {
   const elements: RevealRange[] = [];
   scope.cursor().iterate((node) => {
-    if (inlineElements.has(node.name)) {
-      elements.push({
-        from: node.from,
-        to: inlineHtmlEnd(node.node, state) ?? node.to,
-      });
+    const html = htmlElementAt(state, node);
+    if (html || inlineElements.has(node.name)) {
+      elements.push({ from: node.from, to: html?.to ?? node.to });
     }
   });
   const chains: RevealRange[] = [];

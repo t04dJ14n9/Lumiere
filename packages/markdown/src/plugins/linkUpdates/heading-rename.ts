@@ -1,4 +1,6 @@
+import { encodeLinkFragment } from "@workshop/agents/link-destination";
 import { metadata } from "../../markdown/metadata";
+import { headingSubpath } from "../../markdown/heading-subpath";
 import { noteFragment } from "../../markdown/metadata/fragments";
 import { linkSyntax } from "../../markdown/metadata/linkpaths";
 import type { TextEdit } from "../../shared/host";
@@ -78,6 +80,8 @@ export function namesRenamedHeading(
   return (
     fragment !== "" &&
     !fragment.includes("#") &&
+    // A block id on the heading's line starts where the heading does.
+    !/^(?:\^|%5e)/iu.test(fragment) &&
     noteFragment(renamed.text, fragment)?.from === renamed.heading.from
   );
 }
@@ -120,20 +124,6 @@ export function headingLinkEdits(
     });
   }
   return linkRewriteEdits(text, rewrites);
-}
-
-/**
- * What a link to a heading whose text is `text` holds after its `#`, as
- * Obsidian writes it: the characters a link cannot carry (`:`, `#`, `|`, `^`,
- * `\`, line breaks, `%%`, `[[`, `]]`) become spaces, and runs of spaces one.
- * Links still reach the heading: they are matched with punctuation read as
- * spaces. Empty when nothing of the text is left for a link.
- */
-export function headingSubpath(text: string): string {
-  return text
-    .replace(/[:#|^\\\r\n]|%%|\[\[|\]\]/gu, " ")
-    .replace(/\s+/gu, " ")
-    .trim();
 }
 
 /** The subpath links to a renamed heading get, or why none can reach it. */
@@ -193,22 +183,6 @@ export function renamedHeadingFragment(
   return { subpath };
 }
 
-/**
- * Characters a Markdown destination cannot hold as written, percent-encoded
- * (links are decoded before they resolve): a bare one ends at a space and
- * breaks on an unbalanced parenthesis, an angled one ends at `>`; a `%` is
- * encoded so it is not read as the start of an escape.
- */
-const BARE_UNSAFE = /[% ()]/gu;
-const ANGLED_UNSAFE = /[%<>]/gu;
-
-function percentEncoded(text: string, unsafe: RegExp): string {
-  return text.replace(
-    unsafe,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
-}
-
 /** A link's source text with its `#subpath` replaced by `subpath`. */
 function withSubpath(original: string, subpath: string): string {
   const source = linkSource(original);
@@ -217,7 +191,7 @@ function withSubpath(original: string, subpath: string): string {
   }
   const written = source.opening.endsWith("[[")
     ? subpath
-    : percentEncoded(subpath, source.isAngled ? ANGLED_UNSAFE : BARE_UNSAFE);
+    : encodeLinkFragment(subpath, { angled: source.isAngled });
   return `${source.opening}${destinationOf(source, `#${written}`)}${source.closing}`;
 }
 

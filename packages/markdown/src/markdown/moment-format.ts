@@ -1,13 +1,29 @@
 /**
  * Moment.js `format()` patterns, as Obsidian's templates and settings use
- * them, with English names. Pure: no DOM, VS Code or Node APIs.
+ * them, in English unless the fields ask for a language (`moment-locale.ts`).
+ * Pure: no DOM, VS Code or Node APIs.
  *
  * The pattern is split as Moment splits it: `[text]` is literal, a token
  * after a backslash is literal (`\\YYYY`), a run such as `MMMM` or `Do` is
- * one token, and any other character is written as it is (`T`, `-`, `,`). Moment tokens this formatter does not write (locale
- * weeks `w`/`gggg`, eras `N`, time zone names `z`) are written as they are
- * and reported, so a caller can warn instead of inserting a wrong date.
+ * one token, and any other character is written as it is (`T`, `-`, `,`).
+ * Moment tokens this formatter does not write (time zone names `z`, years of
+ * five and six digits) are written as they are and reported, so a caller can
+ * warn instead of inserting a wrong date.
  */
+
+import { dayOfYear, utcDay, weekOf } from "./moment-calendar";
+import {
+  localeRules,
+  localLongPattern,
+  localMeridiem,
+  localMonth,
+  localShortestWeekday,
+  localWeekday,
+  monthFollowsDay,
+  weekRule,
+  type MonthContext,
+} from "./moment-locale";
+import { ISO_WEEK } from "./moment-locale-rules";
 
 const MONTHS = [
   "January",
@@ -67,6 +83,8 @@ export interface DateFields {
   offsetMinutes: number;
   /** Milliseconds since the epoch. */
   time: number;
+  /** The language of names and long dates; absent, they are English. */
+  language?: string;
 }
 
 /** The local fields of a date. */
@@ -114,8 +132,14 @@ export function formatMoment(fields: DateFields, pattern: string): Formatted {
   const expanded = pattern.replace(
     /(\[[^[]*\])|(\\)?(LTS|LT|LL?L?L?|l{1,4})/g,
     (match, literal: string | undefined, escape: string | undefined) =>
-      literal ?? (escape ? match : (LONG_FORMATS[match] ?? match)),
+      literal ?? (escape ? match : longFormat(fields, match)),
   );
+  // Read from the expanded pattern, as Moment reads it: `LL` holds a day and
+  // a month.
+  const month: MonthContext = {
+    followsDay: monthFollowsDay(fields.language, expanded),
+    betweenDashes: expanded.includes("-MMM-"),
+  };
   const text = expanded.replace(
     TOKENS,
     (
@@ -132,7 +156,7 @@ export function formatMoment(fields: DateFields, pattern: string): Formatted {
       if (escape !== undefined || match === "\\") {
         return token.replace(/\\/g, "");
       }
-      const written = writeToken(fields, match);
+      const written = writeToken(fields, match, month);
       if (written !== undefined) {
         return written;
       }
@@ -152,15 +176,20 @@ export function unsupportedMomentTokens(pattern: string): string[] {
 
 /** Letters Moment reads as a token; any other letter is literal. */
 function isMomentToken(token: string): boolean {
-  return /^(?:w[ow]?|W[oW]?|N{1,5}|y{2,4}|yo?|gg(?:ggg?)?|zz?|YYYYY|YYYYYY)$/.test(
-    token,
-  );
+  return /^(?:zz?|YYYYY|YYYYYY)$/.test(token);
 }
 
 const pad = (value: number, length = 2) =>
   String(Math.abs(value)).padStart(length, "0");
 
-function ordinal(value: number): string {
+/** `value` as `token` (`Do`, `wo`) writes it in the fields' language. */
+function ordinal(fields: DateFields, value: number, token: string): string {
+  const language = otherLanguage(fields);
+  const rules = language === undefined ? undefined : localeRules(language);
+  return rules?.ordinal(value, token.slice(0, -1)) ?? englishOrdinal(value);
+}
+
+function englishOrdinal(value: number): string {
   const tens = value % 100;
   if (tens >= 11 && tens <= 13) {
     return `${value}th`;
@@ -169,10 +198,25 @@ function ordinal(value: number): string {
   return `${value}${suffix}`;
 }
 
-function writeToken(fields: DateFields, token: string): string | undefined {
+/** What a long date token such as `LL` stands for in the fields' language. */
+function longFormat(fields: DateFields, token: string): string {
+  const language = otherLanguage(fields);
+  if (language === undefined) {
+    return LONG_FORMATS[token] ?? token;
+  }
+  return localLongPattern(language, wallClock(fields), token);
+}
+
+function writeToken(
+  fields: DateFields,
+  token: string,
+  month: MonthContext,
+): string | undefined {
   return (
     yearToken(fields, token) ??
-    monthToken(fields, token) ??
+    eraToken(fields, token) ??
+    weekToken(fields, token) ??
+    monthToken(fields, token, month) ??
     dayToken(fields, token) ??
     timeToken(fields, token) ??
     zoneToken(fields, token)
@@ -191,36 +235,61 @@ function yearToken(fields: DateFields, token: string): string | undefined {
     case "Q":
       return String(Math.floor(fields.month / 3) + 1);
     case "Qo":
-      return ordinal(Math.floor(fields.month / 3) + 1);
-    case "GGGGG":
-      return pad(isoWeek(fields).year, 5);
-    case "GGGG":
-      return pad(isoWeek(fields).year, 4);
-    case "GG":
-      return pad(isoWeek(fields).year % 100);
-    case "W":
-      return String(isoWeek(fields).week);
-    case "WW":
-      return pad(isoWeek(fields).week);
-    case "Wo":
-      return ordinal(isoWeek(fields).week);
+      return ordinal(fields, Math.floor(fields.month / 3) + 1, token);
     default:
       return undefined;
   }
 }
 
-function monthToken(fields: DateFields, token: string): string | undefined {
+/** The Gregorian eras, `N`, and the year counted in one, `y`. */
+function eraToken(fields: DateFields, token: string): string | undefined {
+  const isCommonEra = fields.year > 0;
+  if (/^N{1,5}$/.test(token)) {
+    if (token === "NNNN") {
+      return isCommonEra ? "Anno Domini" : "Before Christ";
+    }
+    return isCommonEra ? "AD" : "BC";
+  }
+  const year = isCommonEra ? fields.year : 1 - fields.year;
+  if (token === "yo") {
+    return ordinal(fields, year, token);
+  }
+  return /^y{1,4}$/.test(token) ? pad(year, token.length) : undefined;
+}
+
+/** ISO weeks (`W`, `GG`) and the language's own (`w`, `gg`). */
+function weekToken(fields: DateFields, token: string): string | undefined {
+  if (!/^(?:W[Wo]?|GG(?:GGG?)?|w[wo]?|gg(?:ggg?)?)$/.test(token)) {
+    return undefined;
+  }
+  const isIso = /^[WG]/.test(token);
+  const rule = isIso ? ISO_WEEK : weekRule(fields.language);
+  const { year, week } = weekOf(fields, rule);
+  if (/^g/i.test(token)) {
+    return token.length === 2 ? pad(year % 100) : pad(year, token.length);
+  }
+  if (token.endsWith("o")) {
+    return ordinal(fields, week, token);
+  }
+  return pad(week, token.length);
+}
+
+function monthToken(
+  fields: DateFields,
+  token: string,
+  month: MonthContext,
+): string | undefined {
   switch (token) {
     case "M":
       return String(fields.month + 1);
     case "Mo":
-      return ordinal(fields.month + 1);
+      return ordinal(fields, fields.month + 1, token);
     case "MM":
       return pad(fields.month + 1);
     case "MMM":
-      return MONTHS[fields.month]!.slice(0, 3);
+      return monthName(fields, "short", month);
     case "MMMM":
-      return MONTHS[fields.month]!;
+      return monthName(fields, "long", month);
     default:
       return undefined;
   }
@@ -231,33 +300,86 @@ function dayToken(fields: DateFields, token: string): string | undefined {
     case "D":
       return String(fields.day);
     case "Do":
-      return ordinal(fields.day);
+      return ordinal(fields, fields.day, token);
     case "DD":
       return pad(fields.day);
     case "DDD":
       return String(dayOfYear(fields));
     case "DDDo":
-      return ordinal(dayOfYear(fields));
+      return ordinal(fields, dayOfYear(fields), token);
     case "DDDD":
       return pad(dayOfYear(fields), 3);
     case "d":
       return String(fields.weekday);
     case "do":
-      return ordinal(fields.weekday);
+      return ordinal(fields, fields.weekday, token);
     case "dd":
-      return WEEKDAYS[fields.weekday]!.slice(0, 2);
+      return shortestWeekdayName(fields);
     case "ddd":
-      return WEEKDAYS[fields.weekday]!.slice(0, 3);
+      return weekdayName(fields, "short");
     case "dddd":
-      return WEEKDAYS[fields.weekday]!;
+      return weekdayName(fields, "long");
     case "E":
       return String(fields.weekday || 7);
     case "e":
-      // English weeks start on Sunday, so the locale weekday is `d`.
-      return String(fields.weekday);
+      // The weekday counted from the language's first one.
+      return String((fields.weekday - weekRule(fields.language).start + 7) % 7);
     default:
       return undefined;
   }
+}
+
+/** The fields' language, when it is not English. */
+function otherLanguage({ language }: DateFields): string | undefined {
+  return language === undefined || /^en\b/i.test(language)
+    ? undefined
+    : language;
+}
+
+/** The fields as a UTC time, the form `moment-locale` takes. */
+function wallClock(fields: DateFields): Date {
+  const date = utcDay(fields.year, fields.month, fields.day);
+  date.setUTCHours(fields.hours, fields.minutes, fields.seconds);
+  return date;
+}
+
+function monthName(
+  fields: DateFields,
+  width: "long" | "short",
+  month: MonthContext,
+): string {
+  const language = otherLanguage(fields);
+  if (language !== undefined) {
+    return localMonth(language, wallClock(fields), { width, ...month });
+  }
+  const name = MONTHS[fields.month]!;
+  return width === "long" ? name : name.slice(0, 3);
+}
+
+function weekdayName(fields: DateFields, width: "long" | "short"): string {
+  const language = otherLanguage(fields);
+  if (language !== undefined) {
+    return localWeekday(language, wallClock(fields), width);
+  }
+  const name = WEEKDAYS[fields.weekday]!;
+  return width === "long" ? name : name.slice(0, 3);
+}
+
+/** Moment's `dd`, two letters in English. */
+function shortestWeekdayName(fields: DateFields): string {
+  const language = otherLanguage(fields);
+  return language === undefined
+    ? WEEKDAYS[fields.weekday]!.slice(0, 2)
+    : localShortestWeekday(language, wallClock(fields));
+}
+
+function meridiem(fields: DateFields): string {
+  const language = otherLanguage(fields);
+  const local =
+    language === undefined
+      ? undefined
+      : localMeridiem(language, wallClock(fields));
+  return local ?? (fields.hours < 12 ? "AM" : "PM");
 }
 
 function timeToken(fields: DateFields, token: string): string | undefined {
@@ -271,9 +393,9 @@ function timeToken(fields: DateFields, token: string): string | undefined {
     case "ss":
       return pad(fields.seconds);
     case "A":
-      return fields.hours < 12 ? "AM" : "PM";
+      return meridiem(fields);
     case "a":
-      return fields.hours < 12 ? "am" : "pm";
+      return meridiem(fields).toLowerCase();
     default:
       return (
         hourToken(fields, token) ??
@@ -342,32 +464,4 @@ function zoneToken(fields: DateFields, token: string): string | undefined {
     default:
       return undefined;
   }
-}
-
-/**
- * Midnight UTC of a day. `Date.UTC` reads years 0 to 99 as 1900 to 1999;
- * `setUTCFullYear` takes them as written.
- */
-function utcDay(year: number, month: number, day: number): Date {
-  const date = new Date(0);
-  date.setUTCFullYear(year, month, day);
-  return date;
-}
-
-function dayOfYear(fields: DateFields): number {
-  const start = utcDay(fields.year, 0, 1).getTime();
-  const today = utcDay(fields.year, fields.month, fields.day).getTime();
-  return Math.round((today - start) / 86_400_000) + 1;
-}
-
-/** ISO 8601 week and week-year: weeks start on Monday, week 1 holds January 4. */
-function isoWeek(fields: DateFields): { year: number; week: number } {
-  const date = utcDay(fields.year, fields.month, fields.day);
-  const weekday = date.getUTCDay() || 7;
-  // The Thursday of this week decides the year.
-  date.setUTCDate(date.getUTCDate() + 4 - weekday);
-  const year = date.getUTCFullYear();
-  const start = utcDay(year, 0, 1).getTime();
-  const week = Math.ceil(((date.getTime() - start) / 86_400_000 + 1) / 7);
-  return { year, week };
 }

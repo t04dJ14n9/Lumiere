@@ -20,7 +20,6 @@ export interface ViewStateContributions {
 export class ViewContributions implements ViewStateContributions {
   private values: Record<string, unknown> = {};
   private source = "";
-  private legacy: Record<string, unknown> = {};
   /** Keys whose restored values were saved before a reload, not by this view. */
   private reloaded = new Set<string>();
   /** Keys whose contributors keep their state out of a reload. */
@@ -39,24 +38,20 @@ export class ViewContributions implements ViewStateContributions {
   restore(
     values: Record<string, unknown>,
     source: string,
-    legacy: Record<string, unknown> = {},
     options: { reloaded?: boolean } = {},
   ): void {
     this.values = { ...values };
     this.source = source;
-    this.legacy = legacy;
-    this.reloaded = new Set(
-      options.reloaded ? [...Object.keys(values), ...Object.keys(legacy)] : [],
-    );
+    this.reloaded = new Set(options.reloaded ? Object.keys(values) : []);
     for (const [key, contribution] of this.active) {
       if (this.restores(key)) {
-        contribution.restore(this.saved(key));
+        contribution.restore(this.values[key]);
       }
     }
   }
   /** `forReload`: what a reload may start from, without transient state. */
   capture(options: { forReload?: boolean } = {}): Record<string, unknown> {
-    const values = { ...this.legacy, ...this.values };
+    const values = { ...this.values };
     for (const [key, contribution] of this.active) {
       values[key] = contribution.capture();
     }
@@ -71,12 +66,7 @@ export class ViewContributions implements ViewStateContributions {
     if (this.reloaded.has(key) && this.transientKeys.has(key)) {
       return false;
     }
-    return Object.hasOwn(this.values, key) || Object.hasOwn(this.legacy, key);
-  }
-  private saved(key: string): unknown {
-    return Object.hasOwn(this.values, key)
-      ? this.values[key]
-      : this.legacy[key];
+    return Object.hasOwn(this.values, key);
   }
   contribute<T>(key: string, contribution: ViewStateContribution<T>): Disposer {
     if (this.active.has(key)) {
@@ -100,7 +90,7 @@ export class ViewContributions implements ViewStateContributions {
     }
     if (this.restores(key)) {
       this.beforeRestore?.();
-      entry.restore(this.saved(key));
+      entry.restore(this.values[key]);
     }
     return () => {
       if (this.active.get(key) !== entry) {

@@ -5,11 +5,9 @@ export interface GraphFilters {
   tags: readonly string[];
   folders: readonly string[];
   text: string;
-  /**
-   * Obsidian's `showOrphans`: on by default; off hides notes with no links.
-   * Panels saved before it replaced `orphans` (which meant "only orphans")
-   * fall back to the default.
-   */
+  /** Obsidian's "Existing files only": on hides missing notes and their lines. */
+  existingOnly: boolean;
+  /** Obsidian's `showOrphans`: on by default; off hides notes with no links. */
   showOrphans: boolean;
 }
 
@@ -18,22 +16,52 @@ export const emptyFilters = (): GraphFilters => ({
   tags: [],
   folders: [],
   text: "",
+  existingOnly: false,
   showOrphans: true,
 });
 
-/** Structural filters. Orphan uses the degree from the unfiltered projection. */
+/**
+ * The dots and lines the filters leave, as in Obsidian. A missing note has no
+ * name to search and no type, tag or folder: it stays while a note that passes
+ * links to it. Orphans off then drops the dots with no line in what is left.
+ */
 export function filterGraph(
   graph: NoteGraph,
   filters: GraphFilters,
 ): NoteGraph {
-  const nodes = graph.nodes.filter((node) => matches(node, filters));
-  const ids = new Set(nodes.map((node) => node.id));
-  return {
-    nodes,
-    edges: graph.edges.filter(
-      (edge) => ids.has(edge.source) && ids.has(edge.target),
-    ),
-  };
+  const shown = passing(graph, filters);
+  let edges = graph.edges.filter(
+    (edge) => shown.has(edge.source) && shown.has(edge.target),
+  );
+  let nodes = graph.nodes.filter((node) => shown.has(node.id));
+  if (!filters.showOrphans) {
+    const linked = new Set(edges.flatMap((edge) => [edge.source, edge.target]));
+    nodes = nodes.filter((node) => linked.has(node.id));
+    edges = edges.filter(
+      (edge) => linked.has(edge.source) && linked.has(edge.target),
+    );
+  }
+  return { nodes, edges };
+}
+
+function passing(graph: NoteGraph, filters: GraphFilters): Set<string> {
+  const ids = new Set<string>();
+  const missing = new Set<string>();
+  for (const node of graph.nodes) {
+    if (node.missing) {
+      missing.add(node.id);
+    } else if (matches(node, filters)) {
+      ids.add(node.id);
+    }
+  }
+  if (!filters.existingOnly) {
+    for (const edge of graph.edges) {
+      if (ids.has(edge.source) && missing.has(edge.target)) {
+        ids.add(edge.target);
+      }
+    }
+  }
+  return ids;
 }
 
 /**
@@ -49,12 +77,18 @@ export function localGraph(
     return { graph: { nodes: [], edges: [] }, focusExcluded: true };
   }
   const adjacency = undirected(graph.edges);
+  // As in the Local Graph pane, a missing note is where the search stops.
+  const missing = new Set(
+    graph.nodes.filter((node) => node.missing).map((node) => node.id),
+  );
   const keep = new Set<string>([focusId]);
   let frontier = [focusId];
   for (let hop = 0; hop < depth; hop += 1) {
     const next: string[] = [];
     for (const id of frontier) {
-      for (const neighbour of adjacency.get(id) ?? []) {
+      for (const neighbour of missing.has(id)
+        ? []
+        : (adjacency.get(id) ?? [])) {
         if (!keep.has(neighbour)) {
           keep.add(neighbour);
           next.push(neighbour);
@@ -75,9 +109,6 @@ export function localGraph(
 }
 
 function matches(node: NoteNode, filters: GraphFilters): boolean {
-  if (!filters.showOrphans && node.orphan) {
-    return false;
-  }
   if (!facet(filters.types, node.type ? [node.type] : [])) {
     return false;
   }
@@ -118,7 +149,12 @@ function textMatches(node: NoteNode, text: string): boolean {
   if (!query) {
     return true;
   }
-  const haystack = [node.title, node.path, node.description ?? ""]
+  const haystack = [
+    node.title,
+    node.alternativeTitle ?? "",
+    node.path,
+    node.description ?? "",
+  ]
     .join("\n")
     .toLowerCase();
   return haystack.includes(query);

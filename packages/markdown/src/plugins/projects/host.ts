@@ -121,8 +121,6 @@ function observeFolders(ctx: Context, refresh: () => void) {
     stopped = true;
     subscriptions.forEach((stop) => void stop());
   });
-  if (workspace.onDidChangeFolders) {
-    ctx.effect(() => workspace.onDidChangeFolders!(update));
-  }
+  ctx.effect(() => workspace.onDidChangeFolders(update));
   update();
 }

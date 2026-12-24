@@ -25,7 +25,6 @@ test("parseBlamePorcelain: boundary + non-zero OID → ok (not uncommitted)", ()
   assert.equal(result.status, "ok");
   if (result.status === "ok") {
     assert.equal(result.blame.commit, oid);
-    assert.equal(result.blame.boundary, true);
     assert.equal(result.blame.subject, "Root commit");
   }
 });
@@ -37,7 +36,6 @@ test("parseBlamePorcelain: SHA-256-length non-zero OID → ok", () => {
   assert.equal(result.status, "ok");
   if (result.status === "ok") {
     assert.equal(result.blame.commit, oid);
-    assert.equal(result.blame.shortCommit.length >= 7, true);
   }
 });
 

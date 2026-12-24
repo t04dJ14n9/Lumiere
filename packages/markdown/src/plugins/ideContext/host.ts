@@ -4,8 +4,6 @@ import { RpcError } from "../../shared/rpc/lifecycle";
 import { contributionId } from "../../shared/setting-schema";
 import { buildMwIdeContextPacket } from "./adapter";
 import { copyIdeContext, sendIdeContext } from "./delivery";
-import type { IdeContextTargetSetting } from "@workshop/agents/ide-context";
-import type { IdeContextTemp } from "../../shared/host";
 import {
   publishIdeContextTemp,
   renewLeaseAtomic,
@@ -56,11 +54,7 @@ async function gatherInput(ctx: Context) {
     ctx.dialogs.inform(t("Open a VSCodian note first"));
     return undefined;
   }
-  const host = ctx.agentHost.ideContextHost?.();
-  if (!host) {
-    ctx.dialogs.inform(t("IDE context is not available in this editor"));
-    return undefined;
-  }
+  const host = ctx.agentHost.ideContextHost();
   const selection = await captureSelection(ctx.selections, panel.id);
   return {
     uri: panel.document.uri,
@@ -111,12 +105,10 @@ async function runSend(ctx: Context): Promise<void> {
   if (!ctx.isLive) {
     return;
   }
-  const setting = (environment?.target ?? "auto") as IdeContextTargetSetting;
-  const commands = environment?.commands ?? new Set<string>();
   await sendIdeContext(packet, {
     isLive: () => ctx.isLive,
-    setting,
-    commands,
+    setting: environment.target,
+    commands: environment.commands,
     clipboardWrite: (text) => clipboard.write(text),
     executeCommand: (id, ...args) => hostCommands.execute(id, ...args),
     showQuickPick: async (items) => {
@@ -130,14 +122,9 @@ async function runSend(ctx: Context): Promise<void> {
     inform: (m) => dialogs.inform(m),
     publishTemp: publishIdeContextTemp,
     renewLease: renewLeaseAtomic,
-    // Only where an agent reads files (VS Code); elsewhere Codex gets the clipboard.
-    ...temporaryFiles(agentHost.ideContextTemp),
+    tempFs: agentHost.ideContextTemp.fs,
+    tempDir: agentHost.ideContextTemp.dir,
+    tempFileUri: agentHost.ideContextTemp.fileUri,
     owner: "markdownWorkshop",
   });
-}
-
-function temporaryFiles(temp: IdeContextTemp | undefined) {
-  return temp
-    ? { tempFs: temp.fs, tempDir: temp.dir, tempFileUri: temp.fileUri }
-    : {};
 }

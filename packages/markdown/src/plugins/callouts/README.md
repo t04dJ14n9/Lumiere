@@ -1,7 +1,8 @@
 # Callouts
 
 Displays Obsidian-style callouts, including nested and foldable callouts, in Live
-Preview. Insert Callout wraps selected lines, or, with a collapsed caret that only
+Preview. Insert Callout inside a callout removes it (Obsidian 1.16);
+elsewhere it wraps selected lines, or, with a collapsed caret that only
 whitespace precedes on its line, inserts a Title/Contents callout template at
 the caret; the caret reveals callout source. As in Obsidian, a type is any
 text but `]` (`[!笔记]`, `[!my type]` as `my-type`), and what follows a `|` is
@@ -10,10 +11,30 @@ An alias keeps its written type in `data-callout` (`[!tldr]` is
 `data-callout="tldr"`, with the icon and colour of `abstract`), so snippets
 that select an alias match, as in Obsidian.
 
+A right-click on a drawn callout offers Edit Callout, which selects its
+source, and Change Callout Type…, as Obsidian 1.16.2's menu does (read in
+code); the command of that name does the same for the innermost callout at
+the caret. With no text selected the menu on a drawn callout also leaves out
+what acts at the caret, which may be far off: Cut, Copy, Paste, Paste as Plain
+Text, the Format, Highlight and Insert submenus and Rename Heading…; a link in
+it has Copy for its shown text (Links). A quick pick lists Obsidian's eleven types with icons, the current
+one (aliases included) ticked and selected, then None, then the other type
+ids; typed text that matches none is offered as a custom type, written as
+typed. Choosing replaces only the type, keeping `|metadata`, the fold sign and
+the title; None removes the first line and, from each of the rest, the
+callout's `>` with one space or tab after it.
+Both are one undo step, and absent in a read-only note. If the note changes
+while the list is open, the answer goes to the callout with the same first
+line; it is dropped when that line is gone or changed, or when the number of
+callouts with that first line changed, so no other callout takes it.
+
 ## How it works
 
 A block renderer recognizes callout blockquotes and uses the shared sanitized
-render service. `edit.ts` wraps selected lines with blank lines around adjacent
+render service. With every selected line in a callout, and the selection not
+exactly one whole callout, the command takes the `[!type]` and one level of
+`>` off it instead, a title staying as a paragraph of its own (`remove.ts`); a
+whole callout selected is nested in a new one. Otherwise `edit.ts` wraps selected lines with blank lines around adjacent
 text; a collapsed caret with only whitespace before it (column 0, indentation
 or an empty line) inserts `\n> [!NOTE] Title\n> Contents\n` at the caret, which
 leaves the rest of the line below the callout; whitespace before the caret
@@ -39,11 +60,21 @@ a caret.
 
 ## Files
 
-- `manifest.ts`: enablement and Insert Callout contribution.
+- `manifest.ts`: enablement, Insert Callout and the callout menu contributions.
+- `menu.ts`: the right-clicked callout, Edit Callout and Change Callout Type.
+- `type.ts`: the callout on a line, the mark that finds a chosen one again,
+  and the edits that retype or remove it.
+- `rows.ts`: the type list's rows for what is typed.
+- `protocol.ts`, `host.ts`: asking the host for a type with a quick pick.
 - `webview.ts`: renderer, disclosure and command registrations.
 - `edit.ts`: callout detection, pure insertion edits and the table-cell-guarded command.
+- `remove.ts`: turning a callout back into plain text.
 - `view-state.ts`: disclosure memory, live bindings and source remapping.
 - `callouts.test.ts`: recognition and insertion units.
+- `../../../test/unit/callouts/change-type.test.ts`: retyping, removal, the
+  list, its host and the menu items.
+- `../../../test/unit/callouts/menu.test.ts`: which callout the menu and the
+  command change, read-only notes, and a note rewritten under the open list.
 - `view-state.test.ts`: memory across renders, a second panel, and
   source-remapping units.
 - `disclosure.test.ts`: title/chevron toggling and listener disposal.
@@ -52,16 +83,22 @@ a caret.
 
 ## Services, events and settings
 
-Injects `editor`, `commands`, `render` and `livePreview`; provides no service.
+Webview injects `editor`, `commands`, `render`, `livePreview` and `rpc`; host
+injects `rpc` and the host service `dialogs`; neither provides a service.
 Listens to `render/postProcess`; emits no kernel events. Contributes `folds` to
 editor view state. `vscodian.markdown.plugins.callouts.enabled` defaults to true.
 Insert Callout has no default keybinding.
 
 ## Limits and differences from Obsidian
 
+The type list is one quick pick, not a submenu with a second search box. None
+takes one space with a `>` however many follow, where Obsidian 1.16.2 keeps it
+before four, eight and so on (read in code).
+
 Colors follow VS Code's theme rather than Obsidian assets. Live Preview zeros the
 outer callout margin (as Obsidian CM6) and keeps nested callouts at `1em` vertical
-margin; titles use `flex-start` and a 4px icon gap (`--size-4-1`). Obsidian
+margin; spacing is Obsidian 1.16's (16px padding, an 8px icon gap, the body
+lined up with the title's text). Obsidian
 1.15.0 keeps a callout's open or closed state only in the rendered callout
 (code read, not observed running), so it resets to the note's sign whenever
 the callout is drawn again, such as after its source was shown; VSCodian keeps

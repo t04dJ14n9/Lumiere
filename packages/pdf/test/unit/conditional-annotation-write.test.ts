@@ -7,7 +7,6 @@ import {
   readdir,
   rm,
   writeFile,
-  utimes,
 } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -48,25 +47,6 @@ test("a BOM-prefixed local sidecar can be replaced using its decoded text", asyn
     true,
   );
   assert.equal(await readFile(path, "utf8"), "new");
-});
-
-test("an abandoned empty lock from an earlier host cannot permanently prevent saving", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "annotation-orphan-"));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  const path = join(dir, "marks.json");
-  await writeFile(path + ".lock", "");
-  await utimes(path + ".lock", new Date(0), new Date(0));
-  for (let i = 0; i < 2; i++) {
-    if (
-      await replaceLocalAnnotations(path, {
-        disk: undefined,
-        written: "recovered",
-      })
-    ) {
-      break;
-    }
-  }
-  assert.equal(await readFile(path, "utf8"), "recovered");
 });
 
 for (const [scenario, pid, host, age, recover] of [

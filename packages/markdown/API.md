@@ -132,7 +132,7 @@ ones: it starts when enabled, stops when disabled, and everything it
 registered through its context is undone when it stops. A failure stays
 inside the plugin; **Show Plugin Status** shows it as failed with the error.
 Authoring guide for a separate consumer extension:
-[AGENT.md](AGENT.md) (complementary to [AGENTS.md](AGENTS.md) for VSCodian
+[AGENT.md](AGENT.md) (complementary to [AGENTS.md](../../AGENTS.md) for VSCodian
 core).
 
 ```ts
@@ -293,7 +293,7 @@ blocks and registers a command. Build it with `pnpm sample`.
     "commands": [{ "command": "mwsample.tickets.refresh", "title": "Refresh TODO Badges", "category": "Sample Tickets" }],
     "configuration": {
       "properties": {
-        "mwsampleTickets.baseUrl": { "type": "string", "default": "https://github.com/t04dJ14n9/vscode-markdown-workbench/issues/" }
+        "mwsampleTickets.baseUrl": { "type": "string", "default": "https://github.com/t04dJ14n9/VSCodian/issues/" }
       }
     }
   }
@@ -430,14 +430,6 @@ export function ticketsPlugin(code: VSCode): ExternalPlugin {
 
 In the fixture the type imports point at `src/host/api/types` instead of a
 copied `vscodian/types`.
-
-## Bridge envelope
-
-`vscodian.markdown.bridge.envelope` returns the versioned selection envelope
-described in [docs/bridge-envelope.md](docs/bridge-envelope.md). It is a VS
-Code command, not a method on API v1. Call it without arguments.
-It returns the active Markdown selection, falls back to the PDF command,
-and resolves to `undefined` when neither has a selection. It does not open a chat.
 
 ## Not in version 1
 

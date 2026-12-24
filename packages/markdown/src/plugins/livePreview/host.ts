@@ -7,7 +7,7 @@ import { registerModeStatus } from "./mode-status";
 export const livePreviewHost: Plugin = {
   name: "livePreview",
   inject: {
-    required: ["hostCommands", "editors", "activeEditor"],
+    required: ["hostCommands", "editors"],
     optional: ["views"],
   },
   apply(ctx) {
@@ -16,14 +16,10 @@ export const livePreviewHost: Plugin = {
         contributionId("toggleSourceMode"),
         async () => {
           const panel = ctx.editors.active();
-          // Where the host has its own text editor (VS Code), Source mode is
-          // that editor: the same switch as Toggle Text Editor. A note already
-          // in VSCodian's Source mode (the default mode setting) goes back to
-          // Live Preview.
-          if (
-            ctx.activeEditor.hasTextEditor &&
-            (await modeOf(panel)) !== "source"
-          ) {
+          // Source mode is VS Code's text editor: the same switch as Toggle
+          // Text Editor. A note already in VSCodian's Source mode (the default
+          // mode setting) goes back to Live Preview.
+          if ((await modeOf(panel)) !== "source") {
             return ctx.hostCommands.execute(contributionId("toggleTextEditor"));
           }
           return panel?.rpc.call(protocol, "run", {

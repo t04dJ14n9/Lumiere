@@ -1,4 +1,4 @@
-import type { Tree, SyntaxNodeRef } from "@lezer/common";
+import type { SyntaxNode, SyntaxNodeRef, Tree } from "@lezer/common";
 import { wikiTarget, linkDestination } from "../html/helpers";
 import { markdownParser } from "../dialect/parser";
 import type { NoteMetadata, Position } from "./types";
@@ -62,6 +62,26 @@ export function definitionLookup(
   };
 }
 
+/** A wikilink's target and shown text, from its source between the brackets. */
+export function wikiLinkFields(inner: string) {
+  // As Obsidian records it, `|` with nothing before it is part of the
+  // link's name: `[[|Only Alias]]` links to a note named `|Only Alias`.
+  const { target, label } = inner.startsWith("|")
+    ? { target: inner, label: inner }
+    : wikiTarget(inner);
+  return { link: target, displayText: label };
+}
+
+/** An image's alt text is not the note's text: Obsidian reads no tag there. */
+function isInImage(node: SyntaxNode): boolean {
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (parent.name === "Image") {
+      return true;
+    }
+  }
+  return false;
+}
+
 export class MetadataCollector {
   constructor(
     private readonly result: Collected,
@@ -77,7 +97,13 @@ export class MetadataCollector {
   }: CollectionSource): void {
     const isInDefinition = inDefinition
       ? () => false
-      : definitionLookup(this.result.footnotes.definitions);
+      : // From the marker: a quote around a definition is still a section.
+        definitionLookup(
+          this.result.footnotes.definitions.map(({ marker, to }) => ({
+            from: marker,
+            to,
+          })),
+        );
     syntax.iterate({
       enter: (node) => {
         if (isInDefinition(node.from, node.to)) {
@@ -88,7 +114,7 @@ export class MetadataCollector {
           return false;
         }
         const position = this.position(map(node.from), map(node.to));
-        if (node.name === "Tag") {
+        if (node.name === "Tag" && !isInImage(node.node)) {
           this.result.tags.push({
             tag: text.slice(node.from + 1, node.to),
             position,
@@ -140,16 +166,11 @@ export class MetadataCollector {
     }
     const embed = node.name === "WikiEmbed";
     const raw = text.slice(node.from, node.to);
-    const inner = raw.slice(embed ? 3 : 2, -2);
-    // As Obsidian records it, `|` with nothing before it is part of the
-    // link's name: `[[|Only Alias]]` links to a note named `|Only Alias`.
-    const link = inner.startsWith("|")
-      ? { target: inner, label: inner }
-      : wikiTarget(inner);
+    const { link, displayText } = wikiLinkFields(raw.slice(embed ? 3 : 2, -2));
     (embed ? this.result.embeds : this.result.links).push({
-      link: link.target,
+      link,
       original: raw,
-      displayText: link.label,
+      displayText,
       position,
     });
   }

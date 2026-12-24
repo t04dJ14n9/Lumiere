@@ -90,11 +90,14 @@ export async function openPdfInEngine(
   }
   return {
     pageCount: pages.length,
-    render: (page, targetWidth) =>
-      renderPage(pdf, { pages, page, targetWidth }),
+    render: (page, targetWidth, pixelRatio = 1) =>
+      renderPage(pdf, { pages, page, targetWidth, pixelRatio }),
     close: () => pdf.close(),
   };
 }
+
+/** A page's bitmap is at most this many times the embed's target width. */
+const MAX_BITMAP_WIDTH_FACTOR = 3;
 
 /** Render a 1-indexed page into an RGBA pixel buffer. */
 async function renderPage(
@@ -103,7 +106,13 @@ async function renderPage(
     pages,
     page: requestedPage,
     targetWidth,
-  }: { pages: readonly PageLayout[]; page: number; targetWidth: number },
+    pixelRatio,
+  }: {
+    pages: readonly PageLayout[];
+    page: number;
+    targetWidth: number;
+    pixelRatio: number;
+  },
 ): Promise<RenderedPdfPage> {
   const page = Math.min(
     Math.max(1, Math.floor(requestedPage || 1)),
@@ -119,10 +128,17 @@ async function renderPage(
     turned ? layout.size.height : layout.size.width,
   );
   const scale = Math.max(1, Math.min(2.5, targetWidth / pageWidth));
+  const cssWidth = Math.max(1, Math.round(pageWidth * scale));
+  // A poster or drawing page is far wider than it is shown (the canvas is
+  // shrunk to the pane), and its pixels at full size would be hundreds of MB.
+  const bitmapWidth = Math.min(
+    Math.round(pageWidth * scale * pixelRatio),
+    targetWidth * MAX_BITMAP_WIDTH_FACTOR,
+  );
   const raster = await pdf.page(layout.ref).render.raw({
     viewport: {
       kind: "width",
-      width: Math.max(1, Math.round(pageWidth * scale)),
+      width: Math.max(1, bitmapWidth),
     },
     rotation: layout.rotation,
     includeAnnotations: true,
@@ -132,6 +148,7 @@ async function renderPage(
     page,
     width: raster.width,
     height: raster.height,
+    cssWidth,
     rgba: new Uint8ClampedArray(raster.data),
   };
 }

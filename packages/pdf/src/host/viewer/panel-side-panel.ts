@@ -59,7 +59,7 @@ export class PanelSidePanel {
     if (tellViewer) {
       this.host.post({ type: "sidePanel", state });
     }
-    this.options.saveSidePanel?.(state);
+    this.options.saveSidePanel(state);
     this.host.changed();
   }
 }

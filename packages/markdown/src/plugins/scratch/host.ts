@@ -50,7 +50,8 @@ async function newScratch(ctx: Context): Promise<void> {
       title: title.trim(),
       at: new Date().toISOString(),
       folder:
-        asString(ctx.settings.get("scratch.folder", "scratch")) || "scratch",
+        asString(ctx.settings.get("scratch.folder", "scratch", root)) ||
+        "scratch",
     },
   );
 }

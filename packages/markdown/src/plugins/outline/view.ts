@@ -159,8 +159,8 @@ export class OutlineView {
       if (this.jumpWindow.isCaretOnJump(node?.id)) {
         return;
       }
+      // VS Code's tree cannot unselect a row, so the last one stays selected.
       if (!node) {
-        await this.clearSelection(panel, request);
         return;
       }
       if (this.isAccordionOn()) {
@@ -178,25 +178,6 @@ export class OutlineView {
         this.options.logger.warn("Outline cursor follow failed", error);
       }
     }
-  }
-
-  /**
-   * The caret or the top line is above the first heading (preamble or
-   * frontmatter): no section is current, and Obsidian clears the highlight.
-   * Only trees that can unselect a row do; VS Code's cannot.
-   */
-  private async clearSelection(
-    panel: EditorPanel,
-    request: number,
-  ): Promise<void> {
-    if (this.options.source.isEmpty || !this.options.tree.clearSelection) {
-      return;
-    }
-    await this.oneAtATime(async () => {
-      if (this.canFollow(panel, request)) {
-        await this.options.tree.clearSelection?.();
-      }
-    });
   }
 
   /**
@@ -303,11 +284,10 @@ export class OutlineView {
   /**
    * Open `active`'s path and select it. VS Code can close a single row only
    * through the whole-tree collapse, which flashes the tree shut and open
-   * again, so there the tree is collapsed only when a branch that is open is
-   * not on the path: a move that only opens rows (into a section that has
-   * sub-sections, or deeper) leaves the rest alone. A tree without that
-   * collapse closes rows one by one, without a flash, whenever the path
-   * changes. `isCurrent` turns false when a newer follow takes over.
+   * again, so the tree is collapsed only when a branch that is open is not on
+   * the path: a move that only opens rows (into a section that has
+   * sub-sections, or deeper) leaves the rest alone. `isCurrent` turns false
+   * when a newer follow takes over.
    */
   private async applyAccordion(
     active: TreeNode,
@@ -323,25 +303,24 @@ export class OutlineView {
     const open = this.openBranches;
     const toOpen = [...expandIds].filter((id) => !open?.has(id));
     const mustClose = !open || [...open].some((id) => !expandIds.has(id));
-    const canOnlyOpen = this.options.tree.collapseAll !== undefined;
-    const willReset = mustClose || (!canOnlyOpen && toOpen.length > 0);
-    // Forget the model only when this follow will collapse or rebuild the
-    // tree. An open-only follow that is superseded (common while scrolling)
-    // must leave the previous set: otherwise the next follow treats the tree
-    // as unknown and runs collapseAll, flashing shut rows that are still open.
-    if (willReset) {
+    // Forget the model only when this follow will collapse the tree. An
+    // open-only follow that is superseded (common while scrolling) must leave
+    // the previous set: otherwise the next follow treats the tree as unknown
+    // and runs collapseAll, flashing shut rows that are still open.
+    if (mustClose) {
       this.openBranches = undefined;
     }
     let opened = new Set<string>();
     try {
-      if (willReset) {
-        await this.resetAccordion(path, expandIds, isCurrent);
+      if (mustClose) {
+        await this.options.tree.collapseAll();
+        await this.expandPath(path, expandIds, isCurrent);
       } else {
         opened = await this.expandPath(path, new Set(toOpen), isCurrent);
       }
     } catch (error) {
       // A failed follow leaves the model unknown so the next one lays the
-      // whole path out again (collapseAll where the host has it).
+      // whole path out again.
       this.openBranches = undefined;
       throw error;
     }
@@ -349,27 +328,13 @@ export class OutlineView {
       // Open-only work may have expanded rows before this follow was
       // superseded. Remember them so a later sibling leave still sees
       // mustClose (without clearing to unknown, which would flash).
-      if (!willReset && opened.size > 0) {
+      if (!mustClose && opened.size > 0) {
         this.openBranches = new Set([...(open ?? []), ...opened]);
       }
       return;
     }
     this.openBranches = expandIds;
     await this.options.tree.reveal(active, { select: true, focus: false });
-  }
-
-  private async resetAccordion(
-    path: readonly TreeNode[],
-    expandIds: ReadonlySet<string>,
-    isCurrent: () => boolean,
-  ): Promise<void> {
-    if (this.options.tree.collapseAll) {
-      await this.options.tree.collapseAll();
-      await this.expandPath(path, expandIds, isCurrent);
-      return;
-    }
-    await this.expandPath(path, expandIds, isCurrent);
-    await this.collapseOthers(expandIds, isCurrent);
   }
 
   private async expandPath(
@@ -390,23 +355,6 @@ export class OutlineView {
       }
     }
     return opened;
-  }
-
-  private async collapseOthers(
-    expandIds: ReadonlySet<string>,
-    isCurrent: () => boolean,
-  ): Promise<void> {
-    for (const node of this.options.source.allNodes()) {
-      if (!isCurrent()) {
-        return;
-      }
-      if (
-        this.options.source.children(node).length > 0 &&
-        !expandIds.has(node.id)
-      ) {
-        await this.options.tree.collapse(node);
-      }
-    }
   }
 
   dispose(): void {

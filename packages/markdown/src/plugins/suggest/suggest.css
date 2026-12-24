@@ -29,10 +29,24 @@
     --vscode-editorSuggestWidget-selectedBackground,
     var(--hover)
   );
+  outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
 }
 #app .cm-tooltip-autocomplete .cm-completionDetail {
   margin: 1px 0 0;
   color: var(--muted);
   font-size: 12px;
   font-style: normal;
+}
+/* The characters that matched the query, as VS Code's suggest widget marks them. */
+#app .cm-tooltip-autocomplete .cm-completionMatchedText {
+  color: var(--vscode-editorSuggestWidget-highlightForeground, var(--accent));
+  font-weight: 600;
+  text-decoration: none;
+}
+#app .cm-tooltip-autocomplete li[aria-selected] .cm-completionMatchedText {
+  color: var(
+    --vscode-editorSuggestWidget-focusHighlightForeground,
+    var(--vscode-editorSuggestWidget-highlightForeground, inherit)
+  );
 }

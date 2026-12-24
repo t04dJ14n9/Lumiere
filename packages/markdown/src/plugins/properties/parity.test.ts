@@ -45,12 +45,13 @@ test("measured sheet structure and inline value widgets replace display/Edit con
   }
 });
 
-test("selected type always renders its widget and a non-mutating mismatch warning", () => {
+test("a value that does not fit its type keeps the value's own control under a non-mutating warning", () => {
   const html = renderProperties("---\nnum: abc\nflag: hello\n---\n", {
     num: "number",
     flag: "checkbox",
   });
-  assert.match(html, /type="number"/);
+  assert.doesNotMatch(html, /type="number"|type="checkbox"/);
+  assert.match(html, /data-property-kind="text">abc</);
   assert.match(html, /Type mismatch, expected Number/);
   assert.match(html, /Type mismatch, expected Checkbox/);
   assert.doesNotMatch(html, /data-property-convert/);

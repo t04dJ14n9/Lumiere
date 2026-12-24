@@ -9,7 +9,6 @@ import { createBridgeServer } from "../../../src/extension/plugins/agentBridge/m
 import { LastPdf } from "../../../src/extension/plugins/agentBridge/last-pdf";
 import type { AgentHandoff } from "../../../src/extension/plugins/agentBridge/handoff";
 import { vscodePdfFiles } from "../../../src/extension/pdf-files";
-import { PdfBacklinkIndex } from "../../../src/shared/pdf-backlink-index";
 import type { PdfPanels } from "../../../src/extension/plugins/pdf/panels";
 import { fakeTextReader } from "./pdf-text-fake";
 
@@ -32,7 +31,7 @@ export function fakeDeps(extra: Partial<BridgeDeps> = {}): BridgeDeps {
     files: vscodePdfFiles,
     lastPdf: new LastPdf(panels),
     handoff: {} as AgentHandoff,
-    backlinks: new PdfBacklinkIndex(),
+    backlinks: { hitsFor: async () => [] },
     // Knows no PDF: every one reads as missing.
     text: fakeTextReader().reader,
     ...extra,

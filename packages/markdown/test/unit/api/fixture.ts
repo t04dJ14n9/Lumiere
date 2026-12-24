@@ -149,6 +149,7 @@ export async function fixture() {
         ? value.slice("file:///vault/".length)
         : undefined,
     settled: async () => {},
+    listed: async () => {},
   };
   root.provide("vaults", {
     all: () => [vault],
@@ -156,6 +157,7 @@ export async function fixture() {
     forWorkspace: async () => vault,
     locate: async (value) => ({ vault, path: vault.pathOf(value)! }),
     hasRootMarker: async () => true,
+    rootOf: async () => vault.index.root,
     text: async () => "",
     open: async () => {},
   });

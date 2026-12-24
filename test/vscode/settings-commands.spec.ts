@@ -242,14 +242,8 @@ test("Open Settings, and the commands for common settings read and write the Set
 /** Runs Change Setting…, filters the list and picks the first row. */
 async function changeSetting(page: Page, query: string, row: string) {
   await expect(page.locator(".quick-input-widget")).toBeHidden();
-  await openPalette(page);
+  await command(page, "VSCodian: Change Setting…");
   const input = page.locator(QUICK_INPUT);
-  await input.fill(">VSCodian: Change Setting");
-  await page
-    .locator(".quick-input-list .monaco-list-row")
-    .filter({ hasText: "Change Setting" })
-    .first()
-    .click();
   await expect(input).toHaveAttribute(
     "placeholder",
     /Change a VSCodian setting/,
@@ -277,13 +271,7 @@ test("Change Setting… lists every setting by plugin and edits the picked one b
 
     // The whole list, grouped by plugin, each row with its value and description.
     await expect(page.locator(".quick-input-widget")).toBeHidden();
-    await openPalette(page);
-    await page.locator(QUICK_INPUT).fill(">VSCodian: Change Setting");
-    await page
-      .locator(".quick-input-list .monaco-list-row")
-      .filter({ hasText: "Change Setting" })
-      .first()
-      .click();
+    await command(page, "VSCodian: Change Setting…");
     const rows = page.locator(
       ".quick-input-list .monaco-list-row:not(.quick-input-list-separator-border)",
     );

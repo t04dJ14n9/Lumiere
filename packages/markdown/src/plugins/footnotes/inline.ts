@@ -15,7 +15,7 @@ import { followsReference, REFERENCE_LOOKBEHIND } from "./adjacent";
  * reference, and a definition as that number leading its text. References
  * stay rendered under selections (Ctrl+A included); only a caret, or the find
  * bar's current match, reveals them.
- * Definition markers reveal when a selection touches their first line.
+ * A definition's marker reveals when a selection touches it (`[` to `:`).
  *
  * Inline `^[body]` keeps its body visible after the number (Obsidian shows the
  * whole `^[body]` as superscript; we keep the LaTeX number and leave the body
@@ -134,7 +134,7 @@ function decorateDefinition(cx: InlineContext, note: Footnote): void {
   const doc = cx.state.doc;
   const markerEnd = Math.min(note.marker + note.label.length + 4, doc.length);
   const first = doc.lineAt(note.marker);
-  if (cx.revealed(first.from, first.to)) {
+  if (cx.revealed(note.marker, markerEnd)) {
     cx.mark(note.marker, markerEnd, "mw-footnote-marker");
   } else {
     // The space after `]:` goes with the marker; the number keeps its own gap.
@@ -155,7 +155,7 @@ function decorateDefinition(cx: InlineContext, note: Footnote): void {
     );
   }
   // Obsidian keeps the blank line after a footnote definition at footnote
-  // size (0.875em). VSCodian used to leave it at body size (OBSIDIAN_LAYOUT).
+  // size (0.875em), so it belongs to the definition (OBSIDIAN_LAYOUT).
   const trailing = last.number + 1;
   if (trailing <= doc.lines) {
     const blank = doc.line(trailing);

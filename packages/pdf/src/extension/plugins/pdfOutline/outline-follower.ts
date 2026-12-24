@@ -204,7 +204,7 @@ export class OutlineFollower implements vscode.Disposable {
       if (!this.canReveal()) {
         return;
       }
-      await this.tree.collapseAll?.();
+      await this.tree.collapseAll();
     }
     const toOpen =
       mustClose || !opened

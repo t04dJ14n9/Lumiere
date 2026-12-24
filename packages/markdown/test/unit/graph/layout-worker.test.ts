@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import "../../support/dedicated-worker";
 import {
-  settleLayout,
   tickBudget,
   type LayoutEdge,
   type LayoutPoint,
@@ -140,9 +140,48 @@ function maxAngularGap(points: readonly LayoutPoint[]): number {
   return widest;
 }
 
-test("a clumped star spreads into a ring around the focus", () => {
+/** Run the worker over a drawing and give the last positions it posts. */
+function settle(
+  nodes: readonly LayoutPoint[],
+  edges: readonly { source: string; target: string }[],
+): Promise<LayoutPoint[]> {
+  const worker = globalThis as unknown as {
+    onmessage(event: { data: unknown }): void;
+    postMessage(reply: { type: string; positions?: Float32Array }): void;
+  };
+  const place = new Map(nodes.map((node, index) => [node.id, index]));
+  return new Promise((resolve) => {
+    let laid: LayoutPoint[] = [];
+    worker.postMessage = (reply) => {
+      if (reply.type === "done") {
+        resolve(laid);
+      } else {
+        const at = reply.positions!;
+        laid = nodes.map(({ id }, index) => ({
+          id,
+          x: at[2 * index]!,
+          y: at[2 * index + 1]!,
+        }));
+      }
+    };
+    worker.onmessage({
+      data: {
+        type: "start",
+        positions: Float32Array.from(nodes.flatMap(({ x, y }) => [x, y])),
+        edges: Uint32Array.from(
+          edges.flatMap(({ source, target }) => [
+            place.get(source)!,
+            place.get(target)!,
+          ]),
+        ),
+      },
+    });
+  });
+}
+
+test("a clumped star spreads into a ring around the focus", async () => {
   const { points, edges } = star(8, true);
-  const laid = settleLayout(points, edges);
+  const laid = await settle(points, edges);
   const gap = minGap(laid);
   const focus = laid[0];
   assert.ok(focus);
@@ -159,9 +198,9 @@ test("a clumped star spreads into a ring around the focus", () => {
   );
 });
 
-test("forces keep an even ring spread instead of collapsing it", () => {
+test("forces keep an even ring spread instead of collapsing it", async () => {
   const { points, edges } = star(6, false);
-  const laid = settleLayout(points, edges);
+  const laid = await settle(points, edges);
   const gap = minGap(laid);
   assert.ok(gap > 12, `closest nodes are ${gap}`);
   assert.ok(maxAbs(laid) < 80);
@@ -179,9 +218,9 @@ test("forces keep an even ring spread instead of collapsing it", () => {
   );
 });
 
-test("a semicircle of leaves settles into one round cloud", () => {
+test("a semicircle of leaves settles into one round cloud", async () => {
   const { points, edges } = fan(48);
-  const laid = settleLayout(points, edges);
+  const laid = await settle(points, edges);
   const gap = maxAngularGap(laid);
   assert.ok(gap < Math.PI / 3, `largest empty angle ${gap}`);
   assert.ok(minGap(laid) > 12, `closest nodes are ${minGap(laid)}`);
@@ -197,7 +236,7 @@ test("a semicircle of leaves settles into one round cloud", () => {
     leafRadii.reduce((sum, radius) => sum + radius, 0) / leafRadii.length;
   assert.ok(hubRadius < meanLeaf * 0.7, `hub ${hubRadius} leaf ${meanLeaf}`);
   assert.ok(Math.hypot(focus.x, focus.y) < 1e-6);
-  assert.deepEqual(settleLayout(points, edges), laid);
+  assert.deepEqual(await settle(points, edges), laid);
 });
 
 test("the tick budget grows with the neighbourhood and then stops", () => {
@@ -205,4 +244,9 @@ test("the tick budget grows with the neighbourhood and then stops", () => {
   assert.equal(tickBudget(8), 90);
   assert.equal(tickBudget(5000), tickBudget(9000));
   assert.ok(tickBudget(5000) <= 340);
+});
+
+test("a large drawing gets fewer ticks, each of which costs more", () => {
+  assert.ok(tickBudget(10_000) < tickBudget(1_000));
+  assert.ok(tickBudget(10_000) >= 80);
 });
