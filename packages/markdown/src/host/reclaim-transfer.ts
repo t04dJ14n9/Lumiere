@@ -6,15 +6,17 @@ import { warmMarkdownDocument } from "./document-warm";
 import type { NativeNavigation } from "./navigation";
 import type { NavigationIntent } from "../shared/host";
 import { openRange, withNativeSelectionOpen } from "./native-selection-open";
-import { nativeSelectionRange as readNativeSelectionRange } from "./reclaim-selection";
+import {
+  nativeEditorOf,
+  selectionOf,
+  type NativeSelection,
+} from "./reclaim-selection";
 import {
   hasVSCodianTabInGroup,
   kindOf,
-  labelUri,
   reclaimKey,
   resolveLiveNativeTab,
   showsNatively,
-  uriOf,
 } from "./reclaim-tabs";
 import { hasNativeOptOut } from "./reclaim-opt-out";
 import { isMarkdownAbsentOnDisk } from "./markdown-absent-on-disk";
@@ -32,6 +34,12 @@ interface ReclaimRequest {
   to: number | undefined;
   /** Pin this native viewport top line in Live Preview (skip centering). */
   topLine: number | undefined;
+  /**
+   * The text editor the note is taken from. The Claude extension shows the
+   * note and only then selects the line its link names; when that comes after
+   * the tab has become VSCodian's, no event tells, but this object has it.
+   */
+  editor: vscode.TextEditor | undefined;
   /** Once reveal delivery has started, later same-tab jumps must supersede. */
   delivering?: boolean;
   /**
@@ -108,16 +116,17 @@ function startPendingReclaim(options: {
     request.intent?.token.cancel();
   }
   recentTransfers.allow(uri);
-  const selection = nativeSelectionRange(shown, uri);
   const next: ReclaimRequest = {
     uri,
     column: shown.group.viewColumn,
     kind: kindOf(shown),
     intent: navigation?.begin(),
-    at: selection?.at,
-    to: selection?.to,
-    topLine: selection?.topLine,
+    at: undefined,
+    to: undefined,
+    topLine: undefined,
+    editor: undefined,
   };
+  refreshRequestSelection(shown, uri, next);
   pending.set(key, next);
   void reopen(uri, next, navigation)
     .catch((error) => {
@@ -133,19 +142,12 @@ function startPendingReclaim(options: {
 export function nativeSelectionRange(
   tab: vscode.Tab,
   uri: string,
-): { at: number; to?: number; topLine?: number } | undefined {
-  return readNativeSelectionRange(
-    tab,
-    uri,
-    (candidate) => uriOf(candidate) ?? labelUri(candidate),
-  );
+): NativeSelection | undefined {
+  const editor = nativeEditorOf(tab, uri);
+  return editor && selectionOf(editor);
 }
 
-export function hasSelectionTarget(s?: {
-  at: number;
-  to?: number;
-  topLine?: number;
-}): boolean {
+export function hasSelectionTarget(s?: NativeSelection): boolean {
   return s !== undefined && (s.at > 0 || (s.to !== undefined && s.to > s.at));
 }
 
@@ -154,8 +156,9 @@ function refreshRequestSelection(
   uri: string,
   request: ReclaimRequest,
 ): void {
-  const selection = nativeSelectionRange(tab, uri);
-  if (selection) {
+  request.editor = nativeEditorOf(tab, uri) ?? request.editor;
+  if (request.editor) {
+    const selection = selectionOf(request.editor);
     request.at = selection.at;
     request.to = selection.to;
     request.topLine = selection.topLine;
@@ -189,15 +192,24 @@ async function reopen(
       viewColumn: column,
       preview: native.isPreview,
     });
-  await withNativeSelectionOpen(uri, column, () => openRange(request), open);
+  // What the new panel opened at: it reads the range when VS Code creates it.
+  let opened: ReturnType<typeof openRange>;
+  const range = () => {
+    refreshRequestSelection(native, uri, request);
+    return (opened = openRange(request));
+  };
+  await withNativeSelectionOpen(uri, column, range, open);
+  refreshRequestSelection(native, uri, request);
+  const isMoved = request.at !== opened?.at || request.to !== opened?.to;
   // A topLine pin is applied by placeOpeningSelection (y:"start"). Centering
   // via revealOpened would move that line off the top of a new panel. A reused
-  // panel never reads openingSelection, so it needs the explicit reveal.
+  // panel never reads openingSelection, so it needs the explicit reveal, and
+  // so does a line that was selected after the new panel had read it.
   if (
     navigation &&
     request.intent &&
     request.at !== undefined &&
-    (reusesPanel || request.topLine === undefined)
+    (reusesPanel || isMoved || request.topLine === undefined)
   ) {
     request.delivering = true;
     refreshRequestSelection(native, uri, request);

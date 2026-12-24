@@ -121,7 +121,9 @@ and cold/warm cases. A materialized text tab should transfer without waiting
 for another `openTextDocument`; the native text flash can still occur because
 Claude Code uses `showTextDocument`. Confirm selection handoff and dirty text
 survive, **Open as Text** and Cursor Edit/Chat stay native, and a second text
-request within 10 seconds stays text. Repeat the Cursor Markdown transfer
+request within 10 seconds stays text. Click a link to a line far down a long
+note with tables (`note.md#L316`) with the note closed, open elsewhere in it, and
+again within 10 seconds for another line: each time VSCodian shows that line. Repeat the Cursor Markdown transfer
 above to confirm its awaited warming still prevents the assertion.
 
 Cursor review hunk navigation (use a disposable note with at least 1,000 lines):

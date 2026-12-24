@@ -3669,6 +3669,60 @@ test("a Search reclaim marks the custom panel after native focus has cleared", a
   assert.deepEqual(openedShell?.openingSelection, { anchor, head });
 });
 
+/**
+ * What the Claude extension does with `[note](note.md#L948)`: it shows the
+ * note as text and then, in a second step, selects the line. By then the tab
+ * is VSCodian's, so no event tells of it: only the editor object has it.
+ */
+function selectAsChatLink(editor: TextEditor, line = 947): number {
+  editor.selection = new Range(new Position(line, 0), new Position(line, 0));
+  return editor.document.offsetAt!(editor.selection.start);
+}
+
+test("a chat link's line set after its text editor is gone is still revealed", async (t) => {
+  const tab = cursorTab();
+  const destination = hunkDestination(tab);
+  const completeOpen = afterCommand;
+  const editor = nativeHunkEditor(tab, 0);
+  editor.selection = new Range(new Position(0, 0), new Position(0, 0));
+  editor.visibleRanges = [new Range(new Position(0, 0), new Position(40, 0))];
+  let asked = -1;
+  afterCommand = () => {
+    completeOpen?.();
+    asked = selectAsChatLink(editor);
+  };
+  const stop = host.reclaim.registerReclaim(destination.navigation);
+  t.after(() => stop.dispose());
+  destination.ready();
+  tabsChanged.fire({ opened: [tab], changed: [], closed: [] });
+  await tick();
+  assert.deepEqual(destination.calls, [asked]);
+});
+
+test("a second chat link within 10s of the first is followed, not kept as text", async (t) => {
+  const first = cursorTab();
+  const destination = hunkDestination(first, true);
+  const stop = host.reclaim.registerReclaim(destination.navigation);
+  t.after(() => stop.dispose());
+  destination.ready();
+  nativeHunkEditor(first, 100);
+  tabsChanged.fire({ opened: [first], changed: [], closed: [] });
+  await tick();
+  assert.equal(commands.length, 1);
+
+  const second = cursorTab();
+  const editor = nativeHunkEditor(second, 0);
+  editor.selection = new Range(new Position(0, 0), new Position(0, 0));
+  tabsChanged.fire({ opened: [second], changed: [], closed: [] });
+  await tick();
+  assert.equal(commands.length, 1, "the line has not come yet");
+  const asked = selectAsChatLink(editor);
+  selectionChanged.fire({ textEditor: editor, kind: 3 });
+  await tick();
+  assert.equal(commands.length, 2);
+  assert.equal(destination.calls.at(-1), asked);
+});
+
 test("repeated search jumps opening text tabs with a selection within 10s still reclaim and jump", async (t) => {
   const first = cursorTab();
   const destination = hunkDestination(first, true);

@@ -39,3 +39,6 @@
   to the page.
 - Markdown: `> [!PDF|red]` callouts show a highlighter and the highlight's
   color, from `vscodian.pdf.linkColors`.
+- Markdown: a chat link to a line of a note (`note.md#L316` in Claude) opens
+  VSCodian at that line. It opened the note at its top, stopped a few lines
+  short, or left the note in the text editor.

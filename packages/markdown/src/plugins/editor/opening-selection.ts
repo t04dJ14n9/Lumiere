@@ -75,6 +75,20 @@ export function placeOpeningSelection(
     effects,
     annotations: restoredSelection.of(isCarried),
   });
+  // The text editor's lines are lower, so what it had in view can be below
+  // VSCodian's; the line someone asked for comes before the top line then.
+  if (opening.topLine !== undefined && !isCarried && !isInView(view)) {
+    view.dispatch({
+      effects: EditorView.scrollIntoView(opening.head, { y: "center" }),
+    });
+  }
+}
+
+/** Whether the caret is in view. Lays the editor out to tell. */
+function isInView(view: EditorView): boolean {
+  const caret = view.coordsAtPos(view.state.selection.main.head);
+  const box = view.scrollDOM.getBoundingClientRect();
+  return caret !== null && caret.top >= box.top && caret.bottom <= box.bottom;
 }
 
 function clampOffset(offset: number, length: number): number {

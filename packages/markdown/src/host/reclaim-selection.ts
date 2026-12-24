@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { SourceCoordinates } from "../shared/document/coordinates";
-import { reclaimKey } from "./reclaim-tabs";
+import { reclaimKey, showsNatively } from "./reclaim-tabs";
 
 export interface NativeSelection {
   at: number;
@@ -20,20 +20,21 @@ export function nativeViewportTopLine(
   return line;
 }
 
-export function nativeSelectionRange(
+/** The active text editor, if it is the one `tab` shows the note in. */
+export function nativeEditorOf(
   tab: vscode.Tab,
   uri: string,
-  tabUri: (tab: vscode.Tab) => string | undefined,
-): NativeSelection | undefined {
+): vscode.TextEditor | undefined {
   const editor = vscode.window.activeTextEditor;
-  if (
-    !editor ||
-    editor.viewColumn !== tab.group.viewColumn ||
-    editor.document.uri.toString() !== uri ||
-    tabUri(tab) !== uri
-  ) {
-    return undefined;
-  }
+  return editor?.viewColumn === tab.group.viewColumn &&
+    editor.document.uri.toString() === uri &&
+    showsNatively(tab, uri)
+    ? editor
+    : undefined;
+}
+
+/** What a text editor selects and shows; also of one no longer on screen. */
+export function selectionOf(editor: vscode.TextEditor): NativeSelection {
   const document = editor.document;
   const coordinates = new SourceCoordinates(document.getText());
   const at = coordinates.toEditor(document.offsetAt(editor.selection.start));
@@ -61,8 +62,10 @@ const COMMAND_CARET_TIMEOUT_MS = 250;
 
 type SelectionWait = "immediate" | "command";
 
+type Transfer = (tab: vscode.Tab, uri: string) => void;
+
 type ScheduleOptions = {
-  open: (tab: vscode.Tab, uri: string) => void;
+  open: Transfer;
 };
 
 export function createReclaimScheduler(options: ScheduleOptions) {
@@ -82,10 +85,12 @@ export function createReclaimScheduler(options: ScheduleOptions) {
     finish(tab, uri);
     return true;
   };
+  /** `silent` is run instead of `open` when a command's caret does not come. */
   const schedule = (
     tab: vscode.Tab,
     uri: string,
     mode: SelectionWait,
+    silent?: Transfer,
   ): void => {
     const key = reclaimKey(uri, tab.group.viewColumn);
     clearTimeout(waiting.get(key));
@@ -97,7 +102,14 @@ export function createReclaimScheduler(options: ScheduleOptions) {
     // VS Code can rebuild a Tab object before the matching caret arrives.
     waiting.set(
       key,
-      setTimeout(() => finish(tab, uri), COMMAND_CARET_TIMEOUT_MS),
+      setTimeout(() => {
+        if (!silent) {
+          finish(tab, uri);
+          return;
+        }
+        waiting.delete(key);
+        silent(tab, uri);
+      }, COMMAND_CARET_TIMEOUT_MS),
     );
   };
   return {

@@ -215,10 +215,13 @@ function createReclaimJudge(options: {
         hasSelectionTarget: hasTarget,
       })
     ) {
-      textBypass.allow(swap.uri);
-      if (swap.after === "text") {
-        readerText.keep(swap.uri);
-      }
+      // Unless a chat link opened it: its line comes just after the tab.
+      options.schedule(tab, swap.uri, "command", () => {
+        textBypass.allow(swap.uri);
+        if (swap.after === "text") {
+          readerText.keep(swap.uri);
+        }
+      });
       return;
     }
     options.schedule(tab, swap.uri, "immediate");
