@@ -82,7 +82,7 @@ function workbench(notes: Record<string, string>) {
     isPreview: false,
   }));
   const shown: object[] = [];
-  const vscodian: { editorId: string; uri: FakeUri }[] = [];
+  const vscodian: { editorId: string; uri: FakeUri; viewColumn: number }[] = [];
   const written: string[] = [];
   const fake = {
     window: {
@@ -90,7 +90,7 @@ function workbench(notes: Record<string, string>) {
       onDidChangeActiveTextEditor: (listener: typeof onText) => {
         onText = listener;
       },
-      tabGroups: { all: [{ tabs }] },
+      tabGroups: { all: [{ tabs }], activeTabGroup: { viewColumn: 9 } },
       showTextDocument: async (document: { uri: FakeUri }, options: object) => {
         shown.push(options);
         const path = document.uri.toString().slice("file://".length);
@@ -152,12 +152,13 @@ function workbench(notes: Record<string, string>) {
     shown,
     focusText: (path: string, viewColumn = 1) =>
       onText(Object.assign(editors[path]!, { viewColumn })),
-    focusVSCodian: (editorId: string, path: string) => {
-      active = { editorId, uri: uri(path) };
+    focusVSCodian: (editorId: string, path: string, viewColumn = 1) => {
+      active = { editorId, uri: uri(path), viewColumn };
       vscodian.push(active);
       onActive(active);
     },
-    leaveForPdf: () => {
+    leaveForPdf: (viewColumn = 9) => {
+      fake.window.tabGroups.activeTabGroup = { viewColumn };
       active = undefined;
       onActive(undefined);
       onText(undefined);
@@ -221,6 +222,24 @@ test("a note open in two groups is written in the one used last", async () => {
   bench.leaveForPdf();
   assert.equal(await bench.inserter.insert("x\n"), true);
   assert.deepEqual(bench.shown, [{ viewColumn: 2, preview: false }]);
+});
+
+test("the note's editor behind the PDF is left there when another is open", async () => {
+  const bench = workbench({ "/a.md": "A" });
+  bench.focusVSCodian("left", "/b.md", 1);
+  bench.focusVSCodian("behind", "/b.md", 2);
+  bench.leaveForPdf(2);
+  await bench.inserter.insert("x\n");
+  assert.deepEqual(bench.written, ["left"]);
+  bench.tabs.push({ ...bench.tabs[0]!, group: { viewColumn: 2 } });
+  bench.focusText("/a.md", 2);
+  bench.leaveForPdf(2);
+  await bench.inserter.insert("x\n");
+  assert.deepEqual(bench.shown, [{ viewColumn: 1, preview: false }]);
+  // With no other, the one behind the PDF comes forward.
+  bench.tabs.shift();
+  await bench.inserter.insert("x\n");
+  assert.deepEqual(bench.shown.at(-1), { viewColumn: 2, preview: false });
 });
 
 test("a note used in a diff is written, and the diff stays", async () => {

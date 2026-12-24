@@ -19,8 +19,10 @@ export async function writeNote(
   const panels = (vscodian.api()?.getEditors() ?? []).filter(
     (editor) => editor.uri.toString() === uri,
   );
-  const panel =
-    panels.find((editor) => editor.editorId === editorId) ?? panels[0];
+  const panel = chooseEditor(workbench, panels, {
+    column: (editor) => editor.viewColumn,
+    isLast: (editor) => editor.editorId === editorId,
+  });
   const tab = textTab(workbench, note);
   if (tab && (editorId === undefined || !panel)) {
     return insertIntoText(workbench, tab, text);
@@ -30,6 +32,24 @@ export async function writeNote(
         planInsertion(note, head, text),
       )
     : false;
+}
+
+/**
+ * Of a note's open editors, the one used last; but one in the PDF's own group
+ * would cover the PDF, so another is written when there is one.
+ */
+function chooseEditor<T>(
+  workbench: Workbench,
+  editors: readonly T[],
+  of: {
+    column: (editor: T) => vscode.ViewColumn | undefined;
+    isLast: (editor: T) => boolean;
+  },
+): T | undefined {
+  const pdf = workbench.window.tabGroups.activeTabGroup.viewColumn;
+  const beside = editors.filter((editor) => of.column(editor) !== pdf);
+  const choice = beside.length ? beside : editors;
+  return choice.find(of.isLast) ?? choice[0];
 }
 
 /** A tab of a text editor on the note, and the URI it has it as. */
@@ -52,9 +72,11 @@ function textTab(workbench: Workbench, note: LastNote): TextTab | undefined {
       }
       return uri?.toString() === note.uri ? [{ tab, uri }] : [];
     });
-  return (
-    tabs.find(({ tab }) => tab.group.viewColumn === note.viewColumn) ?? tabs[0]
-  );
+  const column = ({ tab }: TextTab) => tab.group.viewColumn;
+  return chooseEditor(workbench, tabs, {
+    column,
+    isLast: (entry) => column(entry) === note.viewColumn,
+  });
 }
 
 async function insertIntoText(
