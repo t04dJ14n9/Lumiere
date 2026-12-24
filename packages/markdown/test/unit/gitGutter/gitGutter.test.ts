@@ -369,7 +369,7 @@ test("N1: the peek shows the whole table, fence or frontmatter the change sits i
   for (const [baseline, now, old] of cases) {
     const s = state(now);
     const [hunk] = computeHunks(baseline, s.doc);
-    const context = peekContext(s, hunk!);
+    const context = peekContext(s, [hunk!], hunk!);
     assert.match(context.old, old);
     assert.equal(context.now, now.slice(0, context.now.length));
     // Revert stays narrow: only the changed line.

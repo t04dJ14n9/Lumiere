@@ -30,8 +30,11 @@ export interface GitDiff {
   /** The baseline's label, e.g. "HEAD (a1c9f02)". */
   label(): string;
   baseline(): string | undefined;
-  /** Replace a hunk with its baseline text: one undo step. */
-  revert(hunk: DocHunk): void;
+  /**
+   * Replace hunks with their baseline text: one undo step. All of them or,
+   * when a fresh diff no longer has one, none; resolves to whether it wrote.
+   */
+  revert(hunks: readonly DocHunk[]): Promise<boolean>;
   onChange(listener: () => void): Disposer;
   /**
    * The range of the rendered blocks (top-level Markdown blocks, frontmatter)
@@ -43,10 +46,14 @@ export interface GitDiff {
     to: number,
   ): { from: number; to: number };
   /**
-   * The whole enclosing blocks of a hunk, as they were and as they are, for
-   * display; the hunk itself stays the edit Revert applies.
+   * The whole blocks a range touches, as they are now and as they were with
+   * the hunks in them put back, for display. `from` is where they start.
    */
-  context(state: EditorState, hunk: DocHunk): { old: string; now: string };
+  context(
+    state: EditorState,
+    hunks: readonly DocHunk[],
+    range: { from: number; to: number },
+  ): { from: number; old: string; now: string };
   /**
    * Open the raw peek for a snapshot hunk. `at` is the decoration's mapped
    * position; when omitted, the snapshot live anchor is used.

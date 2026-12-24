@@ -32,6 +32,7 @@ function inline(base: string, now: string) {
   const diff = {
     field: hunkField,
     label: () => "HEAD",
+    baseline: () => base,
     blockRange: outerBlock,
     context: peekContext,
   } as unknown as GitDiff;

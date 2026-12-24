@@ -126,6 +126,34 @@ test("splitBlocks: frontmatter, fences, math, tables and headings stay whole", (
   );
 });
 
+test("splitBlocks: a table without leading pipes is a table, as the editor draws it", () => {
+  const kinds = (text: string) =>
+    splitBlocks(text).map((b) => [b.kind, b.from, b.to]);
+  // It interrupts a paragraph, and ends at a line that is not a row.
+  assert.deepEqual(kinds("intro\na | b\n--- | ---\n1 | 2\n3 | 4\nend"), [
+    ["text", 0, 1],
+    ["table", 1, 5],
+    ["text", 5, 6],
+  ]);
+  assert.deepEqual(kinds("a | b\n|---|---|\n1 | 2\n| c |"), [
+    ["table", 0, 3],
+    ["table", 3, 4],
+  ]);
+  assert.deepEqual(kinds("a | b\n--- | ---\n1 | 2\n- c | d"), [
+    ["table", 0, 3],
+    ["text", 3, 4],
+  ]);
+  // No delimiter row of the header's width, or a list item: prose.
+  for (const text of [
+    "a | b\n1 | 2",
+    "a | b\n---\n1 | 2",
+    "a |\n---",
+    "- a | b\n--- | ---",
+  ]) {
+    assert.deepEqual(kinds(text), [["text", 0, text.split("\n").length]], text);
+  }
+});
+
 test("alignBlocks: pairs changed blocks of a kind and keeps deletions in place", () => {
   const before =
     "# T\n\nold words here\n\ngone paragraph\n\n| a |\n|---|\n| 1 |\n";

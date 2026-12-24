@@ -114,12 +114,6 @@ export function peekedHunk(state: EditorState): DocHunk | undefined {
   return hunk && canPeek(hunk) ? hunk : undefined;
 }
 
-/** The enclosing blocks of a change, before and now, for display only. */
-export interface PeekContext {
-  readonly old: string;
-  readonly now: string;
-}
-
 export { adoptPass, endLifetime } from "../../shared/render-lifetime";
 export type { PassLifetime as Lifetime } from "../../shared/render-lifetime";
 
@@ -163,27 +157,29 @@ function frontmatterRange(
 }
 
 /**
- * Whole enclosing blocks (a fence, a table with its header, frontmatter with
- * its delimiters) on both sides, so the peek renders the structure the change
- * sits in. The old side is the block with the change put back; Revert still
- * applies only the narrow hunk.
+ * The whole blocks `range` touches (a fence, a table with its header,
+ * frontmatter with its delimiters) on both sides, so a ghost renders the
+ * structure the changes sit in. The old side is those blocks with every one of
+ * the changes put back.
  */
-export function peekContext(state: EditorState, hunk: DocHunk): PeekContext {
-  const change = revertChange(state, hunk);
-  const to = change.to ?? change.from;
-  const block = outerBlock(
-    state,
-    Math.min(hunk.from, change.from),
-    Math.max(hunk.to, to),
-  );
-  const from = Math.min(block.from, change.from);
-  const end = Math.max(block.to, to);
+export function peekContext(
+  state: EditorState,
+  hunks: readonly DocHunk[],
+  range: { from: number; to: number },
+): { from: number; old: string; now: string } {
+  const block = outerBlock(state, range.from, range.to);
+  // The newline an edit takes with a whole line is part of the text shown,
+  // but does not reach into the next block.
+  const edits = hunks.map((hunk) => revertChange(state, hunk));
+  const from = Math.min(block.from, ...edits.map((edit) => edit.from));
+  const to = Math.max(block.to, ...edits.map((edit) => edit.to ?? edit.from));
+  const changes = state.changes(edits);
   return {
-    old:
-      state.sliceDoc(from, change.from) +
-      (change.insert ?? "") +
-      state.sliceDoc(to, end),
-    now: state.sliceDoc(from, end),
+    from: block.from,
+    old: changes
+      .apply(state.doc)
+      .sliceString(changes.mapPos(from, -1), changes.mapPos(to, 1)),
+    now: state.sliceDoc(from, to),
   };
 }
 

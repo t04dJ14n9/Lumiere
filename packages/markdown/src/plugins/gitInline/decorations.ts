@@ -6,11 +6,10 @@ import {
   LINES_ONLY,
   alignBlocks,
   rowMarkdown,
-  splitBlocks,
   tokens,
   wordDiff,
 } from "../../shared/diff";
-import type { Block, WordBudget } from "../../shared/diff";
+import type { WordBudget } from "../../shared/diff";
 import {
   adoptPass,
   endLifetime,
@@ -21,6 +20,8 @@ import type { DocHunk, GitDiff, HunkSet } from "../gitGutter/api";
 import type { RenderService } from "../render/api";
 import { currentHunk, lineMarks } from "./open";
 import { ghostEstimatedHeight } from "./estimated-height";
+import { groupByBlock, needsGhost } from "./groups";
+import type { Change, ChangeGroup } from "./groups";
 import { t } from "@workshop/l10n";
 
 export interface InlineActions {
@@ -63,24 +64,60 @@ class RemovedText extends WidgetType {
 type GhostKind = "removed" | "before" | "added";
 
 interface GhostModel {
-  readonly hunk: DocHunk;
+  /** The changes it stands for, in document order; Restore puts all back. */
+  readonly hunks: readonly DocHunk[];
   readonly markdown: string;
   readonly kind: GhostKind;
+  /** The first changed line's number in the baseline. */
+  readonly line: number;
   /** The baseline label when the ghost was built; a refresh rebuilds it. */
   readonly label: string;
 }
 
 /** A ghost's caption: what it is, and the line it stands for. */
 function ghostCaption(
-  { hunk, kind, label }: GhostModel,
+  { kind, line, label }: GhostModel,
   addedLine: number,
 ): string {
   if (kind === "added") {
     return t("Added · line {0}", addedLine);
   }
   return kind === "removed"
-    ? t("Removed · line {0} in {1}", hunk.oldLine, label)
-    : t("Before · line {0} in {1}", hunk.oldLine, label);
+    ? t("Removed · line {0} in {1}", line, label)
+    : t("Before · line {0} in {1}", line, label);
+}
+
+function sameHunk(a: DocHunk, b: DocHunk): boolean {
+  return (
+    a.kind === b.kind &&
+    a.old === b.old &&
+    a.oldLine === b.oldLine &&
+    a.from === b.from &&
+    a.to === b.to
+  );
+}
+
+/**
+ * Put all of a ghost's changes back. The button is disabled while the service
+ * checks a fresh diff and writes, so a second click does nothing, and usable
+ * again when nothing was written.
+ */
+export function restoreGhost(
+  button: { disabled: boolean },
+  state: EditorState,
+  hunks: readonly DocHunk[],
+  diff: GitDiff,
+): void {
+  // The widget's hunks have the offsets they were built with; the gutter's
+  // field has them mapped through every edit since. Act on those.
+  const current = hunks.flatMap((hunk) => currentHunk(state, diff, hunk) ?? []);
+  if (current.length !== hunks.length) {
+    return;
+  }
+  button.disabled = true;
+  void diff.revert(current).then((restored) => {
+    button.disabled = restored;
+  });
 }
 
 const lifetimes = new WeakMap<HTMLElement, PassLifetime>();
@@ -101,21 +138,19 @@ class GhostBlock extends WidgetType {
       a.markdown === b.markdown &&
       a.kind === b.kind &&
       a.label === b.label &&
-      a.hunk.kind === b.hunk.kind &&
-      a.hunk.old === b.hunk.old &&
-      a.hunk.oldLine === b.hunk.oldLine &&
-      a.hunk.from === b.hunk.from &&
-      a.hunk.to === b.hunk.to
+      a.line === b.line &&
+      a.hunks.length === b.hunks.length &&
+      a.hunks.every((hunk, index) => sameHunk(hunk, b.hunks[index]!))
     );
   }
   override toDOM(view: EditorView): HTMLElement {
-    const { hunk, kind } = this.model;
+    const { hunks, kind } = this.model;
     const root = document.createElement("div");
     root.className = `mw-gi-ghost is-${kind}`;
     const caption = root.appendChild(document.createElement("div"));
     caption.className = "mw-gi-caption";
     caption.appendChild(document.createElement("span")).textContent =
-      ghostCaption(this.model, view.state.doc.lineAt(hunk.from).number);
+      ghostCaption(this.model, view.state.doc.lineAt(hunks[0]!.from).number);
     const restore = caption.appendChild(document.createElement("button"));
     restore.type = "button";
     restore.className = "mw-gi-restore";
@@ -124,17 +159,8 @@ class GhostBlock extends WidgetType {
     restore.addEventListener("mousedown", (event) => event.preventDefault());
     restore.addEventListener("click", (event) => {
       event.preventDefault();
-      if (restore.disabled) {
-        return;
-      }
-      // The service resolves the hunk against a fresh diff and publishes the
-      // result at once, so a second click finds nothing left to restore.
-      restore.disabled = true;
-      // The widget's hunk has the offsets it was built with; the gutter's
-      // field has them mapped through every edit since. Act on that one.
-      const current = currentHunk(view.state, this.actions.diff, hunk);
-      if (current) {
-        this.actions.diff.revert(current);
+      if (!restore.disabled) {
+        restoreGhost(restore, view.state, hunks, this.actions.diff);
       }
     });
     const content = root.appendChild(document.createElement("div"));
@@ -191,59 +217,6 @@ class GhostBlock extends WidgetType {
   }
 }
 
-/** Blocks the live editor renders as one widget, where source marks would not show. */
-const RENDERED: ReadonlySet<Block["kind"]> = new Set([
-  "table",
-  "code",
-  "math",
-  "frontmatter",
-]);
-
-/** Whether a modified hunk touches a rendered block, in the baseline or now. */
-function touchesRenderedBlock(
-  hunk: DocHunk,
-  blocks: readonly Block[],
-  state: EditorState,
-): boolean {
-  const first = state.doc.lineAt(hunk.from).number - 1;
-  const last = state.doc.lineAt(hunk.to).number;
-  const now = blocks.some(
-    (block) =>
-      RENDERED.has(block.kind) && block.from < last && block.to > first,
-  );
-  return now || splitBlocks(hunk.old).some((block) => RENDERED.has(block.kind));
-}
-
-/**
- * The rendered block removed lines sat inside, when it is still there; rows
- * removed from the end of a table still belong to it.
- */
-function removedInsideBlock(
-  hunk: DocHunk,
-  blocks: readonly Block[],
-  state: EditorState,
-): { block: Block; tail: boolean } | undefined {
-  if (hunk.atEnd) {
-    return undefined;
-  }
-  const at = state.doc.lineAt(hunk.from).number - 1;
-  const rows = hunk.old
-    .split("\n")
-    .every((line) => line.trimStart().startsWith("|"));
-  for (const block of blocks) {
-    if (!RENDERED.has(block.kind) || block.from >= at) {
-      continue;
-    }
-    if (block.to > at) {
-      return { block, tail: false };
-    }
-    if (block.kind === "table" && block.to === at && rows) {
-      return { block, tail: true };
-    }
-  }
-  return undefined;
-}
-
 /** One side of a hunk as Markdown, with its changed lines and words marked. */
 export function ghostMarkdown(
   old: string,
@@ -284,87 +257,115 @@ class Budget implements WordBudget {
 }
 
 interface Context {
-  readonly blocks: readonly Block[];
   readonly actions: InlineActions;
   readonly budget: Budget;
 }
 
 function ghost(
+  model: Omit<GhostModel, "label">,
+  { actions }: Context,
+  at: { pos: number; side: 1 | -1 },
+): Range<Decoration> {
+  const widget = new GhostBlock(
+    { ...model, label: actions.diff.label() },
+    actions,
+  );
+  return Decoration.widget({ widget, block: true, side: at.side }).range(
+    at.pos,
+  );
+}
+
+/** A block removed whole: just the removed text, not its neighbours. */
+function removedGhost(
   state: EditorState,
   hunk: DocHunk,
   context: Context,
-  options: {
-    kind: GhostKind;
-    words?: WordBudget;
-    sides?: { old: string; now: string } | undefined;
-  },
 ): Range<Decoration> {
-  const { kind, words = context.budget, sides } = options;
+  const markdown = ghostMarkdown(hunk.old, "", "before", context.budget);
   const { diff } = context.actions;
-  let markdown: string;
-  if (kind === "removed") {
-    // A standalone removal: just the removed text, not its neighbours.
-    markdown = ghostMarkdown(hunk.old, "", "before", words);
-  } else {
-    // Whole enclosing blocks, so a table keeps its header and code its fences.
-    const { old, now } = sides ?? diff.context(state, hunk);
-    markdown =
-      kind === "added"
-        ? ghostMarkdown(old, now, "after", words)
-        : ghostMarkdown(old, now, "before", words);
-  }
-  const widget = new GhostBlock(
-    { hunk, markdown, kind, label: diff.label() },
-    context.actions,
-  );
-  const block = diff.blockRange(state, hunk.from, hunk.to);
-  const atEnd = hunk.kind === "deleted" && hunk.atEnd;
-  const at = atEnd ? hunk.from : Math.min(hunk.from, block.from);
-  return Decoration.widget({ widget, block: true, side: atEnd ? 1 : -1 }).range(
+  const at = hunk.atEnd
+    ? { pos: hunk.from, side: 1 as const }
+    : {
+        // Above a block it sat in, which would hide it.
+        pos: Math.min(
+          hunk.from,
+          diff.blockRange(state, hunk.from, hunk.from).from,
+        ),
+        side: -1 as const,
+      };
+  return ghost(
+    { hunks: [hunk], markdown, kind: "removed", line: hunk.oldLine },
+    context,
     at,
   );
 }
 
-function hunkDecorations(
+/** One ghost above the blocks a group of changes is in. */
+function blockGhost(
   state: EditorState,
-  hunk: DocHunk,
+  group: ChangeGroup,
   context: Context,
+): Range<Decoration> {
+  const hunks = group.changes.map((change) => change.hunk);
+  const kind = group.changes.every((change) => change.pureAddition)
+    ? "added"
+    : "before";
+  // Whole enclosing blocks, so a table keeps its header and code its fences.
+  const { from, old, now } = context.actions.diff.context(
+    state,
+    hunks,
+    group.range,
+  );
+  const markdown = ghostMarkdown(
+    old,
+    now,
+    kind === "added" ? "after" : "before",
+    // Passages too long to mark in the text are too long to mark here.
+    group.changes.some((change) => change.rendered)
+      ? context.budget
+      : LINES_ONLY,
+  );
+  const changed = hunks.find((hunk) => hunk.kind !== "added") ?? hunks[0]!;
+  return ghost({ hunks, markdown, kind, line: changed.oldLine }, context, {
+    pos: from,
+    side: -1,
+  });
+}
+
+/** What a change marks in the note's own text. */
+function textMarks(
+  state: EditorState,
+  { hunk, rendered, long }: Change,
+  diff: GitDiff,
 ): Range<Decoration>[] {
   if (hunk.kind === "deleted") {
-    const inBlock = removedInsideBlock(hunk, context.blocks, state);
-    if (!inBlock) {
-      return [ghost(state, hunk, context, { kind: "removed" })];
-    }
-    // Both sides of the surviving block, so only the deletion is marked.
-    const { block, tail } = inBlock;
-    const sides = tail
-      ? { old: `${block.text}\n${hunk.old}`, now: block.text }
-      : undefined;
-    return [ghost(state, hunk, context, { kind: "before", sides })];
-  }
-  const kind = hunk.kind === "added" ? "added" : "modified";
-  const lines = lineMarks(state, hunk, `mw-gi-${kind}`, context.actions.diff);
-  // A rendered block hides source marks: show its other version beside it.
-  if (touchesRenderedBlock(hunk, context.blocks, state)) {
-    return [
-      ...lines,
-      ghost(state, hunk, context, {
-        kind: hunk.kind === "added" ? "added" : "before",
-      }),
-    ];
+    return [];
   }
   if (hunk.kind === "added") {
-    return lines;
+    return lineMarks(state, hunk, "mw-gi-added", diff);
   }
-  const current = state.sliceDoc(hunk.from, hunk.to);
-  if (!context.budget.spend(hunk.old, current)) {
-    // Too long to diff word by word now: the line-level view.
-    return [
-      ...lines,
-      ghost(state, hunk, context, { kind: "before", words: LINES_ONLY }),
-    ];
+  if (rendered || long) {
+    return lineMarks(state, hunk, "mw-gi-modified", diff);
   }
-  return wordMarks(hunk, current);
+  return wordMarks(hunk, state.sliceDoc(hunk.from, hunk.to));
+}
+
+function groupDecorations(
+  state: EditorState,
+  group: ChangeGroup,
+  context: Context,
+): Range<Decoration>[] {
+  const marks = group.changes.flatMap((change) =>
+    textMarks(state, change, context.actions.diff),
+  );
+  // A rendered block hides source marks: show its other version above it.
+  if (group.changes.some(needsGhost)) {
+    return [blockGhost(state, group, context), ...marks];
+  }
+  const removed = group.changes
+    .filter((change) => change.hunk.kind === "deleted")
+    .map((change) => removedGhost(state, change.hunk, context));
+  return [...removed, ...marks];
 }
 
 /** A rewritten passage as removed-word widgets and inserted-word marks. */
@@ -400,13 +401,16 @@ export function buildInline(
   if (set.hunks.length === 0) {
     return Decoration.none;
   }
-  const context: Context = {
-    blocks: splitBlocks(state.doc.toString()),
-    actions,
-    budget: new Budget(REBUILD_TOKENS, REBUILD_CHARS),
-  };
-  const ranges = set.hunks.flatMap((hunk) =>
-    hunkDecorations(state, hunk, context),
+  const { diff } = actions;
+  const budget = new Budget(REBUILD_TOKENS, REBUILD_CHARS);
+  const groups = groupByBlock(set.hunks, {
+    state,
+    baseline: diff.baseline() ?? "",
+    enclosing: (from, to) => diff.blockRange(state, from, to),
+    fits: (hunk) => budget.spend(hunk.old, state.sliceDoc(hunk.from, hunk.to)),
+  });
+  const ranges = groups.flatMap((group) =>
+    groupDecorations(state, group, { actions, budget }),
   );
   return Decoration.set(ranges, true);
 }

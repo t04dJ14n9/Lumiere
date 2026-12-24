@@ -14,7 +14,7 @@ import type {
 } from "../../shared/git-diff";
 import { sourceStateEquals } from "../../shared/git-diff";
 import { changeGutter } from "./gutter";
-import { docHunkForDiffHunk, revertDisplayedHunk } from "./revert-run";
+import { revertChanges, revertDisplayedHunks } from "./revert-run";
 import { DiffSession } from "./session";
 import {
   MAX_DIFF_CHARS,
@@ -23,13 +23,7 @@ import {
   lineHunks,
 } from "../../shared/diff";
 import type { LineHunk } from "../../shared/diff";
-import {
-  computeHunks,
-  hunkAt,
-  hunkField,
-  revertChange,
-  setHunks,
-} from "./hunks";
+import { computeHunks, hunkAt, hunkField, setHunks } from "./hunks";
 import { config } from "./manifest";
 import {
   outerBlock,
@@ -87,8 +81,12 @@ class GitDiffModel implements GitDiff {
   blockRange(state: EditorState, from: number, to: number) {
     return outerBlock(state, from, to);
   }
-  context(state: EditorState, hunk: DocHunk) {
-    return peekContext(state, hunk);
+  context(
+    state: EditorState,
+    hunks: readonly DocHunk[],
+    range: { from: number; to: number },
+  ) {
+    return peekContext(state, hunks, range);
   }
   label = () => this.source.label;
   baseline = () => this.text;
@@ -106,14 +104,14 @@ class GitDiffModel implements GitDiff {
   }
 
   /**
-   * Put a change back through the mutation gate. The edit is the validated
-   * snapshot hunk; a disappeared change, or one that drifts before execute, is
+   * Put changes back through the mutation gate. The edit is the validated
+   * snapshot hunks; if one disappeared, or drifts before execute, the text is
    * left alone.
    */
-  revert(hunk: Parameters<GitDiff["revert"]>[0]): void {
-    void revertDisplayedHunk({
+  revert(hunks: readonly DocHunk[]): Promise<boolean> {
+    return revertDisplayedHunks({
       session: this.session,
-      hunk,
+      hunks,
       fileUri: this.fileUri,
       baseline: this.text,
       docText: () => this.view.state.doc.toString(),
@@ -156,8 +154,11 @@ class GitDiffModel implements GitDiff {
     return this.session.linesFor(hunk);
   }
 
-  /** Apply the gate's hunk, and only while the buffer is still that snapshot. */
-  private applyValidated(hunk: DiffHunk, snapshot: DiffSnapshot): boolean {
+  /** Apply the gate's hunks, and only while the buffer is still that snapshot. */
+  private applyValidated(
+    hunks: readonly DiffHunk[],
+    snapshot: DiffSnapshot,
+  ): boolean {
     const auth = this.session.authoritativeSourceState();
     const baseline = this.text;
     if (!auth || baseline === undefined) {
@@ -166,14 +167,15 @@ class GitDiffModel implements GitDiff {
     if (!sourceStateEquals(auth, snapshot.sourceState)) {
       return false;
     }
-    const target = docHunkForDiffHunk(baseline, this.view.state.doc, hunk);
-    if (!target) {
+    const changes = revertChanges(baseline, this.view.state, hunks);
+    if (!changes) {
       return false;
     }
+    // No scrolling: the click was where the change is shown, and the caret
+    // may be far from it.
     this.view.dispatch({
-      changes: revertChange(this.view.state, target),
+      changes,
       userEvent: "input.revert",
-      scrollIntoView: true,
       effects: setPeek.of(null),
     });
     this.view.dispatch({ effects: setHunks.of(this.fresh()) });
@@ -314,7 +316,7 @@ class GitDiffModel implements GitDiff {
         this.move(target, direction, true),
       revert: (view: EditorView, hunk: DocHunk) => {
         if (this.peekMayRevert(view, hunk)) {
-          this.revert(hunk);
+          void this.revert([hunk]);
         }
       },
       openFull: () => this.openFull(),

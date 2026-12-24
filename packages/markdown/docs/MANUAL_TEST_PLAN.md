@@ -1018,7 +1018,9 @@ Off by default; needs **gitGutter**. Turn it on with **Toggle Inline Git Changes
 2. A changed table, code block or frontmatter shows its HEAD version above it,
    rendered and dimmed, labelled "Before · line N in HEAD"; a removed paragraph
    shows struck through with "Removed". **Restore** puts the old text back as
-   one undo step.
+   one undo step. With two changes in one table there is still one "Before",
+   the committed table, and its **Restore** undoes both. With the caret at the
+   top and the table scrolled into view, **Restore** does not jump to the caret.
 3. Turn gitGutter off: inline changes disappear and the plugin waits ("Waiting
    for Git change bars"); on again, they return. Run the toggle again: every
    decoration goes and the note is unchanged.
