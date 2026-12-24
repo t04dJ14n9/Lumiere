@@ -24,10 +24,15 @@ const CROP_HEIGHT = 1 / 4;
 const ABOVE_TARGET = 0.03;
 /** Points of paper left beside the text. */
 const SIDE_MARGIN = 8;
-/** The narrowest gap between columns, in points. */
+/**
+ * A gap between two columns of text: this wide in points, and this near the
+ * middle of the page (a part of its width). The gaps of a table are not.
+ */
 const MIN_GUTTER = 6;
-/** How far below the target a line across both columns still counts. */
-const TARGET_BAND = 24;
+const MAX_GUTTER = 40;
+const OFF_MIDDLE = 0.1;
+/** The least of the page's width a crop of the whole text takes. */
+const LEAST_WIDTH = 0.5;
 
 export function peekPoint(destination: PageDestination): PeekPoint {
   const x = "x" in destination ? destination.x : null;
@@ -71,7 +76,11 @@ export function peekCrop(page: {
   const height = view.height * CROP_HEIGHT;
   const above = (point.y ?? 0) - view.height * ABOVE_TARGET;
   const top = Math.min(Math.max(0, above), view.height - height);
-  const [left, right] = textSpan(chars, view.width, point);
+  const [left, right] = cropSpan(chars, view.width, {
+    left: point.x,
+    top,
+    bottom: top + height,
+  });
   const back = ((360 - rotation) % 360) as Turn;
   return {
     rect: turnRect([left, top, right, top + height], view, back),
@@ -94,46 +103,60 @@ function turnPoint({ x, y }: PeekPoint, size: Size, rotation: Turn): PeekPoint {
 
 /**
  * From where to where the crop reaches across the page: the text, or the
- * column of it that the destination's left is in. A left of 0 names no column:
- * it is what a PDF writes when it has none to give.
+ * column of it that the destination's left is in, where the crop itself is set
+ * in two columns. A left of 0 names no column: it is what a PDF writes when it
+ * has none to give. Little text says nothing of a figure's width, so then the
+ * whole page.
  */
-function textSpan(
+function cropSpan(
   chars: readonly PageRect[],
   pageWidth: number,
-  point: PeekPoint,
+  crop: { left: number | undefined; top: number; bottom: number },
 ): [number, number] {
-  if (!chars.length) {
-    return [0, pageWidth];
-  }
   let left = Infinity;
   let right = -Infinity;
   for (const box of chars) {
     left = Math.min(left, box[0]);
     right = Math.max(right, box[2]);
   }
-  const whole: [number, number] = [
-    Math.max(0, left - SIDE_MARGIN),
-    Math.min(pageWidth, right + SIDE_MARGIN),
-  ];
-  const gutter = point.x ? findGutter(chars, left, right) : undefined;
-  if (!gutter || crossesAtTarget(chars, gutter, point.y)) {
+  const whole: [number, number] =
+    right - left < pageWidth * LEAST_WIDTH
+      ? [0, pageWidth]
+      : [
+          Math.max(0, left - SIDE_MARGIN),
+          Math.min(pageWidth, right + SIDE_MARGIN),
+        ];
+  const gutter =
+    crop.left && chars.length
+      ? findGutter(chars, { left, right, pageWidth })
+      : undefined;
+  const band = chars.filter(
+    ([, top, , bottom]) => bottom > crop.top && top < crop.bottom,
+  );
+  if (!gutter || !isTwoColumns(band, gutter)) {
     return whole;
   }
   const [start, end] = gutter;
-  return point.x! < (start + end) / 2
-    ? [whole[0], Math.min(start + SIDE_MARGIN, end)]
-    : [Math.max(end - SIDE_MARGIN, start), whole[1]];
+  return crop.left! < (start + end) / 2
+    ? [Math.max(0, left - SIDE_MARGIN), Math.min(start + SIDE_MARGIN, end)]
+    : [
+        Math.max(end - SIDE_MARGIN, start),
+        Math.min(pageWidth, right + SIDE_MARGIN),
+      ];
 }
 
 /**
- * The gap between two columns: the widest strip near the middle of the text
- * that hardly any character covers (a title or a wide caption may), with text
- * on both sides of it.
+ * The gap between two columns: the widest narrow strip near the middle of the
+ * page that hardly any character covers (a title or a wide caption may), with
+ * text on both sides of it.
  */
 function findGutter(
   chars: readonly PageRect[],
-  left: number,
-  right: number,
+  {
+    left,
+    right,
+    pageWidth,
+  }: { left: number; right: number; pageWidth: number },
 ): [number, number] | undefined {
   const covered = new Array<number>(Math.ceil(right - left)).fill(0);
   for (const box of chars) {
@@ -143,7 +166,6 @@ function findGutter(
   }
   const used = covered.filter((count) => count > 0).sort((a, b) => a - b);
   const few = (used[Math.floor(used.length / 2)] ?? 0) * 0.12;
-  const margin = covered.length / 4;
   let widest: [number, number] | undefined;
   let start = 0;
   covered.forEach((count, x) => {
@@ -152,10 +174,11 @@ function findGutter(
       return;
     }
     const end = x + 1;
-    const wide = end - start >= MIN_GUTTER;
-    const central = start > margin && end < covered.length - margin;
+    const narrow = end - start >= MIN_GUTTER && end - start <= MAX_GUTTER;
+    const offMiddle = Math.abs(left + (start + end) / 2 - pageWidth / 2);
+    const central = offMiddle <= pageWidth * OFF_MIDDLE;
     const bounded = (covered[end] ?? 0) > few;
-    if (wide && central && bounded && end - start > width(widest)) {
+    if (narrow && central && bounded && end - start > width(widest)) {
       widest = [start, end];
     }
   });
@@ -166,17 +189,30 @@ function width(strip: [number, number] | undefined): number {
   return strip ? strip[1] - strip[0] : 0;
 }
 
-/** Whether the target's own lines run across the gutter: they belong to no column. */
-function crossesAtTarget(
+/**
+ * Whether there is text on both sides of the gutter and no line runs across
+ * it. A line runs across when it has a character well inside the gutter (not
+ * one that merely sticks out of its column) and text on both sides: a page
+ * number between the columns does not.
+ */
+function isTwoColumns(
   chars: readonly PageRect[],
   [start, end]: [number, number],
-  y: number | undefined,
 ): boolean {
+  const before = chars.filter((box) => box[2] <= start);
+  const after = chars.filter((box) => box[0] >= end);
+  const inset = (end - start) / 4;
+  const onLineOf = (side: PageRect[], [, top, , bottom]: PageRect): boolean =>
+    side.some((other) => other[1] < bottom && other[3] > top);
   return (
-    y !== undefined &&
-    chars.some(
-      ([left, top, right]) =>
-        left < end && right > start && top >= y - 4 && top <= y + TARGET_BAND,
+    before.length > 0 &&
+    after.length > 0 &&
+    !chars.some(
+      (box) =>
+        box[0] < end - inset &&
+        box[2] > start + inset &&
+        onLineOf(before, box) &&
+        onLineOf(after, box),
     )
   );
 }

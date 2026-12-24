@@ -1373,8 +1373,9 @@ Graph pane in the VSCodian activity-bar container. It starts collapsed.
 
 1. Open a paper with linked citations. Rest the pointer on one: a card shows
    that place of the references page, with its page number; in a two-column
-   paper, the reference's own column. Moving into the card keeps it; Escape,
-   scrolling, a press or moving away closes it.
+   paper, the reference's own column. Moving into the card keeps it; a key,
+   scrolling, a press or moving away closes it. In a short window the card is
+   smaller and still leaves the link clickable.
 2. Do the same on a figure and a section reference, and with dark pages: the
    card is dark too.
 3. Click the link: it goes there, and Back returns. A web link shows no card.

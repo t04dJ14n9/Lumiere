@@ -12,6 +12,8 @@ const MAX_WIDTH = 640;
 const MAX_HEIGHT_PART = 0.6;
 /** Room left between the card and the viewer's sides. */
 const VIEW_MARGIN = 32;
+/** The card's height over its picture: page number, borders and gap. */
+const CARD_EXTRA = 32;
 
 export interface PeekPage {
   ref: PageRef;
@@ -25,7 +27,10 @@ export interface PeekRequest {
   /** CSS pixels per point of the pages now, so the crop reads at their size. */
   scale: number;
   dpr: number;
+  /** The viewer's size. */
   view: { width: number; height: number };
+  /** The height free above or below the link, whichever is more. */
+  room: number;
   /** The page colours the engine draws in. */
   colors: string;
 }
@@ -55,17 +60,8 @@ export class PeekPictures {
     request: PeekRequest,
     signal: AbortSignal,
   ): Promise<PeekPicture | undefined> {
-    const key = JSON.stringify({ ...request, page: request.page.ref });
-    const kept = this.pictures.get(key);
-    if (kept) {
-      return kept;
-    }
     try {
-      const picture = await this.drawNew(request, signal);
-      if (picture) {
-        this.pictures.set(key, picture);
-      }
-      return picture;
+      return await this.drawCrop(request, signal);
     } catch {
       return undefined;
     }
@@ -75,8 +71,8 @@ export class PeekPictures {
     this.pictures.clear();
   }
 
-  private async drawNew(
-    { page, point, scale, dpr, view }: PeekRequest,
+  private async drawCrop(
+    { page, point, scale, dpr, view, room, colors }: PeekRequest,
     signal: AbortSignal,
   ): Promise<PeekPicture | undefined> {
     const { rect, shown } = peekCrop({
@@ -91,9 +87,16 @@ export class PeekPictures {
     const fit = Math.min(
       Math.max(1, scale),
       Math.min(MAX_WIDTH, view.width - VIEW_MARGIN) / shown.width,
-      (view.height * MAX_HEIGHT_PART) / shown.height,
+      Math.min(view.height * MAX_HEIGHT_PART, room - CARD_EXTRA) / shown.height,
     );
     const width = Math.round(shown.width * fit);
+    const height = Math.round(shown.height * fit);
+    // By what is drawn, so the same place met with other room is kept.
+    const key = JSON.stringify([page.ref, rect, width, dpr, colors]);
+    const kept = this.pictures.get(key);
+    if (kept) {
+      return kept;
+    }
     const [left, top, right, bottom] = rect;
     const image = await this.render.renderPage(page.ref, {
       rect: { x: left, y: top, width: right - left, height: bottom - top },
@@ -107,7 +110,9 @@ export class PeekPictures {
       revoke();
       return undefined;
     }
-    return { url, revoke, width, height: Math.round(shown.height * fit) };
+    const picture = { url, revoke, width, height };
+    this.pictures.set(key, picture);
+    return picture;
   }
 
   /** A PDF that forbids reading its text is cropped across the whole page. */

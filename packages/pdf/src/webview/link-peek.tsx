@@ -16,7 +16,7 @@ import type { PageLinkRect } from "../shared/page-link-clusters";
 import { createNoteHover } from "../shared/note-hover";
 import { PeekPictures, type PeekPicture } from "./link-peek-picture";
 import { isInNoteCard, NOTE_CARD_CLASS } from "./note-card-target";
-import { currentPageColors } from "./page-colors";
+import { currentPageColors, onPageColorsChange } from "./page-colors";
 import { useTextAccess } from "./text-access";
 import { t } from "@workshop/l10n";
 
@@ -30,6 +30,9 @@ export interface PeekTarget {
   pageNumber: number;
   /** CSS pixels per point of the pages. */
   scale: number;
+  /** The viewer's size, and the height free above or below the link. */
+  view: { width: number; height: number };
+  room: number;
 }
 
 const targets = new Map<string, PeekTarget>();
@@ -121,7 +124,8 @@ function usePeekPicture(target: PeekTarget | undefined) {
       point: peekPoint(target.destination),
       scale: target.scale,
       dpr: window.devicePixelRatio,
-      view: { width: window.innerWidth, height: window.innerHeight },
+      view: target.view,
+      room: target.room,
       colors: currentPageColors(),
     };
     void pictures.draw(request, controller.signal).then((picture) => {
@@ -135,20 +139,17 @@ function usePeekPicture(target: PeekTarget | undefined) {
 }
 
 /**
- * As a note card closes: a press outside it, a wheel, Escape, or the pointer
- * leaving the viewer. A link that goes away with the pointer on it tells
- * nothing, but what takes it away is one of these.
+ * As a note card closes: a press outside it, a wheel, or the pointer leaving
+ * the viewer. Also any key, which may scroll the link away from under the
+ * pointer, and new page colours, which the picture is not in. A link that goes
+ * away with the pointer on it tells nothing, but what takes it away is one of
+ * these.
  */
 function useCloseOnInput(): void {
   useEffect(() => {
     const dismiss = (): void => hover.dismiss();
     const onPress = (event: PointerEvent): void => {
       if (!isInNoteCard(event.target)) {
-        hover.dismiss();
-      }
-    };
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
         hover.dismiss();
       }
     };
@@ -160,14 +161,16 @@ function useCloseOnInput(): void {
     const added = [
       ["pointerdown", onPress],
       ["wheel", dismiss],
-      ["keydown", onKey],
+      ["keydown", dismiss],
       ["pointerout", onOut],
     ] as [string, EventListener][];
     const options = { capture: true, passive: true };
     for (const [type, listener] of added) {
       document.addEventListener(type, listener, options);
     }
+    const unwatchColors = onPageColorsChange(dismiss);
     return () => {
+      unwatchColors();
       hover.dismiss();
       for (const [type, listener] of added) {
         document.removeEventListener(type, listener, true);

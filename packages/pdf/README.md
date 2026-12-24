@@ -35,10 +35,12 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
 - **Where a link goes.** Rest the pointer on a link inside the PDF (a
   citation, "Figure 3", "Section 2") to see that place in a card with its page
   number: a picture of the page from a little above the target, as wide as the
-  text (or the column the link points into) and a quarter page high, in the
-  pages' colours. It opens and closes like a note's card (Escape, scrolling or
-  a press closes it). A click still follows the link, and Back returns. Web
-  links have no card.
+  text (the column the link points into where the page is set in two columns
+  there; the whole page where there is little text) and a quarter page high, in
+  the pages' colours. It is made small enough to sit above or below the link.
+  It opens like a note's card; moving away, any key, scrolling, a press or a
+  change of the page colours closes it. A click still follows the link, and
+  Back returns. Web links have no card.
 - **View controls.** A View picker in the editor title/status bar selects zoom, layout,
   scrolling mode and direction. Saved choices and reading position return
   when a PDF reopens (the place is kept two seconds after the view stops

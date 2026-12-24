@@ -134,13 +134,18 @@ function peek(
   const { page, link, bounds, scale } = over;
   const { destination, page: pageNumber } = link;
   // A held button is a drag, and a finger has no resting place.
-  if (destination && pageNumber && !event.buttons) {
+  const viewport = event.currentTarget.closest(".viewport");
+  if (destination && pageNumber && !event.buttons && viewport) {
+    const view = viewport.getBoundingClientRect();
+    const at = event.currentTarget.getBoundingClientRect();
     pointAtLink({
       key: `${page.objectNumber}:${link.id}`,
       anchor: { page, bounds },
       destination,
       pageNumber,
       scale,
+      view: { width: view.width, height: view.height },
+      room: Math.max(at.top - view.top, view.bottom - at.bottom),
     });
   }
 }

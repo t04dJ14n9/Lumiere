@@ -36,6 +36,7 @@ const request = (overrides: object = {}) => ({
   scale: 1,
   dpr: 2,
   view: { width: 1000, height: 900 },
+  room: 600,
   colors: "normal",
   ...overrides,
 });
@@ -69,6 +70,24 @@ test("a narrow window shrinks the picture, keeping its shape", async () => {
   assert.equal(picture?.width, 300);
   assert.equal(picture?.height, 100);
   assert.equal(renders[0]!.options.width, 600);
+});
+
+test("the card fits above or below its link, so it never covers it", async () => {
+  const { render } = fake();
+  const picture = await new PeekPictures(render, noText).draw(
+    request({ room: 132 }),
+    live(),
+  );
+  assert.equal(picture?.height, 100);
+  assert.equal(picture?.width, 300);
+});
+
+test("a link elsewhere with room enough draws nothing again", async () => {
+  const { renders, render } = fake();
+  const pictures = new PeekPictures(render, noText);
+  await pictures.draw(request(), live());
+  await pictures.draw(request({ room: 500 }), live());
+  assert.equal(renders.length, 1);
 });
 
 test("a destination is drawn once, and again for other page colours", async () => {

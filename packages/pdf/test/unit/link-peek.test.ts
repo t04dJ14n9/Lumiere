@@ -93,10 +93,49 @@ test("a line across both columns at the target takes the whole text width", () =
   assert.deepEqual([rect[0], rect[2]], [52, 548]);
 });
 
+function span(point: { x?: number; y?: number }, chars: PageRect[]): number[] {
+  const { rect } = crop(point, chars);
+  return [rect[0], rect[2]];
+}
+
+test("a caption across both columns further down the crop takes the whole width", () => {
+  const chars = [...column(60, 540, 440, 1), ...twoColumns];
+  const body = chars.filter((box) => box[1] === 440 || box[1] >= 460);
+  assert.deepEqual(span({ x: 60, y: 300 }, body), [52, 548]);
+});
+
+test("a figure with no text in the crop takes the whole width", () => {
+  const below = [...column(60, 290, 520, 10), ...column(310, 540, 520, 10)];
+  assert.deepEqual(span({ x: 60, y: 200 }, below), [52, 548]);
+});
+
+test("a page number in the gap does not undo the two columns", () => {
+  const number: PageRect = [297, 760, 303, 770];
+  const chars = [...twoColumns, ...column(60, 290, 660, 6), number];
+  assert.deepEqual(span({ x: 310, y: 640 }, chars), [302, 548]);
+});
+
+test("text a little too long for its column does not undo the two columns", () => {
+  const chars: PageRect[] = [...twoColumns, [290, 310, 292, 320]];
+  assert.deepEqual(span({ x: 310, y: 300 }, chars), [302, 548]);
+});
+
+test("little text on a page does not narrow the crop: a figure page shows whole", () => {
+  const pageNumber: PageRect[] = [[297, 760, 303, 770]];
+  assert.deepEqual(span({ x: 60, y: 100 }, pageNumber), [0, 600]);
+  assert.deepEqual(span({ x: 60, y: 300 }, column(250, 350, 300, 1)), [0, 600]);
+});
+
+test("a table of names and values is not taken for two columns", () => {
+  const wideGap = [...column(72, 250), ...column(330, 420)];
+  assert.deepEqual(span({ x: 72, y: 300 }, wideGap), [64, 428]);
+  const offCentre = [...column(72, 190), ...column(205, 540)];
+  assert.deepEqual(span({ x: 72, y: 300 }, offCentre), [64, 548]);
+});
+
 test("a single column with short lines is not taken for two", () => {
   const chars = [...column(60, 540, 100, 10), ...column(60, 200, 240, 30)];
-  const { rect } = crop({ x: 60, y: 300 }, chars);
-  assert.deepEqual([rect[0], rect[2]], [52, 548]);
+  assert.deepEqual(span({ x: 60, y: 300 }, chars), [52, 548]);
 });
 
 test("a rect turns with its page and back", () => {
