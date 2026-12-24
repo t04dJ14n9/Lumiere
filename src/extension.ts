@@ -20,6 +20,7 @@ import {
 } from "@workshop/pdf/host";
 import { pdfNoteOpener } from "./pdf-note-opener";
 import { pdfVaults } from "./pdf-vaults";
+import { pdfReading } from "./pdf-reading";
 import { markdownNoteSelections } from "./note-selections";
 import { createNoteInserter } from "./note-inserter";
 import { insertIntoVSCodian } from "./vscodian-insert";
@@ -74,6 +75,7 @@ export async function activate(
   root.provide("pdfLinkFragments", { read: readPdfLinkFragment });
   root.provide("pdfVaults", pdfVaults(root));
   root.provide("pdfNoteOpener", pdfNoteOpener(root));
+  root.provide("pdfReading", pdfReading(root));
   // The one Outline view both products attach to. Created here, before
   // either product starts, so it exists whichever one opens first.
   const outlineHub = createOutlineHub();

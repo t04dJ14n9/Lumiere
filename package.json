@@ -142,6 +142,16 @@
         "category": "VSCodian"
       },
       {
+        "command": "vscodian.markdown.backlinks.enableOnlyThisPage",
+        "title": "%command.vscodian.markdown.backlinks.enableOnlyThisPage.title%",
+        "category": "VSCodian"
+      },
+      {
+        "command": "vscodian.markdown.backlinks.disableOnlyThisPage",
+        "title": "%command.vscodian.markdown.backlinks.disableOnlyThisPage.title%",
+        "category": "VSCodian"
+      },
+      {
         "command": "vscodian.markdown.insertCallout",
         "title": "%command.vscodian.markdown.insertCallout.title%",
         "category": "VSCodian",
@@ -2005,6 +2015,14 @@
           "when": "false"
         },
         {
+          "command": "vscodian.markdown.backlinks.enableOnlyThisPage",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.markdown.backlinks.disableOnlyThisPage",
+          "when": "false"
+        },
+        {
           "command": "vscodian.markdown.insertCallout",
           "when": "activeCustomEditorId == 'vscodian.markdown.editor' && vscodian.markdown.plugin.callouts"
         },
@@ -3296,6 +3314,16 @@
           "group": "backlinks@1"
         },
         {
+          "command": "vscodian.markdown.backlinks.enableOnlyThisPage",
+          "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.backlinks.enabled && view == vscodian.markdown.backlinks && vscodian.markdown.backlinks.ready && activeCustomEditorId == vscodian.pdf.viewer && !vscodian.markdown.backlinks.onlyThisPage",
+          "group": "backlinks@2"
+        },
+        {
+          "command": "vscodian.markdown.backlinks.disableOnlyThisPage",
+          "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.backlinks.enabled && view == vscodian.markdown.backlinks && vscodian.markdown.backlinks.ready && activeCustomEditorId == vscodian.pdf.viewer && vscodian.markdown.backlinks.onlyThisPage",
+          "group": "backlinks@2"
+        },
+        {
           "command": "vscodian.markdown.graph.open",
           "when": "config.vscodian.markdown.preset != 'minimal' && config.vscodian.markdown.plugins.graph.enabled && view == vscodian.markdown.localGraph && vscodian.markdown.localGraph.ready",
           "group": "navigation@1"
@@ -4180,6 +4208,13 @@
             "description": "%config.vscodian.markdown.pagePreview.hoverWithoutModifier.description%",
             "scope": "resource",
             "order": 14
+          },
+          "vscodian.markdown.backlinks.onlyThisPage": {
+            "type": "boolean",
+            "default": false,
+            "description": "%config.vscodian.markdown.backlinks.onlyThisPage.description%",
+            "scope": "resource",
+            "order": 15
           }
         }
       },

@@ -104,6 +104,7 @@ function defaultHost(): HostServices {
       textEditor: () => undefined,
       onTextSelectionChanged: none,
       closeSiblingTabs: async () => {},
+      otherColumnOf: () => undefined,
       customEditorViewType: () => undefined,
     },
     settings: {

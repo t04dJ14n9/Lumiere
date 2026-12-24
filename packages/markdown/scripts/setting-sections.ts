@@ -82,6 +82,7 @@ const SETTING_SECTIONS: readonly (readonly [string, readonly string[]])[] = [
       "graph.maxNodes",
       "graph.maxEdges",
       "pagePreview.hoverWithoutModifier",
+      "backlinks.onlyThisPage",
     ],
   ],
   ["Embeds, diagrams and math", ["diagrams.zoom", "math.macros", "marp.open"]],

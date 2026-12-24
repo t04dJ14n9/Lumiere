@@ -67,8 +67,8 @@ test("a PDF lists the notes that link to it, each link with its page and passage
         [
           "N1 (3)",
           [
-            "p. 3 · “Scaled dot-product, attention” ([p. 3](papers/a.pdf#page=3:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]])",
             "p. 2 ([p. 3](papers/a.pdf#page=3:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]])",
+            "p. 3 · “Scaled dot-product, attention” ([p. 3](papers/a.pdf#page=3:~:text=Scaled%20dot%2Dproduct%2C%20attention) and ![[papers/a.pdf#page=2]])",
             "p. 8 · “from here … to there” ([start](papers/a.pdf#page=8:~:text=from%20here,to%20there))",
           ],
         ],
@@ -181,7 +181,7 @@ test("a row opens its note at the link, with the lines around it when asked", as
   );
   assert.deepEqual(rows[1]!.command, {
     id: OPEN_COMMAND,
-    args: [uriOf("N.md"), text.indexOf("[p. 5]")],
+    args: [uriOf("N.md"), text.indexOf("[p. 5]"), `${uriOf("a.pdf")}#page=5`],
   });
 });
 
@@ -506,8 +506,8 @@ test("a Markdown embed and a link to a bare name both count", async () => {
         [
           "Both (notes  2)",
           [
-            "p. 5 (![shown](paper.pdf#page=5) [paper](paper.pdf))",
             "![shown](paper.pdf#page=5) [paper](paper.pdf)",
+            "p. 5 (![shown](paper.pdf#page=5) [paper](paper.pdf))",
           ],
         ],
         ["L (notes  1)", ["p. 3 ([paper](paper.pdf#page=3))"]],

@@ -231,6 +231,11 @@ export interface ActiveEditor {
   note(): string | undefined;
   /** The PDF in the active tab, in VSCodian PDF's viewer or any other editor. */
   pdf(): string | undefined;
+  /**
+   * The editor group, other than the active one, that shows `uri`, else one
+   * with a tab of it.
+   */
+  otherColumnOf(uri: string): number | undefined;
   /** Fires when the tabs change: the note or PDF in front may differ. */
   onNoteChanged(listener: () => void): Disposer;
   /** The text and selection of a note open in a text editor. */

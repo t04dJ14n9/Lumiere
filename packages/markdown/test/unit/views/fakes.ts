@@ -241,6 +241,7 @@ export function fakeViews(
   const activeEditor: ActiveEditor = {
     note: () => active.uri,
     pdf: () => active.pdf,
+    otherColumnOf: () => undefined,
     onNoteChanged(listener) {
       activeListeners.add(listener);
       return () => {

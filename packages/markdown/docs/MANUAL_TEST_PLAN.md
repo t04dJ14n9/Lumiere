@@ -929,7 +929,16 @@ VSCodian activity-bar container. Turn off
    `Target`, **Forward Links** of the new note and the graph all show that one
    link and no other, and renaming `Target.md` updates it and leaves the other
    two values as they were.
-9. Turning the switches off hides the views.
+9. PDF in one editor group, `Links.md` in another: click its `p. 3` link. The
+   open PDF goes to the page, no second tab appears, and typing still goes into
+   the note. Do the same from **Forward Links** and from the note's text editor.
+   Close the PDF, open another PDF beside the note and click: it opens in that
+   group. Mod-click, middle click and Alt-click open where they say.
+10. With the PDF in front, click a line under **Backlinks**: the PDF stays, the
+   note opens in the group that has it (else beside) and the place flashes.
+   Check **Only This Page** in the view's **…** menu: the list and the counts
+   follow the page you scroll to, and links that name no page are hidden.
+11. Turning the switches off hides the views.
 
 ### settings commands
 
@@ -1504,6 +1513,8 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.backlinks.sortByModifiedTimeReverse` — ✓ Modified time (old to new) | unbound | On a disposable fixture, run ✓ Modified time (old to new); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.backlinks.enableExtraContext` — Show More Context | unbound | On a disposable fixture, run Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.backlinks.disableExtraContext` — ✓ Show More Context | unbound | On a disposable fixture, run ✓ Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.backlinks.enableOnlyThisPage` — Only This Page | unbound | On a disposable fixture, run Only This Page; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
+| `vscodian.markdown.backlinks.disableOnlyThisPage` — ✓ Only This Page | unbound | On a disposable fixture, run ✓ Only This Page; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.insertCallout` — Insert Callout | unbound | On a disposable fixture, run Insert Callout; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.changeCalloutType` — Change Callout Type… | unbound | With the caret in a callout, run it: the list opens with the current type ticked and selected; pick another, then Undo once. |
 | `vscodian.markdown.editMenuCallout` — Edit Callout | unbound | Right-click a drawn callout and choose Edit Callout; its source is selected. Absent in a read-only note. |
@@ -1734,6 +1745,7 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.autoPair.markdown` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.backlinks.sortOrder` | `"alphabetical"` | alphabetical / alphabeticalReverse / byModifiedTime / byModifiedTimeReverse; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.backlinks.extraContext` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.backlinks.onlyThisPage` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.diagrams.zoom` | `100` | number (25-400); with a note open, set it to 150 and confirm diagrams that were not zoomed go to 150 % at once (images stay at 100 %) and a diagram zoomed with its buttons keeps its zoom; set 1000 by hand and confirm 400 %, `abc` and confirm 100 %; then reset the override. |
 | `vscodian.markdown.editor.defaultMode` | `"livePreview"` | livePreview / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.editor.readableLineLength` | `false` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
