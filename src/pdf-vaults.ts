@@ -1,5 +1,9 @@
 import type { RootContext, Services } from "@workshop/core";
-import { linkpathOf } from "@workshop/markdown/linkpaths";
+import {
+  isInternalLink,
+  linkpathOf,
+  linkSyntax,
+} from "@workshop/markdown/linkpaths";
 import type { PdfVaults } from "@workshop/pdf/host";
 
 type Vaults = Services["vaults"];
@@ -46,7 +50,8 @@ async function linksInVault(
         const linkpath = linkpathOf(link);
         return (
           linkpath !== undefined &&
-          index.resolveLink(linkpath, backlink.path, "markdown")?.path === path
+          index.resolveLink(linkpath, backlink.path, linkSyntax(link))?.path ===
+            path
         );
       });
       // An enclosing vault also indexes a nested vault's notes, but their
@@ -77,7 +82,7 @@ async function linksInOpenVaults(vaults: readonly Vault[]) {
   return { notes: [...notes.values()] };
 }
 
-/** The note's Markdown links and embeds that name a PDF, and `opens`, if any. */
+/** The note's links and embeds that name a PDF, and `opens`, if any. */
 function linkingNote(
   index: Vault["index"],
   path: string,
@@ -94,11 +99,9 @@ function linkingNote(
     ...metadata.embeds,
   ]
     .filter(
-      // `[label](target)` and `![alt](target)`: no wikilinks or autolinks.
+      // `[label](target)`, `[[target]]` and their embeds: no autolinks.
       (link) =>
-        /\.pdf/i.test(link.link) &&
-        /^!?\[(?!\[)/.test(link.original) &&
-        opens(link),
+        /\.pdf/i.test(link.link) && /^!?\[/.test(link.original) && opens(link),
     )
     .map(({ link, original, position }) => ({
       target: link,

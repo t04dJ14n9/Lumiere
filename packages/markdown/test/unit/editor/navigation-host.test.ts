@@ -134,6 +134,7 @@ test("a link to a PDF opens it in VSCodian PDF at its page, beside when asked", 
   );
   // A box, then a directive, as Copy Link for Notes writes a region's passage.
   await navigation.open(root, pdf, "page=3&viewrect=1,2,3,4:~:text=a", "here");
+  await navigation.open(root, pdf, "page=3#:~:text=a", "here");
   // `page=` must be a whole number before the directive or the end.
   await navigation.open(root, pdf, "page=3x:~:text=a", "here");
   await navigation.open(root, pdf, "#:~:text=a", "here");
@@ -156,6 +157,12 @@ test("a link to a PDF opens it in VSCodian PDF at its page, beside when asked", 
     [
       PDF_OPEN_LOCATION_COMMAND,
       `${pdf}#page=3&viewrect=1,2,3,4:~:text=a`,
+      undefined,
+      { viewColumn: 1 },
+    ],
+    [
+      PDF_OPEN_LOCATION_COMMAND,
+      `${pdf}#page=3#:~:text=a`,
       undefined,
       { viewColumn: 1 },
     ],

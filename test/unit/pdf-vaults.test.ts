@@ -74,6 +74,7 @@ test("asking starts the PDF's vault and answers once it is built, from the parse
       links: [
         { target: "/p.pdf#page=1", linkOffset: 6 },
         { target: "p.pdf#page=2", linkOffset: 25 },
+        { target: "p.pdf#page=3", linkOffset: 43 },
       ],
     },
   ]);
@@ -82,6 +83,7 @@ test("asking starts the PDF's vault and answers once it is built, from the parse
   assert.deepEqual(await cited(bridge, "sub/p.pdf"), [
     ["sub/n.md", 1],
     ["sub/n.md", 2],
+    ["sub/n.md", 3],
   ]);
   assert.equal(fs.reads, reads, "no note is read again for an answer");
   await root.dispose();
@@ -96,6 +98,20 @@ test("a Markdown link that is a property's value is one of the PDF's links, at i
   assert.deepEqual(notes[0]!.links, [
     { target: "p.pdf#page=2", linkOffset: 13 },
     { target: "p.pdf#page=3", linkOffset: 36 },
+  ]);
+  await root.dispose();
+});
+
+test("a wikilink or embed names a PDF by its name from any folder, an autolink does not", async () => {
+  const { root, bridge } = await workspace({
+    "notes/n.md":
+      "[[p.pdf#page=1|see]] ![[papers/p.pdf#page=2]] <https://x.org/p.pdf#page=3>",
+    "papers/p.pdf": "",
+  });
+  const { notes } = await bridge.linksTo(`${BASE}/papers/p.pdf`);
+  assert.deepEqual(notes[0]!.links, [
+    { target: "p.pdf#page=1", linkOffset: 0 },
+    { target: "papers/p.pdf#page=2", linkOffset: 22 },
   ]);
   await root.dispose();
 });

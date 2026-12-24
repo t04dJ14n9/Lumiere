@@ -50,6 +50,10 @@ test("the shared location readers take the page and the passage the text directi
       textFragment: { textStart: "x" },
     },
   );
+  // Notes hold links with a second `#`, as Copy Link wrote them once.
+  const older = FRAGMENT.replace(":~:", "#:~:");
+  assert.deepEqual(locations.parseLocationFragment(older), passage);
+  assert.deepEqual(parsePdfDeepLinkFragment(older), passage);
   // A directive that is not well formed is dropped; the page still opens.
   assert.deepEqual(locations.parseLocationFragment("page=3:~:text=a,b,c"), {
     page: 3,

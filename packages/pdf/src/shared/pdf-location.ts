@@ -44,8 +44,10 @@ export function formatLocationFragment(location: PdfLocation): string {
  * Split a link fragment at its text-fragment directive. A note's passage
  * link is `page=3:~:text=…` (the WICG form: the directive follows the
  * fragment it belongs to): the part before `:~:` is the PDF location, the
- * rest is the Chrome directive. Every reader of such a link must split here
- * first, or the directive ends up inside the `page` value.
+ * rest is the Chrome directive. Links written until December 2026 have a
+ * second `#` in front (`page=3#:~:text=…`), which is dropped. Every reader of
+ * such a link must split here first, or the directive ends up inside the
+ * `page` value.
  */
 export function splitFragmentDirective(fragment: string): {
   location: string;
@@ -56,7 +58,7 @@ export function splitFragmentDirective(fragment: string): {
   return at < 0
     ? { location: cleaned }
     : {
-        location: cleaned.slice(0, at),
+        location: cleaned.slice(0, at).replace(/#$/, ""),
         directive: cleaned.slice(at),
       };
 }
