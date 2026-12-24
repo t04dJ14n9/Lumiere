@@ -233,6 +233,17 @@ test("the embed's toolbar keeps one line per control and truncates a long name",
   }
 });
 
+test("a box's Open PDF keeps out of the block's Edit corner", () => {
+  const css = readFileSync(
+    new URL("../../../src/plugins/embeds/embeds.css", import.meta.url),
+    "utf8",
+  );
+  const start = css.indexOf("\n.pdf-crop .pdf-open-button {");
+  const rule = css.slice(start, css.indexOf("}", start));
+  // .open-embed sets `top: 0`; both ends set would stretch the button.
+  assert.match(rule, /top:\s*auto;\s*bottom:\s*6px/);
+});
+
 test("a rect or viewrect in the subpath makes the embed a box of the page", () => {
   assert.deepEqual(parsePdfEmbedSubpath("a.pdf#page=3&rect=10,20,110,80"), {
     page: 3,

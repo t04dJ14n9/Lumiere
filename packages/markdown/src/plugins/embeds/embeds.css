@@ -626,6 +626,10 @@ button.multi-select-pill {
   font-size: 0.85em;
   flex-shrink: 0;
 }
+/* The header of a block's embed stops short of the block's Edit button. */
+.edit-block ~ * .pdf-embed .pdf-toolbar {
+  padding-right: 4em;
+}
 .pdf-embed .pdf-toolbar-left,
 .pdf-embed .pdf-toolbar-right {
   display: flex;
@@ -738,9 +742,11 @@ button.multi-select-pill {
 .pdf-crop:not(.pdf-crop-drawn) canvas {
   visibility: hidden;
 }
+/* At the bottom: the block's Edit button has the top right corner. */
 .pdf-crop .pdf-open-button {
   position: absolute;
-  top: 6px;
+  top: auto;
+  bottom: 6px;
   right: 6px;
   padding: 3px 8px;
   border: 1px solid var(--line, rgba(128, 128, 128, 0.3));
@@ -755,6 +761,7 @@ button.multi-select-pill {
 .pdf-crop-small .pdf-open-button {
   z-index: 1;
   top: 100%;
+  bottom: auto;
   right: auto;
   left: 0;
 }
