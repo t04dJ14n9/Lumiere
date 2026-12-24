@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { PageRef } from "@embedpdf/engine";
 import {
   composeNoteText,
+  readNoteSelection,
   type NoteSelected,
   type NoteTextTools,
 } from "../../src/webview/note-text";
@@ -86,4 +87,62 @@ test("with regions on, a dragged region is the embed of its box", async () => {
     await composeNoteText(request, region, { ...tools, regionsEnabled: true }),
     "![p. 2](/a.pdf#page=2&rect=10,60,30,80)\n",
   );
+});
+
+/**
+ * A page of two lines, a character 10 wide: "atten" (its hyphen drawn
+ * nowhere) over "tion xx". The engine reads a range that crosses the lines as
+ * the words it holds.
+ */
+const PAGE = "attention xx";
+const glyph = (x: number, y: number) => ({
+  space: false,
+  empty: false,
+  loose: { x, y, width: 10, height: 10 },
+});
+const layout = {
+  charCount: PAGE.length,
+  runs: [
+    { start: 0, glyphs: [..."atten"].map((_, i) => glyph(i * 10, 0)) },
+    { start: 5, glyphs: [..."tion xx"].map((_, i) => glyph(i * 10, 20)) },
+  ],
+};
+const text = {
+  layoutOf: async () => layout,
+  textOf: async () => Promise.reject(new Error("no snapshot")),
+  slice: async (
+    _: unknown,
+    { start, count }: { start: number; count: number },
+  ) => PAGE.slice(start, start + count),
+};
+
+/** The quote of a mark over `[left, top, right]` boxes. */
+async function markQuote(...boxes: [number, number, number][]) {
+  const quadPoints = boxes.map(([left, top, right]) => ({
+    upperLeft: { x: left, y: top },
+    upperRight: { x: right, y: top },
+    lowerLeft: { x: left, y: top + 10 },
+    lowerRight: { x: right, y: top + 10 },
+  }));
+  const region = { kind: "region", page: 1, rect: [0, 0, 100, 30] };
+  const read = await readNoteSelection({
+    selection: undefined,
+    text: text as never,
+    pageRef: () => ref,
+    selected: () => [],
+    region: async () => ({
+      region: { ...region, mark: true } as never,
+      mark: { quadPoints } as never,
+    }),
+  });
+  return (read!.selection as { text?: string }).text;
+}
+
+test("a mark's quote is read across its lines, so a cut word is whole", async () => {
+  assert.equal(await markQuote([0, 0, 50], [0, 20, 40]), "attention");
+});
+
+test("a mark whose boxes skip characters is read box by box", async () => {
+  // Down a column: "tt" above "io", with the rest of the line between.
+  assert.equal(await markQuote([10, 0, 30], [10, 20, 30]), "tt\nio");
 });

@@ -4,8 +4,11 @@
  * named, composed by `shared/note-link-text.ts`.
  */
 import type { PageRef } from "@embedpdf/engine";
-import type { Annotation } from "@embedpdf/engine-core/public";
-import type { SelectionCapability } from "@embedpdf/plugin-selection/contract";
+import type { Annotation, TextLayout } from "@embedpdf/engine-core/public";
+import type {
+  SelectionCapability,
+  TextRange,
+} from "@embedpdf/plugin-selection/contract";
 import type { PageRect } from "../shared/geometry";
 import {
   noteLinkText,
@@ -15,6 +18,8 @@ import {
 } from "../shared/note-link-text";
 import type { NoteTextRequest } from "../shared/note-text-messages";
 import { quoteBoxes, readBoxesText } from "../shared/region-reader";
+import { regionRuns } from "../shared/region-text";
+import { charBounds } from "../shared/text-boxes";
 import {
   MAX_PASSAGE_PAGES,
   selectedPages,
@@ -177,14 +182,9 @@ async function readMark(
   if (!ref || !access || lines.length === 0) {
     return plain;
   }
-  const [text, passage, range] = await Promise.all([
-    // A line a box, so that `joinLines` sees where the lines wrap.
-    readBoxesText(regionPage(access, ref), lines, "\n").catch(() => ""),
+  const [{ text, range }, passage] = await Promise.all([
+    readMarked(access, ref, lines),
     readLinesPassage(access, ref, lines),
-    access
-      .layoutOf(ref)
-      .then((layout) => linesRange(layout, ref, lines))
-      .catch(() => undefined),
   ]);
   return {
     selection: { ...region, ...(text ? { text } : {}) },
@@ -199,4 +199,51 @@ async function readMark(
         ]
       : [],
   };
+}
+
+/**
+ * A mark's text and characters. Its lines are read as one range, for only
+ * then does the engine give a word cut at a line's end whole. Boxes that skip
+ * characters between them (down a table's column) are read box by box, a line
+ * each, so that `joinLines` sees where they wrap.
+ */
+async function readMarked(
+  access: TextAccess,
+  ref: PageRef,
+  lines: PageRect[],
+): Promise<{ text: string; range?: TextRange | undefined }> {
+  try {
+    const layout = await access.layoutOf(ref);
+    const range = linesRange(layout, ref, lines);
+    if (!range) {
+      return { text: "" };
+    }
+    const { index: start } = range.start;
+    const count = range.end.index - start;
+    const text = coversRange(layout, lines, range)
+      ? await access.slice(ref, { start, count })
+      : await readBoxesText(regionPage(access, ref), lines, "\n");
+    return { text, range };
+  } catch {
+    // The PDF forbids copying, or the page is gone.
+    return { text: "" };
+  }
+}
+
+/** Whether every drawn character of `range` is under one of the boxes. */
+function coversRange(
+  layout: TextLayout,
+  lines: readonly PageRect[],
+  { start, end }: TextRange,
+): boolean {
+  const bounds = charBounds(layout);
+  const covered = new Set<number>();
+  for (const run of lines.flatMap((line) => regionRuns(bounds, line))) {
+    for (let i = 0; i < run.charCount; i++) {
+      covered.add(run.charIndex + i);
+    }
+  }
+  return bounds
+    .slice(start.index, end.index)
+    .every((box, i) => !box || covered.has(start.index + i));
 }
