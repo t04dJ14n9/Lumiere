@@ -12,6 +12,7 @@ import { ViewPreferences } from "./view-preferences";
 import { PdfSettings } from "../../settings";
 import { vscodePdfFiles } from "../../pdf-files";
 import { registerViewControls } from "./view-controls";
+import { annotationWritesEnded } from "../../../host/viewer/annotation-store";
 
 /**
  * The viewer itself: opens `*.pdf` files, tracks the open editors, and
@@ -23,6 +24,11 @@ export const pdfPlugin: Plugin = {
   provides: ["pdfPanels", "pdfSettings", "pdfFiles"],
   apply(ctx) {
     const { extensionUri } = ctx.extensionContext;
+    // Acquired first, so released last: after closing editors have sent theirs.
+    ctx.own(
+      { dispose: () => annotationWritesEnded(vscodePdfFiles.annotations) },
+      "annotation writes",
+    );
     const panels = ctx.own(new PdfPanels(), "panels");
     const preferences = ctx.own(
       new ViewPreferences(ctx.extensionContext.globalState, panels),

@@ -165,6 +165,29 @@ export function applyAnnotationOps(
 }
 
 /**
+ * The file with `contents` as the note of annotation `id`; as it is when the
+ * file has no such annotation, which is not brought back for its note.
+ */
+export function withAnnotationNote(
+  disk: string | undefined,
+  id: string,
+  contents: string,
+): string | undefined {
+  const current = bundleOf(disk);
+  if (!current) {
+    throw new Error("Invalid annotation bundle");
+  }
+  const entries = entriesOf(current);
+  const entry = entries.get(id);
+  if (!entry) {
+    return disk;
+  }
+  const data = { ...dataOf(entry.item), contents };
+  entries.set(id, { ...entry, item: { ...entry.item, data } });
+  return writeBundle([...entries.values()], [current]);
+}
+
+/**
  * The annotations in a file's text by identity, with what each says and its
  * ref in that file; undefined when the text is not a bundle. A
  * viewer compares what it shows with this to apply another pane's changes.

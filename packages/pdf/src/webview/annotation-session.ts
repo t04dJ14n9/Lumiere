@@ -75,6 +75,8 @@ export function useAnnotationSaveSession(): {
   write: (to: "pdf" | "copy") => void;
   /** Whether an annotation is VSCodian's own, kept in its file, not the PDF's. */
   isOwn: (ref: AnnotationRef) => boolean;
+  /** Hand the host the note being typed (`StoreSession.noteDraft`). */
+  noteDraft: (ref: AnnotationRef, text: string | null) => void;
 } {
   // One session per opened document: the capability is new for each, and
   // annotation keys, unlike a PDF's own, do not survive an open.
@@ -123,7 +125,11 @@ export function useAnnotationSaveSession(): {
       session?.ownership.isOwn(annotationKey(ref)) ?? false,
     [session],
   );
-  return { retry, write, isOwn };
+  const noteDraft = useCallback(
+    (ref: AnnotationRef, text: string | null) => session?.noteDraft(ref, text),
+    [session],
+  );
+  return { retry, write, isOwn, noteDraft };
 }
 
 function useStoreSession(

@@ -1,7 +1,7 @@
 /*
  * What the annotation store does to its sidecar file: saves to one file run in
- * order, a save publishes only if the file still holds what the save read, and
- * the file being watched moves with its key.
+ * order, those that wait share one write, a save publishes only if the file
+ * still holds what the save read, and the file being watched moves with its key.
  */
 
 /**
@@ -26,6 +26,40 @@ export function queueOn<T>(
     }
   });
   return next;
+}
+
+/** What a queued write will take when its turn comes. */
+export interface WaitingWrite<T> {
+  readonly batch: T[];
+  readonly done: Promise<void>;
+}
+
+/**
+ * Queue `item` for `key` like `queueOn`, except that it joins the write
+ * already waiting there: a slow disk sees one write for all that came while
+ * the one before ran.
+ */
+export function joinWrite<T>(
+  files: {
+    queues: Map<string, Promise<void>>;
+    waiting: Map<string, WaitingWrite<T>>;
+  },
+  key: string,
+  item: T,
+  write: (batch: T[]) => Promise<void>,
+): Promise<void> {
+  const next = files.waiting.get(key);
+  if (next) {
+    next.batch.push(item);
+    return next.done;
+  }
+  const batch = [item];
+  const done = queueOn(files.queues, key, () => {
+    files.waiting.delete(key);
+    return write(batch);
+  });
+  files.waiting.set(key, { batch, done });
+  return done;
 }
 
 /** Moving to another annotation file stops the previous watcher. */

@@ -1,3 +1,4 @@
+import type { AnnotationRef } from "@embedpdf/react/annotation";
 import type React from "react";
 import { useEffect, useRef } from "react";
 import { changedText } from "../shared/note-hover";
@@ -13,6 +14,7 @@ const MAC = /Mac|iPhone|iPad/u.test(navigator.userAgent);
 export interface NoteDraft {
   /** The mark it is written for. */
   key: string;
+  ref: AnnotationRef;
   /** The note as it was when the edit started. */
   started: string;
   text: string;
@@ -29,6 +31,8 @@ export interface NoteEditorProps {
    * is not written back). The card takes the first call only.
    */
   onDone: (text: string | undefined) => void;
+  /** The draft's text changed. */
+  onType: () => void;
 }
 
 /**
@@ -39,6 +43,7 @@ export interface NoteEditorProps {
 export function NoteEditor({
   draft,
   onDone,
+  onType,
 }: NoteEditorProps): React.JSX.Element {
   const field = useRef<HTMLTextAreaElement>(null);
   const keep = (): void => {
@@ -82,6 +87,7 @@ export function NoteEditor({
         spellCheck
         onChange={(event) => {
           draft.text = event.currentTarget.value;
+          onType();
         }}
         onKeyDown={onKeyDown}
         onBlur={keep}

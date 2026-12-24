@@ -113,12 +113,15 @@ export class PanelAnnotations implements Subscription {
 
   /** The viewer is sent the bytes hashing to `sha256` as load `load`. */
   loaded(load: number, sha256: string): void {
+    this.store.keepDrafts();
     this.save.loaded(load, sha256);
     this.store.watchFileOf(sha256);
     this.source.sent(sha256);
   }
 
   newViewer(): void {
+    // Before the new page's load reads the file.
+    this.store.keepDrafts();
     this.save.newViewer();
     this.source.newViewer();
   }
@@ -258,6 +261,9 @@ export class PanelAnnotations implements Subscription {
         return;
       case "annotationStoreSave":
         await this.store.save(message);
+        return;
+      case "annotationNoteDraft":
+        this.store.holdDraft(message);
         return;
       case "annotationWriteFailed":
         // Only a request the reader made can fail: Retry writes the PDF again

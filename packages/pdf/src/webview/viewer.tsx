@@ -78,6 +78,7 @@ export function Viewer(): React.JSX.Element {
             selection={view.selection}
             searching={search.isOpen}
             isOwnMark={view.isOwnMark}
+            onNoteDraft={view.onNoteDraft}
           />
         </div>
       </div>
@@ -140,6 +141,7 @@ function useViewerState() {
     documentArea,
     tool: tools.tool,
     isOwnMark: tools.annotationSave.isOwn,
+    onNoteDraft: tools.annotationSave.noteDraft,
     toolbar,
   };
 }
@@ -296,12 +298,14 @@ function DocumentPages({
   selection,
   searching,
   isOwnMark,
+  onNoteDraft,
 }: {
   choices: ViewChoices;
   navigation: ReturnType<typeof withHistory>;
   selection: Selection;
   searching: boolean;
   isOwnMark: React.ComponentProps<typeof NoteCard>["isOwn"];
+  onNoteDraft: React.ComponentProps<typeof NoteCard>["onDraft"];
 }): React.JSX.Element {
   const paged = choices.scrollMode === "paged";
   return (
@@ -321,7 +325,7 @@ function DocumentPages({
               </>
             )}
             <NoteBadges />
-            <NoteCard isOwn={isOwnMark} />
+            <NoteCard isOwn={isOwnMark} onDraft={onNoteDraft} />
           </>
         }
       >

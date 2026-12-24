@@ -59,9 +59,10 @@ type Change = "create" | "update" | "delete";
 
 /**
  * What the save session of one open document knows: which annotations are
- * VSCodian's, and the work in flight. Writes to the host run one at a time, in
- * the order they were asked for, and none starts before the file's own
- * annotations are back, or it would save a file without them.
+ * VSCodian's, and the work in flight. Saves are made one at a time, in the
+ * order they were asked for, and each is sent without waiting for the host to
+ * answer the one before; none starts before the file's own annotations are
+ * back, or it would save a file without them.
  */
 export class StoreSession {
   readonly ownership = new AnnotationOwnership();
@@ -222,7 +223,7 @@ export class StoreSession {
     this.saveQueued = true;
     this.run(
       async (state) => {
-        if (this.fileLeftAlone || this.edits.queueBehindPending(state.sha256)) {
+        if (this.fileLeftAlone) {
           return;
         }
         const history = this.resync;
@@ -236,10 +237,7 @@ export class StoreSession {
             isOwn: (key) => own.has(key),
           });
           this.edits.observe(text, history || this.resync ? batch : undefined);
-          const edits = this.edits.prepare(text, batch, {
-            sha256: state.sha256,
-            revision: this.lastRevision,
-          });
+          const edits = this.edits.prepare(text, batch);
           sending = edits.save;
           this.host.post({
             type: "annotationStoreSave",
@@ -282,18 +280,14 @@ export class StoreSession {
       }
       const next =
         change.revision < this.lastRevision ? state.annotations : change.text;
-      const confirmed = this.edits.confirmsSnapshot(
-        change.save,
-        this.lastRevision,
-        next,
-      );
+      const confirmed = this.edits.confirmsSnapshot(change.save, next);
       if (change.save !== undefined) {
-        this.settleSave(change.save, true);
+        this.edits.settle(change.save, true);
       }
       this.lastRevision = Math.max(this.lastRevision, change.revision);
       this.host.keepStoreText(next);
-      // The save export already observed every mark. A confirmation of that
-      // same set needs no engine work, even if new local edits are queued.
+      // The save's export already observed these marks, even if the page has
+      // sent newer edits since.
       if (!confirmed) {
         await this.showMergedAnnotations(next);
       }
@@ -301,6 +295,7 @@ export class StoreSession {
   }
 
   private async showMergedAnnotations(next: string | undefined): Promise<void> {
+    this.edits.forgetSentMarks();
     try {
       const lost = await showStoreFile(
         this.annotation,
@@ -349,12 +344,25 @@ export class StoreSession {
   }
 
   storeFailed(save: number): void {
-    this.settleSave(save, false);
+    this.edits.settle(save, false);
   }
 
-  private settleSave(save: number, kept: boolean): void {
-    if (this.edits.settle(save, kept)) {
-      this.saveStore();
+  /**
+   * The note in `ref`'s field as it would be kept, or null when there is
+   * nothing to keep. A tab closed with the focus in the field commits
+   * nothing, so the host holds this until a save with the mark arrives.
+   */
+  noteDraft(ref: AnnotationRef, text: string | null): void {
+    const state = this.host.loadState();
+    const id = this.edits.idOf(annotationKey(ref));
+    if (id && state && (this.load === undefined || state.load === this.load)) {
+      this.host.post({
+        type: "annotationNoteDraft",
+        load: state.load,
+        sha256: state.sha256,
+        id,
+        text,
+      });
     }
   }
 

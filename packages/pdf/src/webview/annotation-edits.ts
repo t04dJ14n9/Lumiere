@@ -20,18 +20,11 @@ export class AnnotationEdits {
   private readonly ids = new Map<string, string>();
   private readonly local = new Map<string, Edit>();
   private present = new Map<string, string>();
-  private pending:
-    | { save: number; sha256: string; revision: number; queued: boolean }
-    | undefined;
-
-  // Wait for the result before deciding which local edits the next save needs.
-  queueBehindPending(sha256: string): boolean {
-    if (this.pending?.sha256 !== sha256) {
-      return false;
-    }
-    this.pending.queued = true;
-    return true;
-  }
+  /**
+   * The marks each unanswered save was made from, by its number; none for a
+   * save made before the last file that was put into the engine.
+   */
+  private readonly sentMarks = new Map<number, ReadonlyMap<string, string>>();
 
   record(key: string, type: Change): void {
     const id = this.ids.get(key);
@@ -47,6 +40,11 @@ export class AnnotationEdits {
   get awaiting(): number {
     return [...this.local.values()].filter((edit) => edit.save !== undefined)
       .length;
+  }
+
+  /** What a mark is called in the annotation file, once it has been exported. */
+  idOf(key: string): string | undefined {
+    return this.ids.get(key);
   }
 
   // Import identifies restored marks even if the opening export misses a deletion.
@@ -90,26 +88,32 @@ export class AnnotationEdits {
     this.present = shown;
   }
 
+  /**
+   * Whether the file that answers `save` shows nothing new: it holds the marks
+   * of one of the unanswered saves (a write takes some of them, so it may be
+   * older than the last export).
+   */
   confirmsSnapshot(
     save: number | undefined,
-    revision: number,
     text: string | undefined,
   ): boolean {
-    if (
-      !this.pending ||
-      this.pending.save !== save ||
-      this.pending.revision !== revision
-    ) {
+    if (save === undefined || !this.sentMarks.has(save)) {
       return false;
     }
     const entries = annotationEntries(text);
-    return (
-      entries?.size === this.present.size &&
-      [...this.present].every(
-        ([key, content]) =>
-          entries.get(this.ids.get(key)!)?.content === content,
-      )
+    return [...this.sentMarks.values()].some(
+      (marks) =>
+        entries?.size === marks.size &&
+        [...marks].every(
+          ([key, content]) =>
+            entries.get(this.ids.get(key)!)?.content === content,
+        ),
     );
+  }
+
+  /** A file is about to change what the engine shows. */
+  forgetSentMarks(): void {
+    this.sentMarks.clear();
   }
 
   private historyEdit(
@@ -136,11 +140,13 @@ export class AnnotationEdits {
     return false;
   }
 
-  prepare(
-    text: string | null,
-    batch: ReadonlyMap<string, Edit>,
-    state: { sha256: string; revision: number },
-  ) {
+  /**
+   * The next save: the edits no earlier save took. It assumes a file that
+   * holds what this page sent before it (the host writes saves in the order
+   * they were sent); annotations are sent whole, so one refused meanwhile
+   * only leaves its own out until they are sent again.
+   */
+  prepare(text: string | null, batch: ReadonlyMap<string, Edit>) {
     const save = ++lastSave;
     const { additions, deletions } = this.editedIds(batch);
     const transfer = annotationTransfer(text, additions);
@@ -154,12 +160,7 @@ export class AnnotationEdits {
     for (const edit of batch.values()) {
       edit.save ??= save;
     }
-    this.pending = {
-      save,
-      sha256: state.sha256,
-      revision: state.revision,
-      queued: false,
-    };
+    this.sentMarks.set(save, this.present);
     return {
       save,
       text: transfer,
@@ -187,7 +188,8 @@ export class AnnotationEdits {
     return { additions: [...upsert], deletions: [...remove] };
   }
 
-  settle(save: number, kept: boolean): boolean {
+  /** The host's answer to `save`: not kept, its edits go with the next one. */
+  settle(save: number, kept: boolean): void {
     for (const [key, edit] of this.local) {
       if (edit.save !== save) {
         continue;
@@ -198,11 +200,6 @@ export class AnnotationEdits {
         delete edit.save;
       }
     }
-    if (this.pending?.save !== save) {
-      return false;
-    }
-    const { queued } = this.pending;
-    this.pending = undefined;
-    return queued;
+    this.sentMarks.delete(save);
   }
 }

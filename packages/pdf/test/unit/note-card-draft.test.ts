@@ -17,6 +17,8 @@ const MODULES = {
 };
 
 const saved: unknown[] = [];
+/** What the card handed the host of the note being typed. */
+const drafts: (string | null)[] = [];
 const mark = { ref: { id: "m1" }, contents: "old note" };
 let marks = [mark];
 const annotation = {
@@ -41,6 +43,7 @@ const editorModule = (react: unknown, document: unknown) =>
 
 function setUp() {
   saved.length = 0;
+  drafts.length = 0;
   marks = [mark];
   const hooks = fakeReact();
   // The card keeps one hover controller for its life, so `useMemo` memoizes.
@@ -103,12 +106,17 @@ function setUp() {
     { window: { setTimeout: () => 0, clearTimeout: () => undefined } },
   ) as { NoteCard: (props: unknown) => unknown };
   let commit: { current: (() => void) | null } = { current: null };
-  const render = () => hooks.render(() => NoteCard({ isOwn: () => true }));
+  const onDraft = (_ref: unknown, text: string | null) => drafts.push(text);
+  const render = () =>
+    hooks.render(() => NoteCard({ isOwn: () => true, onDraft }));
   render();
   request({ ref: mark.ref });
   return {
     render,
     commit: () => commit.current?.(),
+    removeMark: () => {
+      marks = [];
+    },
     /**
      * Mount the card's field anew, with the focus on `holder` (by default on
      * nothing); returns its textarea's props and whether it took the focus.
@@ -187,4 +195,42 @@ test("Escape drops the draft: the next edit starts from the note", () => {
   card.render();
   card.commit();
   assert.deepEqual(saved, []);
+});
+
+test("each change of the note is handed over, a blank one as no note and the old one as nothing", () => {
+  const card = setUp();
+  const field = card.mountField();
+  type(field, "new");
+  type(field, "  ");
+  type(field, "old note");
+  assert.deepEqual(drafts, ["new", "", null]);
+});
+
+test("Escape takes the handed-over note back; a commit leaves it for the save", () => {
+  const cancelled = setUp();
+  const field = cancelled.mountField();
+  type(field, "not this");
+  field.onKeyDown({
+    key: "Escape",
+    nativeEvent: {},
+    stopPropagation: () => undefined,
+    preventDefault: () => undefined,
+  });
+  assert.deepEqual(drafts, ["not this", null]);
+
+  const kept = setUp();
+  type(kept.mountField(), "this");
+  kept.render();
+  kept.commit();
+  assert.deepEqual(drafts, ["this"]);
+});
+
+test("a mark that goes while its note is written takes the handed-over note with it", () => {
+  const card = setUp();
+  type(card.mountField(), "typed");
+  // The mark is deleted: the card closes, then draws as not writing.
+  card.removeMark();
+  card.render();
+  card.render();
+  assert.deepEqual(drafts, ["typed", null]);
 });

@@ -16,7 +16,11 @@ import {
   parseAnnotations,
   serializeAnnotations,
 } from "../../src/shared/annotation-store";
-import { applyAnnotationOps } from "../../src/shared/annotation-merge";
+import {
+  applyAnnotationOps,
+  annotationEntries,
+} from "../../src/shared/annotation-merge";
+import { annotationWritesEnded } from "../../src/host/viewer/annotation-store";
 import { bundle, refOn } from "./support/bundle";
 import { openedViewReport } from "./support/open-viewer";
 import { fakeAnnotationFiles, fakePdfFiles } from "./support/pdf-files";
@@ -778,4 +782,99 @@ test("a save on the shown bytes reaches their sidecar while different bytes read
     await reload;
     panel.dispose();
   }
+});
+
+/** The note typed in `pane` for the mark of `markA`, as its page hands it over. */
+function typeNote(pane: ReturnType<typeof open>, text: string | null) {
+  const [id] = annotationEntries(markA)!.keys();
+  return pane.receive({
+    type: "annotationNoteDraft",
+    load: pane.load().load,
+    sha256: PDF_SHA,
+    id,
+    text,
+  });
+}
+
+/** What the file says of its one mark's note. */
+async function noteKept(text: string | undefined): Promise<unknown> {
+  const stored = (await parseAnnotations(text!))!;
+  return (stored.bundle.items[0]!.data as { contents?: unknown }).contents;
+}
+
+test("a note left in the field is written when the webview starts again, and the new page is sent it", async () => {
+  const { kept, store } = memoryStore();
+  kept.set(PDF_SHA, markA);
+  const pane = open(store);
+  await pane.receive({ type: "ready", mac: false });
+  await typeNote(pane, "笔记 🙂");
+  assert.equal(kept.get(PDF_SHA), markA);
+  await pane.receive({ type: "ready", mac: false });
+  const { annotations } = pane.load();
+  assert.equal(await noteKept(annotations), "笔记 🙂");
+});
+
+test("a note left in the field is written when new bytes of the PDF replace the page", async () => {
+  const { kept, store } = memoryStore();
+  kept.set(PDF_SHA, markA);
+  let bytes = PDF;
+  const pane = open(store, {
+    read: async () => bytes,
+    hash: async (data) => createHash("sha256").update(data).digest("hex"),
+  });
+  await pane.receive({ type: "ready", mac: false });
+  await typeNote(pane, "typed");
+  bytes = new Uint8Array([37, 80, 68, 70, 45, 50]); // another program's version
+  await pane.panel.reloadFromDisk();
+  await annotationWritesEnded(store);
+  assert.notEqual(pane.load().sha256, PDF_SHA);
+  assert.equal(await noteKept(kept.get(PDF_SHA)), "typed");
+});
+
+test("a closed editor's note is on disk once the writes have ended", async () => {
+  const { kept, store } = memoryStore();
+  kept.set(PDF_SHA, markA);
+  const slow: PdfAnnotationFiles = {
+    ...store,
+    replace: async (...args) => {
+      await settle();
+      return store.replace(...args);
+    },
+  };
+  const pane = open(slow);
+  await pane.receive({ type: "ready", mac: false });
+  await typeNote(pane, "typed");
+  pane.panel.dispose();
+  await annotationWritesEnded(slow);
+  assert.equal(await noteKept(kept.get(PDF_SHA)), "typed");
+});
+
+test("a note draft about another load or with a bad field is dropped", async () => {
+  const { kept, store } = memoryStore();
+  kept.set(PDF_SHA, markA);
+  const pane = open(store);
+  await pane.receive({ type: "ready", mac: false });
+  const [id] = annotationEntries(markA)!.keys();
+  const valid = {
+    type: "annotationNoteDraft",
+    load: 1,
+    sha256: PDF_SHA,
+    id,
+    text: "B",
+  };
+  assert.ok(parseViewerMessage(valid));
+  for (const fields of [
+    { load: 0 },
+    { sha256: "../a" },
+    { id: "" },
+    { id: 4 },
+    { text: 5 },
+    { text: undefined },
+  ]) {
+    assert.equal(parseViewerMessage({ ...valid, ...fields }), undefined);
+  }
+  await pane.receive({ ...valid, load: 7 });
+  pane.panel.dispose();
+  await annotationWritesEnded(store);
+  assert.equal(kept.get(PDF_SHA), markA);
 });

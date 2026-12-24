@@ -482,7 +482,10 @@ extension host                                       webview (React, EmbedPDF + 
 - **Annotations stay outside the PDF.** They are saved as
   EmbedPDF annotation bundles (`embedpdf/annotations`) named by the PDF’s SHA-256.
   VSCodian merges
-  edits by annotation across panes and windows. The PDF’s bytes change only
+  edits by annotation across panes and windows. A pane sends each save without
+  waiting for the one before. The host writes them in the order sent, taking
+  those that wait into one write, and still writes a closed tab’s saves and
+  typed note. The PDF’s bytes change only
   when the user runs **Save Annotations
   into This PDF**, which refuses protected folders.
 - **Shared with Markdown** (section 12): the `noteSelections`, `pdfVaults`,

@@ -128,9 +128,15 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   copy keeps them. The file is an EmbedPDF annotation bundle
   (`embedpdf/annotations`).
   - **The same PDF in two panes or windows.** Each pane sends the host the marks it
-    added, changed or deleted. The host applies those edits to the latest
-    annotation file and sends the result to all panes showing the PDF.
-    Edits awaiting a save remain visible. A pane in another VS Code window watches the
+    added, changed or deleted as soon as it has them, without waiting for the
+    save before. The host applies them in the order they were sent to the
+    latest annotation file, whether or not the tab is still open, and sends the
+    result to all panes showing the PDF. Saves that arrive while the file is
+    being written go into the next write together. If a write fails, it is
+    tried again with the saves that came meanwhile; with none, the pane keeps
+    its edits for the next save or **Retry**. A note still in its field when
+    the tab closes or the webview reloads is written too. Edits awaiting a save
+    remain visible. A pane in another VS Code window watches the
     annotation file and shows the change when it lands on disk, merged with
     the marks it has not saved yet (a local annotation file only: a remote
     or virtual one shows it when the PDF is reopened). A mark changed in
