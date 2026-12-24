@@ -1,5 +1,857 @@
 # Changelog
 
+## 0.3.0 (2026-12-24)
+
+This release follows Obsidian 1.16 closely and fixes many ways in which a note
+could be damaged. What you will notice first:
+
+- Markdown marks show at the caret only while the note has the keyboard.
+- Backspace after a list, quote or heading mark deletes one character, and
+  copied table cells are a Markdown table.
+- Tags can be renamed and moved from the Tags view, across the vault.
+- Dates in properties have a field of their own, with a calendar.
+- Bases list every file, and the Vault Graph shows notes that do not exist yet.
+- Support for data and settings of much older versions is gone.
+
+Everything that changed:
+
+- Markdown: as in Obsidian, only `tags`, `aliases` and `cssclasses` are read
+  from a note's properties. `tag`, `alias` and `cssclass` are ordinary
+  properties now; rename them to keep their effect.
+- PDF: the context keys `vscodian.pdf.hasSelection` and `vscodian.pdf.fit` are
+  no longer set. No menu or default keybinding read them; a keybinding of your
+  own can use `vscodian.pdf.hasTextSelection` for selected text.
+- Markdown: a table's right-click menu no longer closes the cell being edited,
+  so its Cut, Copy and Paste act on the cell's text.
+- Markdown: Shift+Tab in a table's first header cell adds an empty header row
+  above, and Tab or Shift+Tab over selected cells move from where the
+  selection started, or after a paste over them from the last cell written.
+  The cells stay selected, and an outline marks the cell Tab has reached.
+- Markdown: cutting or deleting a table's first or last rows leaves an empty
+  line there with the caret on it.
+- Markdown: copying or cutting table cells puts a Markdown table on the
+  clipboard, with HTML for spreadsheets, instead of tab-separated text, from
+  the keys, the cell menu and VS Code's Edit menu alike. One selected cell
+  copies as its text.
+- Markdown: text copied inside a cell pastes with `|` and line breaks instead
+  of `\|` and `<br>`; with only a caret it is the caret's line, which pastes at
+  a caret as a line of its own.
+- Markdown: a table's menu over several selected cells has Delete selected
+  cells, which removes them as Backspace does.
+- Markdown: after an arrow key leaves selected cells, a paste goes in at the
+  caret instead of replacing the whole cell.
+- Markdown: cutting a block of cells leaves the caret in its first cell.
+- Markdown: a paste over selected cells repeats one row or column across them,
+  puts several lines into each cell of a one-row selection, and carries column
+  alignments.
+- Markdown: Ctrl/Cmd+V over selected cells pastes into them, not into the text
+  beside the table.
+- Markdown: date and date-and-time properties are a field of parts, as in
+  Obsidian, in place of the browser's date inputs: type through it, step a
+  part with Up and Down, copy and paste whole values. It is saved when you
+  leave it.
+- Markdown: a calendar opens under the date and a list of hours and minutes
+  under the time.
+- Markdown: new settings for the date format, the first day of the week and
+  the 24-hour clock. Bases show dates the same way, so by default they now
+  read in your system's format instead of `2024-05-02`.
+- Markdown: a date in a date-and-time property (and the reverse) shows in
+  that field, without a type warning.
+- Markdown: clearing a property writes `key:` instead of `key: null`.
+- Markdown: Find and Replace in a note ignore accents, as Obsidian does:
+  `resume` finds "Résumé", `strasse` finds "Straße" and `lodz` finds "Łódź".
+  **Aa** still makes case count.
+- Markdown: Only the current match is highlighted, with an accent outline, and
+  the caret stays where it was while the find bar is open; a click in the note
+  takes the highlight off, and Enter goes on from that match. Alt+Enter or the
+  new Find all button highlights them all and scrolls to the first; the current
+  match stays as it was.
+- Markdown: The find field keeps its caret after Enter. The bar opens empty, or
+  with the selected text, several lines of it as one.
+- Markdown: Shift+Enter and Alt+Enter in the replace field find instead of
+  replacing, and Replace all goes on to the next match.
+- Markdown: The find counter reads "1 / 5", or "0 / 0" with no match, and
+  counts up to 9999.
+- Markdown: Find searches from where the caret was as you type, and opening it
+  on selected text goes to the next match. Enter in an empty replace field
+  only moves to the next match, and Escape in the bar leaves the current match
+  selected.
+- Markdown: Replace and Replace all now change matches in the Properties too.
+- Markdown: Find in long Japanese and Korean notes is faster.
+- Markdown: The Quick Switcher, suggestions and query blocks also take `ø`,
+  `ł`, `đ`, `ß`, `æ` and the like for plain letters.
+- Markdown: The Vault Graph shows notes that do not exist yet, as faint dots
+  with their lines. Turning on **Existing files only** (off by default) hides
+  them, as in Obsidian. A click on one creates the note and opens it, also in
+  the Local Graph pane, even where a folder has the same name (Forward Links
+  does the same now).
+- Markdown: The Vault Graph draws vaults of up to 20,000 notes (it refused more
+  than 2,000), and `graph.maxNodes` and `graph.maxEdges` default to 20,000 and
+  100,000. Past 5,000 dots, hovering a dot no longer fades the rest (its
+  neighbours turn the accent colour). The Local Graph pane still stops at 2,000
+  dots.
+- Markdown: The Vault Graph no longer refits or moves when a note is created,
+  renamed or deleted.
+- Markdown: Both graphs draw `.canvas` and `.base` files as notes, start new
+  unlinked dots just outside the drawing, and ignore a drag on a dot.
+- Markdown: Both graphs size dots by Obsidian's rule (hubs are larger, a
+  self-link counts two), turn the hovered dot the accent colour with a ring,
+  and label attachments and missing notes by their last name.
+- Markdown: A Ctrl, Cmd or middle click in either graph opens the note in a new
+  tab.
+- Markdown: **Orphans** off now hides the dots with no line in the drawing as
+  filtered.
+- Markdown: HTML written inside a line is drawn in Live Preview, not shown as
+  tags: `<br>` breaks the line, `<img>` shows the picture, and `<a>`, `<abbr>`,
+  `<ruby>`, `<details>`, `<video>` and the rest look and work as in an HTML
+  block. The source shows at the caret or on a click.
+- Markdown: A text tag such as `<span>` or `<kbd>` with more than text styling
+  (`title`, `class`, `id`, a font size) is drawn as one object, so that the
+  attribute works; its Markdown is then read as written.
+- Markdown: A click on an `<a>` link written in a line shows its source;
+  Ctrl/Cmd+click opens it, and so does Enter when it has the focus.
+- Markdown: A double click or a drag on an element drawn in a line selects its
+  text, and Copy takes it. A link, field, `<summary>` or player in it keeps its
+  own keys and clipboard, leaving the note alone.
+- Markdown: Nothing inside an HTML element pairs with anything outside it:
+  `Ann<sup>*</sup>, Bob<sup>*</sup>` shows two asterisks instead of italics, and
+  the same holds for code, `_`, `~~`, `==`, `%%` and `$`.
+- Markdown: An element at the start or end of a link's text, such as a badge
+  `<img>`, is part of the link; so is a picture or a formula there.
+- Markdown: Up and Down enter an HTML block, or a block element written on its
+  own line, at the caret's column.
+- Markdown: `<mark>` is plain yellow with black text, not the find-match colour.
+- Markdown: An `aria-label` in HTML shows as hover text.
+- Markdown: A `<video>` or `<audio>` without `controls` shows its source on a
+  click.
+- Markdown: right-clicking a link offers Edit Link, which selects its target,
+  and Copy Link, which copies a new link to the same note or file (Copy URL for
+  a web address). A link to a missing note offers Create This Note, and a web
+  link no longer offers to open in a new tab or to the side. Edit Link and Copy
+  Link are commands too.
+- Markdown: the menu on a link leaves out Format. With nothing selected, the
+  menu on a link to a note or file, or on a callout, also leaves out Cut, Copy,
+  Paste and Insert (on a callout Format and Rename Heading too), as Obsidian
+  does. A link in a callout has Copy for the text it shows.
+- Markdown: Create This Note also makes the note a Markdown link names with
+  folders (`[x](Folder/New.md)`), which a click still only opens.
+- Markdown: an image written `![[scan.png#invert]]` or `![](scan.png#invert)`
+  is inverted, with its colours kept, on dark themes, as in Obsidian 1.16.
+- Markdown: right-clicking a callout offers Edit Callout and Change Callout
+  Type…, a list of Obsidian's types that can also remove the callout or take a
+  type of your own. The second is a command too, for the callout at the caret.
+- PDF: in Chinese, a note annotation is labelled 备注, not 便笺, the word it now
+  shares with the Note callout type.
+- Markdown: with Use [[Wikilinks]] off, and everywhere else a Markdown link is
+  written (suggestions, dropped and pasted files, link updates, Copy Link for
+  Notes), names stay readable: only what would break the link is
+  percent-encoded, so Chinese and emoji appear as they are. Existing links are
+  not rewritten to change their encoding.
+- Markdown: Markdown links now follow New link format. With the default,
+  shortest, a unique name is written alone instead of a path relative to the
+  note; Path from vault folder starts the link with `/`. A link that had a
+  leading `/` keeps it when its file moves.
+- Markdown: a suggested Markdown link shows the file's name without its
+  folder, a heading as its line has it (its plain text when the line holds a
+  link), or nothing for a block, with the caret between the brackets. A heading or block of the note itself is linked by
+  `#` alone, a path typed before `#` is kept, and Shift+Enter, Enter with no
+  match and an alias picked after `|` write a Markdown link too.
+- Markdown: a destination typed inside `[text](` completes in the New link
+  format, from the vault root after `/` and from the note's folder after `./`
+  or `../`.
+- Markdown: a picked heading is linked by its line as written, marks and link
+  syntax included (`#_Next_%20steps`), in both link styles, so Obsidian finds
+  it.
+- Markdown: with Use [[Wikilinks]] off, an alias picked after `|` is written in
+  the New link format; Enter with no match also converts a missing block or a
+  missing heading of the current note; and `#` or `^` on a suggestion keeps a
+  `[[Plan.md#]]` draft until a heading or block is picked.
+- PDF: Copy Link for Notes and Copy Link for Agents percent-encode a path by
+  the same rule, which now covers `?`, `\` and backticks too.
+- Markdown: a PDF's Backlinks lists a Markdown link that names it by file name
+  from any folder, as a click on the link opens it.
+- PDF: a passage shows its overlay for every Markdown link that opens the PDF
+  when clicked, one that names it by file name from another folder included.
+- Markdown: deleting a note also offers the attachments its Markdown links name
+  by file name alone, and opening a PDF or picture through a link, a base or a
+  view no longer asks whether to add it to the note.
+- Markdown: a `Tags` property counts as `tags`, under any capitalisation, and
+  `#words` in an image's alt text are no longer listed as tags, as in Obsidian.
+- Markdown: a tag can be renamed across the vault, as in Obsidian 1.16:
+  Rename… and Move to… on its row in the Tags view, or F2 for the row the
+  arrow keys are on. Tags below it move with it, and a merge is asked first.
+- Markdown: dragging a tag in the Tags view onto another moves it below that
+  tag, and onto the empty area to the top level.
+- Markdown: after a rename the Tags view selects the renamed tag, and rows you
+  had closed stay closed.
+- Markdown: Edit Tag in a tag's right-click menu, in an open table cell too,
+  selects the tag's name, to be typed over.
+- Markdown: a tag written with a trailing slash (`#a/`) is listed as `a`, not
+  as `a` with an empty tag below it.
+- Markdown: Source shows at the caret only while the note has the keyboard
+  focus, as in Obsidian 1.16: click into a sidebar, the find bar or a table
+  cell and the note is drawn whole. Images keep their source at the caret,
+  also only with the focus. VS Code's right-click menu counts as leaving the
+  note.
+- Markdown: A note just opened stays drawn until you click, move the caret or
+  type; a jump to a heading, a search hit, Go to Line in a text editor or Go
+  Back shows the source there.
+- Markdown: Clicking into a note without the focus never flashes the source
+  where the caret was before.
+- Markdown: A click at the edge of hidden marks puts the caret outside them.
+  Selecting a whole bold word or link by dragging or Shift-clicking takes its
+  marks too, and a selection that holds none of its text stays clear of them.
+- Markdown: The find bar shows a table holding a match as source, and leaves
+  images drawn under one. Closing the bar on such a match opens its cell.
+- Markdown: A footnote definition shows its `[^1]:` only when the caret is on
+  that marker, not anywhere on the line.
+- Markdown: A code block with no closing fence keeps its opening fence shown,
+  with no language label or Copy button over it.
+- Markdown: `<embed>`, `<link>`, `<meta>`, `<object>`, `<script>`, `<style>`
+  and `<webview>` stay as source.
+- Markdown: A web link keeps its external mark while its source shows, and
+  quote text no longer moves sideways when its `>` appears.
+- Markdown: Clicking a fold arrow, the change bar or a line number leaves the
+  keyboard in the note.
+- Markdown: when a note opens with the caret where you left it in a table,
+  typing goes on in that cell, not below the table.
+- Markdown: a base lists every file of the vault, as Obsidian does: images,
+  PDFs and other attachments as well as notes, each under its name with its
+  extension. A base without filters now shows all of them.
+- Markdown: a long base view draws 500 rows at a time, with **Show more**.
+- Markdown: bases now show the values Obsidian shows. Every documented
+  function, operator and summary works: `date + "1M"` adds a calendar month,
+  `file.properties`, `keys()`, `map()`, `filter()`, `reduce()`, `html()`,
+  `image()`, `icon()`, `random()` and `relative()` give results, and nested
+  properties are objects, no longer JSON text.
+- Markdown: results follow Obsidian where they may surprise: a column's Average
+  divides by all rows, `!done` on a note without `done` is empty, `file.links`
+  includes embeds, and a property that is one Markdown link counts for
+  `file.hasLink` and backlinks.
+- Markdown: a formula or filter that cannot be worked out says why, instead of
+  leaving a cell empty; a runaway formula stops.
+- Markdown: `file.ctime` in a base is when the file was created, not when it
+  was last modified.
+- Markdown: `file.tags`, `file.links`, `file.embeds` and `file.backlinks` in a
+  base hold what Obsidian's do, so a note that links to itself is among its own
+  backlinks and links keep their `#heading` and alias.
+- Markdown: a base reads tags as Obsidian does: not from a `tag` property, and
+  a text such as `tags: a, b` is no tag (write a list).
+- Markdown: a canvas has `file.links` in a base and is among the backlinks of
+  what it links or holds.
+- Markdown: in a base, links to the same file and heading are equal however
+  they are written, and `file.links.contains(this.file)` finds a note that
+  links with a heading or a folder path. Text functions on a link read its
+  target, not its alias.
+- Markdown: in a base, an excluded file is still found by links and `file()`,
+  and a base in an excluded note has that note as `this`.
+- Markdown: in a sorted base, rows with no value come last in both directions
+  (beside a checkbox they count as unchecked), rows that tie are in the natural
+  order of their paths (`item2` before `item10`, case ignored), a `file` column
+  sorts by path, not by name, and a sort on a property the base does not have
+  is ignored.
+- Markdown: a base groups rows whose values are `==` (`1` and `"1"`, `Tom` and
+  `[Tom]`) and heads the group without a value `None`, last in both directions.
+- Markdown: a base's column headers are Obsidian's (**file name**, **created
+  time**), a view without columns shows the file name alone, and an empty `or`
+  filter matches no file.
+- Markdown: cards in a base show the cover named by their `image` property: a
+  link, a path or an `image()` as the row's note writes it, a web address in a
+  trusted workspace, a `#rrggbb` colour, or the first of a list. A click
+  anywhere on a card opens its file.
+- Markdown: base cells show durations in words (`2 days`), unresolved links
+  dimmed, and tags that search on a click.
+- Markdown: in a base, only the **file** and **file name** columns are links;
+  **file path**, **file base name** and **file full name** are plain text.
+- Markdown: Mod-click on a file or link in a base opens it in a new tab, and a
+  file whose name holds `#` opens.
+- Markdown: an image, audio or video file whose name holds `#` is shown as one,
+  not as an attachment card.
+- Markdown: a base's `format()` writes month and weekday names, long formats
+  such as `LL`, ordinals, AM and PM and week numbers in VS Code's display
+  language; templates keep English.
+- Markdown: hours, minutes and seconds added to a date move the clock's reading
+  across a clock change, and adding the time between two dates gives a date
+  with a time.
+- Markdown: `containsAny` and `containsAll` on a text, `linksTo`, `hasLink` and
+  `link()` refuse an argument of the wrong type; a syntax error's position
+  counts characters.
+- Markdown: a `.base` file Obsidian would refuse is refused too, with its
+  message: views need a `type` and a `name`, and `filters` is a text or one
+  `and`, `or` or `not` group.
+- Markdown: spellings Obsidian does not know are gone from bases:
+  `taggedWith()`, `inFolder()`, `upper()`, `matches()` on a text and number
+  functions on a duration (write `file.hasTag()`, `file.inFolder()`,
+  `/re/.matches(text)` and `.days.round()`), duration units such as `mo`, `min`
+  or `1.5d` (write `1M`, `1m`, `36h`), `file.extension` and `file.outlinks`,
+  the `Mean` summary, and in a `.base` file the `display`, `columns` and text
+  `sort` forms and `status: done` filters.
+- Markdown: a property is a link when its whole value is one `[[wikilink]]` or
+  `[text](note.md)`. Backlinks, the graphs, Forward Links, Bases and renaming
+  now agree: a Markdown link in a property is a backlink and follows a rename.
+- Markdown: as in Obsidian, a link inside other text in a property
+  (`see [[A]]`) and an embed (`![[A]]`) there are no longer links: they are
+  not backlinks, and renaming `A` leaves them as they are.
+- PDF: a Markdown link to a PDF that is a property's whole value is shown on
+  the PDF as a backlink, like one in the note's text.
+- Markdown: Backlinks, its status bar count and the Tags view no longer keep a
+  note's old row after it is deleted or renamed outside an edit.
+- Markdown: typing in a long code block stays fast: a key press in a block of
+  thousands of lines costs about what it does in a short one.
+- Markdown: in a shell or another language without a parser, a code block over
+  5,000 characters colours the line you change at once, and checks the whole
+  block when you pause.
+- Markdown: Copy Bridge Envelope is gone; Copy Link for Agents and the MCP
+  tools are what agents use. The hidden
+  `vscodian.markdown.bridge.envelope` command and the
+  `vscodian.markdown.plugins.bridge.enabled` setting are gone with it.
+- PDF: the `vscodeEmbedPdf.bridge.envelope` command (Selection Envelope) is
+  gone.
+- Markdown: with Vim on, a note no longer shows Vim's mode line at the foot of
+  the page for a moment as it opens; the mode is in the status bar from the
+  start.
+- Markdown: the guide and settings helper for moving from Lumière, the
+  extension's former name, are removed.
+- PDF: Links that older versions wrote as `#page=3#:~:text=…` are no longer
+  read: a click in a note opens the PDF where you left it, no highlight is
+  painted, and **Open Location…** reports the link as invalid. Delete the
+  second `#` to use such a link again.
+- PDF: `vscodian.pdf.copyLinkForAgent.target` no longer offers `cursor` and
+  `chat`, which only copied, as `clipboard` does.
+- PDF: A `<sha256>.json.lock` file that an older version left in the
+  annotations folder is no longer cleared away. Delete it if saving
+  annotations fails.
+- Markdown: a Mermaid **Allow** given in Restricted Mode no longer carries into
+  a trusted workspace. A trusted workspace asks once and remembers its own
+  answer.
+- Markdown: after this update, a note restored with the window may open at its
+  top once, and folds saved by much older versions are not put back.
+- Markdown: Copy Link for Agents copies only the `@note.md#12-48` link when the
+  selected text is longer than 1,000 characters, instead of the link and the
+  text; its message then says "Link copied".
+- PDF: Copy Link for Agents copies only the page link when the selected text is
+  longer than 1,000 characters; the link names the passage by its first and
+  last words.
+- PDF: every command is filed under "VSCodian PDF" in the Command Palette (they
+  were under "PDF"), so searching for VSCodian finds them all.
+- Markdown: **Unlinked mentions**, in Backlinks and Forward Links, match
+  names as Obsidian 1.16 does. A Chinese, Japanese or Korean name of one
+  character is found inside running text, `C++` is found before a letter, a
+  name that ends in a vowel sign or a combining accent is found before more
+  letters, and a name in the text or address of an external link is listed.
+- Markdown: **Forward Links** lists one **Links** section in the order the
+  note first names each destination, links in properties first, as Obsidian
+  1.16 does. Links to notes not created yet are in their place in it, and the
+  **Not created yet** section is gone. A link to another heading or block has a
+  row of its own that shows it and opens the note there; links within the note
+  and Markdown links in properties are listed too.
+- Markdown: `vscodian.markdown.outgoingLinks.sortOrder` has a new value,
+  `document` (**Order in the note**), now the default, and Unlinked mentions
+  follow where each name first appears. The name and time orders are still on
+  the view's title button.
+- Markdown: in **Forward Links**, a link to a page of a PDF shows the file with
+  the page, and the first words of a passage it quotes, where it showed a
+  question mark; an embed written as a property value (`"![[picture.png]]"`)
+  is no longer listed; and the **Unlinked mentions** header shows how many
+  mentions there are once it has been expanded.
+- Markdown: **Forward Links** updates when a file is created, deleted or
+  renamed, not only after a note is edited.
+- Markdown: a note VSCodian creates blank (following a link to a missing note,
+  a Forward links row, the quick switcher) can start from a template, as in
+  Obsidian 1.16: set `vscodian.markdown.files.newNoteTemplate`, or the vault's
+  "Default template for new notes" is used. Only `{{date}}` and `{{time}}` are
+  filled in; month and day names, ordinals, AM and PM, week numbers and long
+  formats such as `LL` are written in VS Code's display language. A link to a
+  missing `.base` or `.canvas` now makes that file, empty, not a Markdown note.
+- Markdown: date formats now write week numbers and week years (`w`, `ww`,
+  `gg`, `gggg`) and eras (`N`, `y`), in Templates and Bases too, where they
+  were inserted as written with a message.
+- Markdown: Backspace right after a list, task, quote, callout, heading,
+  footnote or link definition marker now deletes one character, as in Obsidian,
+  instead of removing the marker or moving a nested item out. Shift+Tab moves
+  an item out, and word delete removes a bullet.
+- Markdown: an ordered list is numbered past a line of text written right under
+  an item, and keeps its first number when the first item loses its marker.
+- Markdown: Shift+Tab on a one-level quote or callout line now does nothing. On
+  deeper quotes it removes one level, from a callout's title too. Tab and
+  Shift+Tab add or remove one `>` and leave the others as written.
+- Markdown: with several carets or a selection, Tab and Shift+Tab move every
+  list item with its sub-items, not only the cursor's, and Tab leaves the
+  sub-items below a selection where they are. With Smart lists off each selected
+  line moves alone, and no list is renumbered.
+- Markdown: Tab and Shift+Tab indent a list in a quote with tabs after the `>`
+  when Indent using tabs is on.
+- Markdown: Enter with several carets continues the list, task or quote at
+  every caret, or breaks every line plainly.
+- Markdown: Tab on many items of a very long ordered list no longer stalls for
+  a minute while the list is renumbered.
+- Markdown: an item indented by less than a tab or four spaces counts as beside
+  the one above, so Tab indents it and leaves it where it is when the item above
+  moves. Shift+Tab takes a step from each line of an item by itself.
+- Markdown: Tab on a quoted line that is not a list item, as in quoted code,
+  indents it after the `>`, and Tab on a callout's title nests it like any
+  quote line.
+- Markdown: when an item leaves the middle of an ordered list, the items cut off
+  below it start at the list's first number.
+- Markdown: The rows under a `query` block now come from what the query asked
+  for, as in Obsidian: every match is marked, `line:`, `block:`, `section:` and
+  `task:` show only the lines that satisfied them, `task-todo:""` lists each
+  open task, and tags and properties get rows of their own.
+- Markdown: A query result is headed by the note's name with its match count
+  and an arrow that folds its rows; the list is up to 800 px tall, and the
+  limit of 25 rows per note is gone.
+- Markdown: A click on a result opens the note at the match or property;
+  Ctrl/Cmd-click or a middle click opens it in a new tab.
+- Markdown: Property terms now find part of a value or name (`[aliases:plan]`),
+  and take `EMPTY`, `TRUE`, `FALSE` and `<`/`>` on text and dates; `null`
+  also finds the word.
+- Markdown: Searches also find `ø`, `ł`, `ß`, `æ`, `ı`, `ð`, `ħ` and `þ` by
+  their plain spellings, read `^` and `$` in a regular expression as a line's
+  ends, find `.base` files by name, and list every file for a query of
+  exclusions only, `""`, `line:""` or `content:""`.
+- Markdown: A search of a canvas looks at its text cards, one at a time, and its
+  name; no longer at file paths, link addresses or group and edge labels.
+- Markdown: A regular expression that only matches nothing, such as `/^$/`,
+  matches no note.
+- Markdown: `task:` searches also look in a task's later paragraphs and code
+  blocks, and a `section:` inside a `section:` looks under the outer heading.
+- Markdown: cached notes are indexed again once after this update.
+- Markdown: Query results are ordered by name without the extension (`Plan`
+  before `Plan 2`).
+- Markdown: with inline Git changes on, a table, code block, math or
+  properties changed in several places shows one "Before" that is the
+  committed block, not one copy per change mixing old and new text.
+- Markdown: **Restore** on that "Before" puts the whole block back in one undo
+  step, and stays usable when the block could not be restored.
+- Markdown: inline Git changes no longer draw a "Before" table as plain text
+  when a column's alignment changed.
+- Markdown: inline Git changes show a "Before" above a changed table written
+  without leading pipes, which showed no change at all, and the diff editor
+  marks such a table row by row.
+- Markdown: a table row added or removed marks its "-" cells too.
+- Markdown: **Restore** on a "Before" or "Removed" block, and **Revert** in the
+  change peek, no longer scroll the note to the caret.
+- Markdown: with inline Git changes on, typing in a cell of a changed table no
+  longer loses the keyboard after the first letter.
+- PDF: Backlink overlays and `find_notes_citing_pdf` now come from the vault
+  index alone, so notes are read once, not a second time for the PDF. A link
+  in an open note counts before it is saved, and in a vault that is still
+  being indexed they appear once it is ready.
+- PDF: PDFs in hidden folders such as `.raw`, or in folders the index skips,
+  show no backlinks, as in Obsidian, which does not index them. A PDF outside
+  every workspace folder shows links only from vaults already open in the
+  window.
+- PDF: Closing a PDF's tab no longer loses marks, notes or deletions made while
+  an earlier save was still being written, as happens on a slow or remote disk.
+- PDF: A note still in its field when the tab closes or the webview reloads is
+  now saved.
+- Markdown: Bold and the other formats now decide once for all carets and
+  selections: two carets in a word no longer double it, and the format goes on
+  unless every selection already has it.
+- Markdown: Ctrl/Cmd+B and I with the caret right before the closing marks now
+  step past them instead of removing the format. The menu and the Command
+  Palette still remove it there.
+- Markdown: an empty `****` (or other pair) that a format wrote is taken out
+  again when you leave it or press Escape, and Enter after the text typed in a
+  Ctrl/Cmd+B or I pair no longer splits the closing marks onto a new line.
+- Markdown: Set Heading on a list item or task puts the `#` after its marker,
+  so it stays a list item.
+- Markdown: Swap Line Up and Down and Alt+Up and Down no longer move a line
+  into or out of the note's properties.
+- Markdown: Insert Code Block, Insert Math Block and Insert Callout inside a
+  block of that kind now turn it back into plain text.
+- Markdown: Insert Link, Wikilink and Embed inside a still-empty link remove
+  it instead of nesting another.
+- Markdown: the right-click Format submenu has Math, Comment and Clear
+  Formatting, and the Insert submenu has Internal Link; its Link item is now
+  External Link.
+- Markdown: Enter on the empty Quick Switcher goes back to the note you were in
+  before, not the one already in front.
+- Markdown: Notes in Backlinks start open, showing the matching lines, and a
+  note's name opens it; the view has a Collapse All button.
+- Markdown: The Backlinks status bar and section headers count every link and
+  mention, not the notes, and Unlinked mentions shows its count.
+- Markdown: Backlinks and Forward Links list a plain-text mention under
+  Unlinked mentions also when the note has a link.
+- Markdown: A quoted phrase in an embedded search starts and ends on a word
+  boundary: `"cat"` no longer finds "category".
+- Markdown: Embedded search ignores accents: `resume` finds "Résumé".
+- Markdown: The Vault Graph names notes by file name, not by the `title`
+  property.
+- Markdown: The Tags view is nested with parents open unless
+  `vscodian.markdown.tags.viewNested` is off.
+- Markdown: The Outline and Go to Heading show headings without highlight,
+  comment and footnote marks, and with entities read.
+- Markdown: Enter after typing a tag that other notes use, such as `#work`, now
+  keeps it instead of replacing it with a longer one such as `#workout`. The
+  `[[` list keeps a missing note that other notes link, too.
+- Markdown: Enter on a tag adds a space after it on every line, not only on the
+  note's last one, so the next word no longer joins the tag.
+- Markdown: a `[[` list with no match shows "No match found", and Enter
+  finishes the link with the typed text instead of breaking the line.
+- Markdown: deleting in a link or tag being typed opens its list again.
+- Markdown: picking a note or file (not an image) whose link needs folders
+  adds its name as display text (`[[a/Meeting|Meeting]]`).
+- Markdown: in a `[[` list, `#` takes the highlighted note or heading and `^`
+  the note, and lists what is inside; `[[Note#One#Sub` finds nested headings.
+- Markdown: right after `[[` no suggestion is selected, so Enter does nothing
+  until you type or press an arrow key.
+- Markdown: after `|` in a link the note's aliases are offered as display text.
+- Markdown: Tab on a nested tag completes one level at a time.
+- Markdown: Shift+Enter in a `[[` list finishes the link with the text as typed.
+- Markdown: pasting spreadsheet cells, a web table or a Markdown table while
+  typing in a table cell fills the cells from that one on.
+- Markdown: after Insert Table, typing goes into the new table's first header
+  cell.
+- Markdown: Delete, Backspace and Cut over whole selected rows or columns
+  remove them, and over every cell the table.
+- Markdown: clicking the empty space beside a table puts the caret on the line
+  after it.
+- Markdown: Shift-clicking another cell while typing in one selects the cells
+  between them.
+- Markdown: typing and deleting keep a blank line above a table, so Obsidian
+  still shows it as a table.
+- Markdown: Ctrl/Cmd+Home, Ctrl/Cmd+End, Page Up and Page Down in a table cell
+  move through the note.
+- Markdown: a column can be set back to the default alignment, and Table:
+  Delete Table removes a table.
+- Markdown: after removing, moving or sorting rows or columns, the cell that
+  opens has nothing selected, so the next key does not replace its text.
+- Markdown: deleting a table in a list item leaves no line of indentation.
+- Markdown: undoing Insert Table, or an edit from outside that removes the
+  table being typed in, leaves the keyboard in the note.
+- Markdown: a Text or List property offers the values other notes use under the
+  same name, `[[` in it offers notes, headings and aliases, and Tags offers the
+  vault's tags.
+- Markdown: a property value that does not fit its type stays visible in the
+  control that fits it; click the warning to switch to the type's control.
+- Markdown: an empty property takes the type the same name has elsewhere in the
+  vault, so an empty `due` shows a date field.
+- Markdown: a date with a space before the time shows as date and time, and an
+  impossible date such as 2024-13-45 shows as text.
+- Markdown: with several properties selected, the menu has Property type.
+- Markdown: lines pasted into a quote or callout stay in it, as in Obsidian.
+- Markdown: Insert Footnote with text selected puts the reference after the
+  text, not before it.
+- Markdown: Insert Footnote does nothing while a table cell is being edited,
+  instead of writing into the cell.
+- Markdown: a task whose text opens with `#` (`- [ ] # Title`) is drawn as a
+  heading.
+- Markdown: clicking or moving into an embedded note, PDF, audio, video or
+  other file now shows its source and keeps the embed drawn below or after
+  it, as in Obsidian, instead of leaving only the source.
+- Markdown: A whole-note embed shows the note's name above its content.
+- Markdown: Inline HTML such as `<span style="color:red">` or
+  `<font color="red">` keeps its text styling in Live Preview.
+- Markdown: An embed's size is read from its last `|` part, so
+  `![[photo.png|My caption|300]]` is 300 wide, with the caption as alt text.
+- Markdown: Live Preview shows a wikilink to a heading or block as written
+  (`Note#Heading`), as Obsidian does; rendered blocks still read
+  `Note > Heading`.
+- Markdown: An embed of a note that does not exist names it as an unresolved
+  link; Ctrl/Cmd+click creates the note.
+- Markdown: A click on the colour dot of a highlight being edited opens a menu
+  to change or remove its colour.
+- Markdown: A heading one empty line after another heading has no extra
+  space above it, and nor has a heading inside a quote, as in Obsidian.
+- Markdown: Callouts are laid out as in Obsidian 1.16: even padding, round
+  corners and the body lined up under the title's text.
+- Markdown: Only `[x]` tasks are struck through and greyed; other statuses
+  such as `[/]` or `[-]` keep normal text.
+- Markdown: Tags are a size smaller than their text, with a little room above
+  and below.
+- Markdown: Code blocks have wider side padding and rounder corners, and
+  horizontal rules are 2px thick.
+- Markdown: Inline code in a heading is the heading's size.
+- Markdown: Callouts, embedded notes and previews space paragraphs, lists and
+  headings as Obsidian does.
+- Markdown: A list item that is a heading keeps its neighbours' bullet and
+  indent.
+- Markdown: a rewrite of the note from outside (an agent, git, a formatter)
+  around selected text no longer leaves the editor read-only or lets the next
+  key replace the new text; the caret lands after the replacement.
+- Markdown: clicking below a callout, diagram, image, note embed or HTML block
+  that ends the note puts the caret at the end of the note.
+- Markdown: a table that starts or ends the note can be typed around. A click
+  below it (or above it) opens an empty line, and text typed or pasted at that
+  end of the note no longer lands on the other side of the table.
+- Markdown: a note that ends right after its properties can be typed in, and
+  text pasted there goes on a line of its own, not onto the closing `---`,
+  which broke the properties. A note that is only a table can be typed in too.
+- Markdown: switching to Source mode while typing in a property keeps what was
+  typed instead of losing it, and from a table cell or a property the keyboard
+  stays in the note.
+- Markdown: `<!-- -->` comments take the same quiet colour as `%%` comments.
+- Markdown: Enter at the end of a list item with sub-items adds the first
+  sub-item (or, while they are folded, the next item after them) instead of
+  moving the sub-items under a new item.
+- Markdown: Tab no longer indents a list item that has no sibling above it,
+  which could turn a list into a code block.
+- Markdown: Enter on an empty nested task moves it out one level and keeps its
+  checkbox.
+- Markdown: pasting a list item before or over an item's text keeps one list
+  marker.
+- Markdown: Tab changes the quote level of every selected quote line, and so
+  does Shift+Tab on quotes two or more levels deep, instead of turning the
+  quote into a code block or doing nothing.
+- Markdown: Enter and Escape on a property checkbox return to its row instead
+  of leaving the keyboard on the checkbox.
+- Markdown: pasting copied properties into a note's text adds them to the
+  note's properties instead of typing YAML into it.
+- Markdown: a bare web address or email in a text or list property is a link,
+  with a pencil to edit it.
+- Markdown: a new property can have a name that is part of an existing one
+  (Shift+Enter or Tab keeps what was typed), and names the note already has
+  are no longer suggested.
+- Markdown: a note with invalid property YAML has a Show source button that
+  opens the text editor.
+- Markdown: Escape in a property value or name returns to the property row,
+  not to the note's text.
+- Markdown: a plain list property can hold the same item twice; tags and
+  aliases still refuse repeats.
+- Markdown: an edited Date & time property is written with seconds.
+- Markdown: on macOS, Cmd+Backspace deletes the focused property rows.
+- Markdown: a checkbox property with no value shows a dash, unlike false.
+- Markdown: Toggle Italics on bold text makes it bold italic instead of
+  turning the bold into italics.
+- Markdown: toggling a format on a selection that begins in one span and ends
+  in another merges them instead of leaving stray markers.
+- Markdown: a suggestion picked inside an existing wikilink replaces the rest
+  of its old target and keeps the alias, in VS Code's text editor too.
+- Markdown: a suggested heading with `#`, `|` or another character a link
+  cannot carry is written so that the link reaches it.
+- Markdown: a URL pasted over a selection in code, frontmatter, math, a
+  wikilink, a link's address or HTML pastes as it is.
+- Markdown: Ctrl/Cmd+B, I, K, L, / and Alt+0–6 typed in the find bar, the
+  inline title or a property field no longer edit the note, and no longer
+  reach VS Code's own shortcuts from there.
+- Markdown: with Use Wikilinks off, Tab writes the Markdown link without the
+  wikilink's brackets around it.
+- Markdown: Excluded files no longer appear in the Vault Graph or the Local
+  Graph; the local graph of an excluded note still draws it.
+- Markdown: Searching or filtering the Vault Graph and clearing it again keeps
+  the laid-out positions of the notes it hid.
+- Markdown: The Projects view lists a project's `todo.md` and `log.md`.
+- Markdown: A closed Vault Graph opened again draws the note now in front, not
+  the one it was first opened from. It also starts with no filters; before, the
+  closed graph's filters still applied without showing.
+- Markdown: The Vault Graph's Types, Tags and Folders lists keep their scroll
+  position and keyboard focus when a box is ticked.
+- Markdown: a hidden Vault Graph no longer does work each time a note is saved,
+  and a vault too large to draw no longer costs that work either.
+- Markdown: The Vault Graph no longer says that no folder is open while its vault
+  picker is up or after it is dismissed.
+- Markdown: line numbers and clicks stay level below note, PDF, query, base,
+  tweet and HTML blocks, whose margins the editor did not count.
+- Markdown: Copy on a code block inside a list item or quote takes every line,
+  and every line is syntax coloured.
+- Markdown: two identical callouts, formulas or embeds both stay visible after
+  switching modes or scrolling away and back.
+- Markdown: Up and Down inside a wrapped paragraph beside a rendered block or
+  table move one visual row instead of jumping into the block.
+- Markdown: clicking at the end of a wrapped row keeps the caret on that row.
+- Markdown: with a clicked image selected, Copy and Cut take the image embed,
+  not the whole line.
+- Markdown: typing and arrow keys are faster in long paragraphs with many
+  links, bold or code.
+- Markdown: a Shift+Alt drag or a middle-button drag selects a column, as in
+  Obsidian. On Linux the middle button still pastes, so use Shift+Alt.
+  Shift+Alt-click no longer adds a caret; Alt-click does.
+- Markdown: Up and Down beside a rendered block keep all carets.
+- Markdown: Toggle Fold on a Setext heading's title line unfolds it again.
+- Markdown: a formula, link, image or HTML tag written over two lines is drawn.
+  Before, one of them in view kept every formula in the note from being drawn,
+  and moving through it left the caret stuck.
+- Markdown: renaming or moving a file no longer redirects another link to it: a
+  link the new name would catch (`[[Plan]]` for `Plans/Plan.md`, after a note
+  is renamed to `Plan.md` at the root) is updated to keep opening its own note.
+- Markdown: Left, Right, Backspace and Delete next to a table open its nearest
+  cell instead of editing the hidden source or joining a paragraph onto a row.
+- Markdown: with table cells selected, Bold, Italic, Strikethrough, Highlight,
+  Code and Clear formatting apply to those cells, and other formatting commands
+  no longer edit elsewhere in the note.
+- Markdown: table cells that hold quotes or tabs paste back into a table as they
+  were copied.
+- Markdown: an inline footnote in a table shows its own number and text.
+- Markdown: footnotes defined inside a callout are numbered like any other, and
+  Insert Footnote no longer reuses their labels.
+- Markdown: expanding **Unlinked mentions** in Forward Links no longer
+  stalls a large vault: the active note is parsed once, not once per note.
+- Markdown: Unlinked mentions finds Chinese and Japanese note names inside
+  running text, and Latin names written against it.
+- Markdown: a query with a URL, `std::vector` or a Windows path searches for
+  that text instead of a property.
+- Markdown: Backlinks no longer reads and parses every linking note after a
+  typing pause that changes no link.
+- Markdown: Quick Switcher's recent order follows the note you are viewing,
+  not only the order notes were opened in.
+- Markdown: Forward Links and `query` blocks sort Note 2 before Note 10.
+- Markdown: a `query` block in a callout or list, or over several lines, no
+  longer finds its own note by its own words.
+- Markdown: changing a Backlinks or Forward Links sort or context setting
+  updates the view at once.
+- Markdown: a note with many section or block embeds of one large note
+  renders them with far less work.
+- Markdown: A nested property shown as JSON looks the same while you read it and
+  while you edit it: code block colours, font, size and scroll position stay, and
+  the caret lands where you clicked. A draft that is not valid JSON says the line,
+  the column and the reason in place.
+- Markdown: The Properties sheet lines up. Names, icons and values share a
+  baseline, single-line rows are equally tall, values start at one edge, and the
+  name column is as wide as the longest name.
+- Markdown: Tags in Properties look like the tags in the note, and the items of
+  other lists are plain values with an ×, as in Obsidian. Property names and
+  "Empty" are quieter than values in VS Code's light theme too.
+- Markdown: Native controls such as checkboxes and drop-down lists follow the
+  VS Code theme instead of the operating system's, so they no longer disappear
+  on a dark theme.
+- Markdown: Autosave no longer runs format-on-save, trim-trailing-whitespace
+  or code actions on the note in the active tab, so a pause while typing leaves
+  the line as typed. Save still runs them.
+- Markdown: In Cursor, Chat and Edit take a multi-line selection in a note with
+  CRLF line endings instead of saying the note changed.
+- Markdown: With the rendered diff editor, a comparison that is already open is
+  revealed instead of opened in another tab.
+- Markdown: Saving other files in a large repository no longer rewrites the
+  vault's cached file list each time, and typing in a note rewrites it at most
+  every 30 seconds instead of every 2.
+- Markdown: VSCodian asks to add an opened file to a note as an attachment at
+  most once per note and file in a window.
+- Markdown: The rendered diff no longer shows `<ins>` and `<del>` tags inside
+  code blocks in callouts or tab-indented lists.
+- Markdown: A folder's own `scratch.folder`, `marp.open` and
+  `gitDiffEditor.diffEditor` settings now apply in a multi-root workspace.
+- Markdown: renaming the note a linked image points to keeps the image
+  instead of deleting it from the link.
+- Markdown: headings with underscores (`MAX_BUFFER_SIZE`) keep them, so links,
+  embeds, the Outline and Rename Heading find them.
+- Markdown: headings keep angle-bracket text such as `Vector<T>`, so links to
+  them work and the Outline shows it.
+- Markdown: clicking a link while the vault is still being indexed waits for it
+  instead of creating an empty duplicate of an existing note.
+- Markdown: Follow Link from the keyboard opens `<angle bracket>` and escaped
+  destinations as a click does.
+- Markdown: Rename Heading no longer turns a link to the heading's block id
+  into a link to its whole section.
+- Markdown: renaming a folder with a folder note keeps `[[Folder]]` links
+  naming the folder.
+- Markdown: `[x](folder/)` links update when the folder note is created or
+  deleted.
+- Markdown: adding, renaming or deleting a folder that an index note links to no
+  longer freezes VS Code.
+- Markdown: a new `.markdown` note keeps its extension, and templates title it
+  without one.
+- Markdown: Pasting code or Markdown copied from a VS Code or Cursor editor
+  keeps it exactly as copied, and a copied URL links the selected words.
+- Markdown: A nested list pasted from Google Docs keeps its nesting and
+  numbering.
+- Markdown: Pasting rich text keeps every line of a `<pre><code>` block.
+- Markdown: A pasted image replaces the selection at the caret, and a dropped
+  one goes where it is dropped, instead of into a paragraph of its own (a drop
+  on a rendered table or callout still gets one, after the block).
+- Markdown: Dropping a file that is already in the vault links it instead of
+  copying it.
+- Markdown: Download Attachments keeps a table's columns, and an image's size.
+- Markdown: Confirming the deletion of a deleted note's attachments now deletes
+  them.
+- Markdown: Text struck through in Google Docs pastes struck through.
+- Markdown: Pasting rich text leaves image syntax inside code as it is.
+- Markdown: A relative attachment link no longer shows a different file of the
+  same path at the vault root.
+- PDF: Undo Annotation no longer takes back a mark that another pane or window
+  changed or deleted; such a change now empties this pane's Undo and Redo.
+- PDF: The agent tools and `:~:text=` links find Chinese and Japanese phrases
+  that wrap onto a second line.
+- PDF: Clicking a note's overlay opens the note in VSCodian, beside the PDF or
+  in the editor group that already has it, not as source text over the PDF.
+- PDF: After **Save Annotations into This PDF**, the pane again shows what
+  another window saves.
+- PDF: The agent tools accept the `/folder/paper.pdf` links that Copy Link for
+  Notes writes, where the vault is the workspace folder.
+- PDF: A note being written is no longer lost when you scroll or turn away
+  from its page and back.
+- PDF: Enter or a scroll right after typing in Find no longer leaves the
+  counts of the earlier text, or "No results".
+- PDF: An input method's Escape and Enter no longer discard the note being
+  written, or close or step Find.
+- PDF: Copying a link from a highlight quotes only what is highlighted.
+- PDF: Copy Link for Notes on a highlight or other text mark now links to the
+  passage, as it does for selected text.
+- PDF: Web links with encoded characters open the address they name.
+- PDF: Space and Shift+Space move a screen forward and back, and Home and End
+  go to the first and the last page.
+- Markdown: Adding, removing or editing one item of a list property keeps the
+  other items as written, so `1.10`, `007` and long IDs are no longer changed,
+  and item comments stay.
+- Markdown: A property added to JSON (`{…}`) properties can be given a value,
+  and the rest of the block keeps its layout. Editing a list there now works.
+- Markdown: A comment line after a list property no longer turns the list into
+  `[a, b]` or stops it from being changed.
+- Markdown: An empty property with a comment on its line can be given a value.
+- Markdown: with right-to-left layout on, code blocks and inline code stay left
+  to right, and quote bars and indent guides are drawn on the right.
+- Markdown: in high contrast themes the selected row of menus and suggestion
+  lists is outlined.
+- Markdown: a display formula wider than the pane scrolls sideways instead of
+  shrinking.
+- Markdown: PDF embeds are sharp on HiDPI screens, and their toolbar truncates
+  a long file name instead of breaking it in a narrow pane.
+- Markdown: right-clicking a link to a note or file offers Follow Link, Open
+  Link in New Tab and Open Link to Side, and the note's menu has Paste as Plain
+  Text.
+- Markdown: suggestions highlight the characters that match what you typed.
+- Markdown: a callout's Edit button no longer covers the end of its title.
+- Markdown: Show Plugin Status, the empty heading name check and query syntax
+  errors are translated.
+- PDF: the right-click menu groups page layouts and scrolling under Page View.
+- Markdown: the first time VSCodian starts in a workspace, a note shown in VS
+  Code's text editor now moves into VSCodian, as it already did in Cursor.
+- Markdown: a `"*.md": "default"` workspace association set after **Use
+  VSCodian for Markdown in This Workspace** is no longer changed back when the
+  window reloads.
+- Markdown: the description of **Reclaim In Place Text Editor** now says it
+  needs text editor reclaim to be on.
+- Markdown: Settings are grouped into titled sections (Editor first, plugin
+  switches last) instead of one long alphabetical list, and the plugin
+  switches say what each one gives you.
+- Markdown: Bases shows and compares dates and times in your local time,
+  and `today()` is your local date.
+- Markdown: Bases `file.hasLink` now finds property links, heading links,
+  embeds and encoded Markdown links, and no longer matches another note
+  with the same name. `file.links` includes links in properties.
+- Markdown: `link.asFile()` in a Bases formula reads the linked note,
+  including `asFile().properties`.
+- Markdown: Bases `replace()` and `split()` accept regular expressions,
+  `split()` honours its count, and durations stay durations when added,
+  multiplied or divided.
+- Markdown: In-note Find and Replace take backslashes literally, so LaTeX such
+  as `\theta` is found and `\tau` is written as typed; `\n` and `\t` no longer
+  stand for a newline or a tab.
+- Markdown: Confirming or cancelling an input method's candidate in the find
+  bar no longer replaces a match, jumps to the next one or closes the bar.
+- Markdown: Find scrolls the current match clear of the find bar.
+- Markdown: The find bar narrows with a narrow pane instead of running off its
+  left edge, and wraps its rows in a very narrow one.
+- Markdown: editing next to numbered lines in code blocks, math, frontmatter,
+  comments and HTML blocks no longer renumbers them. An HTML block runs to the
+  next blank line, so a list right under a line such as `<br>` keeps its numbers.
+- Markdown: with only a caret, Tab and Shift+Tab move a list item with
+  everything nested in it, also past blank lines.
+- Markdown: Shift+Tab on a top-level list item changes nothing, instead of
+  moving its children out a level.
+- Markdown: Enter at the very start of a heading adds the line above it, and on
+  a `#` line in a code block, frontmatter, math or a comment only breaks the line.
+- Markdown: Vim's `o` and `O` no longer remove the marker of an empty list item
+  or quoted line.
+- Markdown: Enter in a quote, math block or table inside a list item no longer
+  inserts a bullet into it.
+- Markdown: Enter on a lone `- ` or `> ` inside code, math or a comment only
+  breaks the line.
+- Markdown: Enter inside a multi-line HTML comment adds a line within it.
+- Markdown: Enter in the first lines of a paragraph that has `---` or `===`
+  right under it breaks the line there, instead of moving the rest of the line
+  below the rule.
+
 ## 0.2.3 (2026-12-22)
 
 - Markdown: Long property values (objects, lists and text) now scroll inside
