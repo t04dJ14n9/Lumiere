@@ -76,7 +76,12 @@ export function createItemMap(
     }
     const placed = { index, text, x: char.x + left, y: top - char.y };
     const band = Math.floor(placed.y / BAND);
-    bands.set(band, [...(bands.get(band) ?? []), placed]);
+    const filed = bands.get(band);
+    if (filed) {
+      filed.push(placed);
+    } else {
+      bands.set(band, [placed]);
+    }
   });
   const hits = new Map<number, Hit[]>();
   const hitsOf = (index: number): Hit[] => {
