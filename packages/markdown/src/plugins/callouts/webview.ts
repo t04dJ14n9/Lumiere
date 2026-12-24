@@ -1,6 +1,6 @@
 import { StateEffect } from "@codemirror/state";
 import { DisclosureState } from "./view-state";
-import type { Context, Plugin } from "@workshop/core";
+import type { Context, Infer, Plugin } from "@workshop/core";
 import type {} from "../editor/api";
 import type {} from "../commands/api";
 import type {} from "../render/api";
@@ -9,11 +9,24 @@ import { resolveCalloutIcon } from "../../webview/ui/icons";
 import { MarkdownBlock } from "../../webview/ui/markdown-widget";
 import { insertCalloutCommand, isCallout } from "./edit";
 import { registerCalloutMenu } from "./menu";
+import { config } from "./manifest";
+import { pdfCalloutCss, pdfColorTuple } from "./pdf-colors";
 const disclosureChanged = StateEffect.define<null>();
-export const calloutsWebview: Plugin = {
+const paletteStyles = new WeakMap<Context, HTMLStyleElement>();
+
+export const calloutsWebview: Plugin<Infer<typeof config>> = {
   name: "callouts",
+  config,
   inject: { required: ["editor", "commands", "render", "livePreview", "rpc"] },
-  apply(ctx) {
+  reconfigure(ctx, options) {
+    const style = paletteStyles.get(ctx);
+    if (style) {
+      style.textContent = pdfCalloutCss(options.linkColors);
+    }
+    return true;
+  },
+  apply(ctx, options) {
+    registerPaletteStyle(ctx, options.linkColors);
     const folds = new DisclosureState(ctx.editor.source);
     ctx.effect(() => ctx.editor.viewState.contribute("folds", folds));
     const cleanups = new Set<() => void>();
@@ -29,6 +42,22 @@ export const calloutsWebview: Plugin = {
     registerCalloutMenu(ctx);
   },
 };
+
+/** A style sheet, so a changed palette recolours callouts already drawn. */
+function registerPaletteStyle(ctx: Context, palette: unknown): void {
+  const head = globalThis.document?.head;
+  if (!head) {
+    return;
+  }
+  const style = document.createElement("style");
+  style.textContent = pdfCalloutCss(palette);
+  head.append(style);
+  paletteStyles.set(ctx, style);
+  ctx.effect(() => () => {
+    style.remove();
+    paletteStyles.delete(ctx);
+  });
+}
 
 function registerCalloutRenderer(ctx: Context): void {
   ctx.effect(() =>
@@ -74,6 +103,13 @@ function parseColorTuple(raw: string): string | undefined {
 export function applyCustomCalloutStyles(root: ParentNode): void {
   const callouts = root.querySelectorAll<HTMLElement>(".callout[data-callout]");
   for (const callout of callouts) {
+    const channels =
+      callout.dataset?.callout === "pdf"
+        ? pdfColorTuple(callout.dataset.calloutMetadata)
+        : undefined;
+    if (channels) {
+      callout.style.setProperty("--callout-color", channels);
+    }
     const style = getComputedStyle(callout);
     const rawColor = style.getPropertyValue("--callout-color").trim();
     const tuple = rawColor ? parseColorTuple(rawColor) : undefined;

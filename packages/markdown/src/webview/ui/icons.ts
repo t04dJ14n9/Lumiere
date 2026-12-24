@@ -35,6 +35,7 @@ import {
   Code,
   Link,
   Hash,
+  Highlighter,
   type IconNode,
 } from "lucide";
 import {
@@ -56,6 +57,7 @@ const calloutIcons: Record<string, IconNode> = {
   bug: Bug,
   example: List,
   quote: Quote,
+  pdf: Highlighter,
 };
 
 const customCalloutIcons: Record<string, IconNode> = {
@@ -93,6 +95,7 @@ const customCalloutIcons: Record<string, IconNode> = {
   code: Code,
   link: Link,
   hash: Hash,
+  highlighter: Highlighter,
 };
 
 // lucide >= 1.0 icon nodes hold only the children; the root <svg> attributes are ours.

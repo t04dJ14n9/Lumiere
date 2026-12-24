@@ -114,3 +114,17 @@ details.callout[open] > summary > .callout-fold {
 .callout-content:empty {
   display: none;
 }
+/* PDF++'s callout of a quoted passage: the highlight's colour, yellow unless
+ * its `|metadata` says otherwise (pdf-colors.ts). */
+.callout[data-callout="pdf"] {
+  --callout-color: 255, 208, 0;
+  background: rgba(var(--callout-color), 0.2);
+}
+/* Yellow alone is unreadable on white paper. */
+.callout[data-callout="pdf"] > .callout-title {
+  color: color-mix(
+    in srgb,
+    rgb(var(--callout-color)) 55%,
+    var(--vscode-editor-foreground, #222)
+  );
+}
