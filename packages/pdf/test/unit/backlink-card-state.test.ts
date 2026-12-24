@@ -76,3 +76,12 @@ test("a shown card follows its highlight's links, and goes with it", () => {
   card.gone(moved);
   assert.equal(card.shown(), undefined);
 });
+
+test("a highlight removed while its card waits to open shows none", () => {
+  const { card, elapse } = setUp();
+  const one = target("a");
+  card.pointerOn(one);
+  card.gone(one.group);
+  elapse();
+  assert.equal(card.shown(), undefined);
+});

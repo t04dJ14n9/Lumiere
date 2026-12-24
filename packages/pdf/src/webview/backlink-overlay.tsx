@@ -114,6 +114,8 @@ function useOverlayClicks(
   return {
     onPointerDown(event) {
       pending.cancel();
+      // A card still waiting to open would pop up over what the press does.
+      backlinkCard.dismiss();
       pressedAt.current =
         event.button === 0 ? { x: event.clientX, y: event.clientY } : undefined;
     },

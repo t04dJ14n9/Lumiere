@@ -52,7 +52,8 @@ export function createBacklinkCard(schedule: NoteHoverOptions["schedule"]) {
       }
     },
     gone(group: BacklinkGroup): void {
-      if (shown && isSame(shown.group, group)) {
+      // Shown, or still waiting to be.
+      if (pending && isSame(pending.group, group)) {
         hover.dismiss();
       }
     },
