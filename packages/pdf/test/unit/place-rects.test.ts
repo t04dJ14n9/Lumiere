@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createItemMap } from "../../src/shared/item-map";
 import { userRectBox } from "../../src/shared/place-boxes";
-import { namesPlace, placeRects } from "../../src/webview/place-rects";
+import { workerStart } from "../../src/webview/pdfjs";
+import {
+  namesPlace,
+  placeRects,
+  resolvePlaces,
+} from "../../src/webview/place-rects";
 import type { PlaceSource } from "../../src/webview/place-source";
 
 /** A page of one line, "Hello world", in 10 point glyphs from x = 100 at the top. */
@@ -116,4 +121,68 @@ test("what cannot be found gives way to the next way", async () => {
 test("a page alone, or a colour, names no place", () => {
   assert.equal(namesPlace({ color: "red" }), false);
   assert.equal(namesPlace({ annotation: "1R" }), true);
+});
+
+test("a box is cut to the page, and one wholly off it names nothing", async () => {
+  const at = source().source;
+  const huge = [-100000, -100000, 100000, 100000] as const;
+  assert.deepEqual(await placeRects(at, page, { rect: [...huge] }), {
+    rects: [{ x: 0, y: 0, w: 600, h: 800 }],
+    outline: true,
+  });
+  assert.deepEqual(
+    await placeRects(at, page, {
+      viewRect: { left: 590, top: -5, width: 100, height: 10 },
+    }),
+    { rects: [{ x: 590, y: 0, w: 10, h: 5 }], outline: true },
+  );
+  assert.equal(
+    await placeRects(at, page, { rect: [700, 100, 800, 200] }),
+    undefined,
+  );
+});
+
+test("a link waiting for PDF.js holds back no other highlight", async () => {
+  const { source: slow } = source({
+    itemMap: () => new Promise(() => undefined),
+  });
+  const painted: string[][] = [];
+  const hit = (place: object, notePath: string) =>
+    ({ notePath, page: 1, ...place }) as never;
+  void resolvePlaces({
+    source: slow,
+    page,
+    hits: [
+      hit({ selection: [0, 0, 0, 5] }, "slow.md"),
+      hit({ textFragment: { textStart: "Hello" } }, "quick.md"),
+    ],
+    paint: (places) => painted.push(places.map(({ hit }) => hit.notePath)),
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(painted, [["quick.md"]]);
+});
+
+test("a PDF.js worker that fails or stays silent is given up", async () => {
+  const worker = () =>
+    Object.assign(new EventTarget(), {
+      terminated: false,
+      terminate() {
+        this.terminated = true;
+      },
+    });
+  const ready = worker();
+  const started = workerStart(ready, 1000);
+  ready.dispatchEvent(new Event("message"));
+  await started;
+  assert.equal(ready.terminated, false);
+
+  const broken = worker();
+  const failed = workerStart(broken, 1000);
+  broken.dispatchEvent(new Event("error"));
+  await assert.rejects(failed, /did not start/);
+  assert.equal(broken.terminated, true);
+
+  const silent = worker();
+  await assert.rejects(workerStart(silent, 1), /did not start/);
+  assert.equal(silent.terminated, true);
 });

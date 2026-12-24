@@ -24,6 +24,36 @@ export interface PdfJsDocument {
   destroy(): Promise<void>;
 }
 
+/** The worker's script is already here; starting it takes well under this. */
+const WORKER_START_MS = 15_000;
+
+/**
+ * Settles once the worker speaks (PDF.js's says `ready` as it starts). One
+ * that fails or stays silent is stopped: PDF.js would wait for it for ever.
+ */
+export function workerStart(
+  worker: Pick<Worker, "addEventListener" | "terminate">,
+  limit: number,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const giveUp = (): void => {
+      clearTimeout(timer);
+      worker.terminate();
+      reject(new Error("PDF.js's worker did not start"));
+    };
+    const timer = setTimeout(giveUp, limit);
+    worker.addEventListener("error", giveUp, { once: true });
+    worker.addEventListener(
+      "message",
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
+}
+
 interface Library {
   pdfjs: typeof PdfJs;
   worker: PdfJs.PDFWorker;
@@ -63,6 +93,7 @@ async function load(): Promise<Library> {
   const port = new Worker(
     URL.createObjectURL(new Blob([source], { type: "text/javascript" })),
   );
+  await workerStart(port, WORKER_START_MS);
   const worker = new pdfjs.PDFWorker({ port: port as unknown as null });
   return { pdfjs, worker, cMapUrl: fileUrl("cmaps/") };
 }

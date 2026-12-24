@@ -1,12 +1,11 @@
-import { usePage, type PageRef } from "@embedpdf/react/runtime";
+import { usePage } from "@embedpdf/react/runtime";
 import type React from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { groupPlaces, type BacklinkGroup } from "../shared/backlink-groups";
-import type { PdfBacklinkHit } from "../shared/pdf-backlink-index";
 import { BacklinkOverlay } from "./backlink-overlay";
 import { backlinkState, onBacklinkChange } from "./backlink-store";
-import { namesPlace, placeRects } from "./place-rects";
-import { usePlaceSource, type PlaceSource } from "./place-source";
+import { namesPlace, resolvePlaces } from "./place-rects";
+import { usePlaceSource } from "./place-source";
 import { currentViewSettings, onViewSettingsChange } from "./reading-position";
 
 /**
@@ -37,10 +36,15 @@ export function BacklinkLayer(): React.JSX.Element | null {
       return;
     }
     let live = true;
-    void resolvePage(source, page.ref, pageHits).then((next) => {
-      if (live) {
-        setOverlays(next);
-      }
+    void resolvePlaces({
+      source,
+      page: page.ref,
+      hits: pageHits,
+      paint: (places) => {
+        if (live) {
+          setOverlays(groupPlaces(places));
+        }
+      },
     });
     return () => {
       live = false;
@@ -61,19 +65,4 @@ export function BacklinkLayer(): React.JSX.Element | null {
       ))}
     </>
   );
-}
-
-/** The overlays of a page's hits; none for a place that is not on it. */
-async function resolvePage(
-  source: PlaceSource,
-  page: PageRef,
-  hits: readonly PdfBacklinkHit[],
-): Promise<BacklinkGroup[]> {
-  const places = await Promise.all(
-    hits.map(async (hit) => {
-      const found = await placeRects(source, page, hit);
-      return found ? [{ hit, ...found }] : [];
-    }),
-  );
-  return groupPlaces(places.flat());
 }

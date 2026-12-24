@@ -3,8 +3,11 @@
  * highlight and for the arrival by a click.
  */
 import type { PageRef } from "@embedpdf/react/runtime";
+import type { ResolvedPlace } from "../shared/backlink-groups";
+import type { CropBox } from "../shared/item-map";
 import type { SegmentRect } from "../shared/line-rects";
-import { userRectBox, viewRectBox } from "../shared/place-boxes";
+import type { PdfBacklinkHit } from "../shared/pdf-backlink-index";
+import { clipToPage, userRectBox, viewRectBox } from "../shared/place-boxes";
 import type { PdfPlace } from "../shared/pdf-location";
 import { selectionPlace } from "../shared/selection-map";
 import { backlinkRects } from "./backlink-rects";
@@ -67,19 +70,22 @@ const annotation: Resolve = async (source, page, { annotation }) => {
     return undefined;
   }
   const rect = await source.annotationRect(page, annotation);
-  return rect && boxed(userRectBox(rect, crop));
+  return rect && boxed(userRectBox(rect, crop), crop);
 };
 
 const rect: Resolve = async (source, page, { rect }) => {
   const crop = rect ? source.crop(page) : undefined;
-  return rect && crop && boxed(userRectBox(rect, crop));
+  return rect && crop && boxed(userRectBox(rect, crop), crop);
 };
 
-const viewRect: Resolve = async (_source, _page, { viewRect }) =>
-  viewRect && boxed(viewRectBox(viewRect));
+const viewRect: Resolve = async (source, page, { viewRect }) => {
+  const crop = viewRect ? source.crop(page) : undefined;
+  return viewRect && crop && boxed(viewRectBox(viewRect), crop);
+};
 
-function boxed(box: SegmentRect): PlacedRects {
-  return { rects: [box], outline: true };
+function boxed(box: SegmentRect, crop: CropBox): PlacedRects | undefined {
+  const onPage = clipToPage(box, crop);
+  return onPage && { rects: [onPage], outline: true };
 }
 
 /** In this order, the first that resolves wins: the passage's words need no PDF.js. */
@@ -101,6 +107,36 @@ export async function placeRects(
     }
   }
   return undefined;
+}
+
+/**
+ * The places of a page's links. `paint` gets all that are found so far, in
+ * the links' order, so one that waits for PDF.js holds no other back; the
+ * last call has them all.
+ */
+export async function resolvePlaces({
+  source,
+  page,
+  hits,
+  paint,
+}: {
+  source: PlaceSource;
+  page: PageRef;
+  hits: readonly PdfBacklinkHit[];
+  paint: (places: ResolvedPlace[]) => void;
+}): Promise<void> {
+  const found: ResolvedPlace[][] = hits.map(() => []);
+  await Promise.all(
+    hits.map(async (hit, index) => {
+      const place = await placeRects(source, page, hit);
+      if (place) {
+        found[index] = [{ hit, ...place }];
+        paint(found.flat());
+      }
+    }),
+  );
+  // Also when none is found: what was painted for other links goes.
+  paint(found.flat());
 }
 
 /** Whether a link names a place at all, and not only its page. */

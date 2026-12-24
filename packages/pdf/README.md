@@ -102,7 +102,8 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   the file), with PDF++'s `&color=`. `&viewrect=` is a box too. A box is drawn
   as a dashed outline. A link that names several of these is taken at the first
   found: the passage (`:~:text=`), `selection`, `annotation`, `rect`,
-  `viewrect`.
+  `viewrect`. A box is cut at the page's edge. A link that needs PDF.js
+  to be found holds back no other highlight on its page.
 - **Annotate from the context menu.** There is no Annotate mode or button.
   Select text and right-click: **Highlight**, **Underline**, **Strikeout**
   or **Squiggly**, side by side, then **Highlight with Note**; **Copy Link for

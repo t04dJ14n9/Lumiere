@@ -884,7 +884,7 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
 Both are on by default, as Obsidian's core plugins are, and live in the
 VSCodian activity-bar container. Turn off
 `vscodian.markdown.plugins.backlinks.enabled` and
-`vscodian.markdown.plugins.outgoingLinks.enabled` in step 8.
+`vscodian.markdown.plugins.outgoingLinks.enabled` in step 9.
 
 1. Open `Target.md`: **Backlinks** lists Links, Welcome and Search with a
    context line each, and **Unlinked mentions** lists notes that mention
@@ -907,12 +907,20 @@ VSCodian activity-bar container. Turn off
    count of notes, and there is no **Unlinked mentions** section. Click a
    line: the note opens at the link. Switch back to a note: its backlinks
    return.
-7. Add the properties `up: "[t](Target.md)"`, `see: "about [[Target]]"` and
+7. In the same note add links to page 1 of `papers/a.pdf` ending in
+   `#page=1&selection=0,0,0,8`, `#page=1&color=red&rect=50,600,300,700`,
+   `#page=1&viewrect=50,50,200,100` and, for a PDF with a saved annotation,
+   `#page=1&annotation=<its id, such as 12R>`: the PDF shows the numbered text
+   filled, and each box as a dashed outline (the red one red). Click each link
+   in the note: the PDF scrolls to its place and flashes it. Change a colour in
+   `vscodian.pdf.linkColors` with the PDF open: its highlights repaint at once.
+   A box reaching past the page is cut at the page's edge.
+8. Add the properties `up: "[t](Target.md)"`, `see: "about [[Target]]"` and
    `cover: "![[Target]]"` to a new note: only `up` is a link. **Backlinks** of
    `Target`, **Forward Links** of the new note and the graph all show that one
    link and no other, and renaming `Target.md` updates it and leaves the other
    two values as they were.
-8. Turning the switches off hides the views.
+9. Turning the switches off hides the views.
 
 ### settings commands
 
