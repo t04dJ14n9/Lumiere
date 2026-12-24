@@ -12,7 +12,11 @@ import {
 import type { PdfPanel } from "../../src/extension/plugins/pdf/panel";
 import type { PdfPanels } from "../../src/extension/plugins/pdf/panels";
 import type { NoteTextQuery } from "../../src/host/viewer/note-text";
-import { NOTE_LINK_COMMAND_IDS } from "../../src/shared/command-ids";
+import {
+  NOTE_LINK_COMMAND_IDS,
+  NOTE_LINK_MENU_COLORS,
+  noteColorCommandId,
+} from "../../src/shared/command-ids";
 
 let clipboard: string[];
 let warnings: string[];
@@ -173,9 +177,12 @@ test("the commands act on the active PDF, each color in its own", async () => {
   registerNoteLinks({ active: panel } as unknown as PdfPanels, () => undefined);
   assert.deepEqual(
     [...commands.keys()].sort(),
-    Object.values(NOTE_LINK_COMMAND_IDS).sort(),
+    [
+      ...Object.values(NOTE_LINK_COMMAND_IDS),
+      ...NOTE_LINK_MENU_COLORS.map(noteColorCommandId),
+    ].sort(),
   );
-  await commands.get(NOTE_LINK_COMMAND_IDS.copyLinkRed)!();
+  await commands.get(noteColorCommandId("red"))!();
   await commands.get(NOTE_LINK_COMMAND_IDS.copyLinkOtherColor)!();
   assert.deepEqual(picked, [["yellow", "red", "note", "important"]]);
   assert.deepEqual(
@@ -190,6 +197,33 @@ test("the commands act on the active PDF, each color in its own", async () => {
     await commands.get(NOTE_LINK_COMMAND_IDS.copyLinkForNotes)!(),
     undefined,
   );
+});
+
+test("Other Color offers only the names a link can carry", async () => {
+  const commands = new Map<string, () => Promise<unknown>>();
+  vscode.commands.registerCommand = ((
+    id: string,
+    run: () => Promise<unknown>,
+  ) => {
+    commands.set(id, run);
+    return original.registerCommand(id);
+  }) as typeof vscode.commands.registerCommand;
+  vscode.configuration.set("vscodian.pdf.linkColors", {
+    "r&d": "#112233",
+    "c#": "#112233",
+    ["x".repeat(65)]: "#112233",
+    "to do": "#112233",
+  });
+  const picked: (readonly string[])[] = [];
+  vscode.window.showQuickPick = (async (names: readonly string[]) => {
+    picked.push(names);
+    return undefined;
+  }) as unknown as typeof vscode.window.showQuickPick;
+  const { panel } = answering("/work/a.pdf", "x");
+  registerNoteLinks({ active: panel } as unknown as PdfPanels, () => undefined);
+  await commands.get(NOTE_LINK_COMMAND_IDS.copyLinkOtherColor)!();
+  assert.deepEqual(picked, [["to do"]]);
+  vscode.configuration.delete("vscodian.pdf.linkColors");
 });
 
 /** Folders that hold a `.obsidian` marker, as Obsidian's vault marker is a folder. */

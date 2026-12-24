@@ -1807,6 +1807,11 @@ Attachment folder (`files.attachmentFolder`) is where dropped, pasted, and HTML-
    the note's links and the passage is highlighted.
 5. With regions on, Alt-drag a figure and copy: pasted, it is the figure.
    Select Chinese text across lines: the quote has no spaces at the wraps.
+6. With the cursor in a table row, then in a fenced code block, add a quote: it
+   goes after the whole table or block. With A open in two groups, or only in
+   a diff (Open Changes), it goes into the one you used last.
+7. Highlight text across a word hyphenated at a line end, right-click the mark
+   and copy: the word is whole.
 
 ## Local precise-jump navigation and restore races
 

@@ -1,8 +1,13 @@
 import * as vscode from "vscode";
 import { pathInVault } from "../../workspace-files";
 import { t } from "@workshop/l10n";
-import { NOTE_LINK_COMMAND_IDS } from "../../../shared/command-ids";
+import {
+  NOTE_LINK_COMMAND_IDS,
+  NOTE_LINK_MENU_COLORS,
+  noteColorCommandId,
+} from "../../../shared/command-ids";
 import { parseLinkColors } from "../../../shared/link-colors";
+import { plusPlace } from "../../../shared/pdf-location";
 import {
   NOTE_LINK_FORMATS,
   type NoteLinkFormat,
@@ -28,30 +33,27 @@ export function registerNoteLinks(
       const panel = panels.active;
       return panel && run(panel);
     });
-  const colors = [
-    [ids.copyLinkYellow, "yellow"],
-    [ids.copyLinkRed, "red"],
-    [ids.copyLinkNote, "note"],
-    [ids.copyLinkImportant, "important"],
-  ] as const;
   return vscode.Disposable.from(
     onActive(ids.copyLinkForNotes, (panel) => copyLinkForNotes(panel)),
-    ...colors.map(([id, color]) =>
-      onActive(id, (panel) => copyLinkForNotes(panel, color)),
+    ...NOTE_LINK_MENU_COLORS.map((color) =>
+      onActive(noteColorCommandId(color), (panel) =>
+        copyLinkForNotes(panel, color),
+      ),
     ),
     onActive(ids.copyLinkOtherColor, copyInPickedColor),
     onActive(ids.addToNote, (panel) => addToNote(panel, inserter())),
   );
 }
 
-/** Every name the reader's palette has, to copy the link in. */
+/** Every name of the reader's palette that a link can carry. */
 async function copyInPickedColor(panel: PdfPanel): Promise<boolean> {
-  const names = Object.keys(
-    parseLinkColors(
-      vscode.workspace
-        .getConfiguration("vscodian.pdf", panel.uri)
-        .get("linkColors"),
-    ),
+  const palette = parseLinkColors(
+    vscode.workspace
+      .getConfiguration("vscodian.pdf", panel.uri)
+      .get("linkColors"),
+  );
+  const names = Object.keys(palette).filter(
+    (color) => plusPlace({ color }).color !== undefined,
   );
   const color = await vscode.window.showQuickPick(names, {
     title: t("Copy Link for Notes in Color"),

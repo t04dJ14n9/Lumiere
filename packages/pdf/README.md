@@ -248,8 +248,9 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   the command palette) puts the same text straight into the Markdown note you
   used last, in VSCodian or in a text editor, whether or not it is showing,
   and goes there with the cursor under the text. On a line with text it starts
-  a new paragraph after it. It is one undo step, keeps the note's line ends and
-  never writes inside the properties. When you have used no note, or closed
+  a new paragraph after it; in a table, fenced code or display math it goes
+  after the whole block (above a fence that is never closed). It is one undo
+  step, keeps the note's line ends and never writes inside the properties. When you have used no note, or closed
   the one you used last, nothing is written: the text goes to the clipboard
   and a message says so.
 
@@ -522,10 +523,12 @@ for your comment:
 > 
 ```
 
-`link` is the link alone. In the quote, lines the page wraps are joined, a word
-cut by a line-end hyphen is made whole, and Chinese and Japanese lines join
-without a space; the PDF engine does not say where paragraphs end, so a
-selection is usually one paragraph. A selection across pages has one link per
+`link` is the link alone. A selection of more than 100,000 characters is
+linked without its quote. In the quote, lines the page wraps are joined, and
+Chinese and Japanese lines join without a space. The PDF engine drops a hyphen
+at a line's end, also one that belongs to the word ("self-Attention" split
+there is quoted as "selfAttention"), and does not say where paragraphs end, so
+a selection is usually one paragraph. A selection across pages has one link per
 page on the one line, separated by `, `.
 
 With regions on, a dragged region is PDF++'s cropped embed, in the PDF's own
@@ -695,6 +698,8 @@ src/
 │   ├── agent-text.ts     the text Copy Link for Agents hands over
 │   ├── note-link-text.ts the Markdown Copy Link for Notes copies
 │   ├── note-text-messages.ts  the extension asks the viewer for that text
+│   ├── note-link-format.ts    the formats of `noteLinkFormat`
+│   ├── link-colors.ts    the palette a link's `color` names
 │   ├── agent-target.ts   the agent targets the copyLinkForAgent.target setting names
 │   ├── note-reference.ts the @note#lines text the agent bridge returns
 │   │                     (shared format: packages/agents/docs/agent-handoff-format.md)
@@ -714,6 +719,8 @@ src/
 │   ├── picture-swap.ts   a page keeps its picture until the next is decoded
 │   ├── annotation-merge.ts  two panes' saves of one annotation file, merged by mark
 │   └── geometry.ts       page rectangles
+├── host/viewer/ the panel's half of the viewer; note-text.ts asks for a note's
+│                text and waits for the answer
 ├── bridge-stdio/  the stdio shim Claude Code and Codex run to reach the bridge
 ├── extension/   the VS Code side
 │   ├── extension.ts            activation: builds the plugin runtime, nothing else
@@ -772,6 +779,7 @@ src/
     ├── annotation-store-session.ts  marks to and from their file
     ├── annotation-store-sync.ts     another pane's saved marks, shown here
     ├── selection.ts            reporting text and region selections
+    ├── note-text.ts, use-note-text.ts  composes the text for a note
     ├── region-details.ts       a region's text and PNG snapshot
     ├── side-panel/             the side panel: tabs, trees, thumbnails, sash
     ├── drag-release.ts         ending drags released outside the viewer
@@ -780,6 +788,12 @@ src/
     ├── secondary-buttons.ts    right-clicks left to the context menu
     └── styles/                 CSS using VS Code theme colours
 ```
+
+Add Quote to Note's writing is in the repository's `src/`, for it reaches both
+products: `note-inserter.ts` remembers the note used last (the PDF plugin gets
+it as its optional `noteInserter` service), and `note-write.ts`, with
+`note-insertion.ts` for where the text goes, is built as `dist/note-write.js`
+and loaded on first use; `vscodian-insert.ts` writes into VSCodian's editor.
 
 The viewer renders untrusted PDF content, so the extension accepts only
 well-formed messages from it (`shared/messages.ts`), opens only web and mail

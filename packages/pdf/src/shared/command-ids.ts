@@ -121,13 +121,21 @@ export const AGENT_BRIDGE_COMMAND_IDS = {
   copyMcpSetup: "vscodian.pdf.copyMcpSetup",
 } as const;
 
+/** The colors with their own item under Copy Link for Notes in Color. */
+export const NOTE_LINK_MENU_COLORS = [
+  "yellow",
+  "red",
+  "note",
+  "important",
+] as const;
+
+export function noteColorCommandId(color: string): string {
+  return `vscodian.pdf.copyLinkForNotesColor.${color}`;
+}
+
 /** Copy Link for Notes: Markdown a note can follow. Not an agent command, so not in `AGENT_BRIDGE_COMMAND_IDS`. */
 export const NOTE_LINK_COMMAND_IDS = {
   copyLinkForNotes: "vscodian.pdf.copyLinkForNotes",
-  copyLinkYellow: "vscodian.pdf.copyLinkForNotesColor.yellow",
-  copyLinkRed: "vscodian.pdf.copyLinkForNotesColor.red",
-  copyLinkNote: "vscodian.pdf.copyLinkForNotesColor.note",
-  copyLinkImportant: "vscodian.pdf.copyLinkForNotesColor.important",
   copyLinkOtherColor: "vscodian.pdf.copyLinkForNotesColor.other",
   addToNote: "vscodian.pdf.addToNote",
 } as const;
@@ -148,6 +156,7 @@ export const RUNTIME_COMMAND_IDS: readonly string[] = [
   ...Object.values(SIDE_PANEL_COMMAND_IDS),
   ...Object.values(AGENT_BRIDGE_COMMAND_IDS),
   ...Object.values(NOTE_LINK_COMMAND_IDS),
+  ...NOTE_LINK_MENU_COLORS.map(noteColorCommandId),
   ...Object.values(IDE_CONTEXT_COMMAND_IDS),
 ];
 

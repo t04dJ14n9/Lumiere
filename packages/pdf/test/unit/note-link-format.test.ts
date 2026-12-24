@@ -94,3 +94,9 @@ test("the quote joins wrapped lines, drops line-end hyphens and keeps paragraphs
 test("the reading page's link takes no quote in any format", () => {
   assert.equal(pageLinkText(source, 4), "[p. 4](/paper.pdf#page=4)\n");
 });
+
+test("a selection too long to quote is linked without the quote", () => {
+  const link = noteLinkText(text("a"), source, { format: "link" });
+  assert.equal(noteLinkText(text("a".repeat(100_001)), source), link);
+  assert.ok(noteLinkText(text("a".repeat(100_000)), source).startsWith("> a"));
+});

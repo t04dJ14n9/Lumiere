@@ -31,6 +31,7 @@ import type { PdfSource } from "./agent-text";
 import { UNSPACED } from "./page-text-fold";
 import type { NoteLinkFormat } from "./note-link-format";
 import {
+  MAX_TEXT_LENGTH,
   namesPassages,
   selectedPages,
   type PagePassage,
@@ -153,7 +154,9 @@ export function noteLinkText(
       }),
     )
     .join(", ");
-  const quote = joinLines(selection.text ?? "");
+  const selected = selection.text ?? "";
+  // Longer than a report may be: the links alone, not a message refused.
+  const quote = selected.length > MAX_TEXT_LENGTH ? "" : joinLines(selected);
   if (!quote || format === "link") {
     return `${links}\n`;
   }

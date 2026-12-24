@@ -47,6 +47,7 @@ const chunks = webview.filter(
   (item) => item.file.endsWith(".js") && item !== entry,
 );
 const host = measure(["dist/extension.js"]);
+const hostLazy = measure(["dist/note-write.js"]);
 const workers = measure(files("dist/markdown/workers", /\.(c?js)$/));
 const pdfViewer = measure(files("dist/pdf/webview", /\.(js|css|wasm)$/));
 const pdfBridge = measure(
@@ -72,6 +73,7 @@ const current = {
     "raw",
   ),
   "extension host": sum(host, "raw"),
+  "extension host, lazy": sum(hostLazy, "raw"),
   workers: sum(workers, "raw"),
   "pdf viewer (JS, CSS, WASM)": sum(pdfViewer, "raw"),
   "pdf agent bridge": sum(pdfBridge, "raw"),

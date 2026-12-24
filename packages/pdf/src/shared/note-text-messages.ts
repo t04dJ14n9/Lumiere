@@ -25,7 +25,7 @@ export type NoteTextAnswer = {
 };
 
 const MAX_PATH = 4_096;
-/** A selection is at most 100,000 characters; quoting it adds prefixes. */
+/** A quote is at most 100,000 characters (`noteLinkText`); prefixes and links add to it. */
 const MAX_TEXT = 500_000;
 
 const isCount = (value: unknown): value is number =>

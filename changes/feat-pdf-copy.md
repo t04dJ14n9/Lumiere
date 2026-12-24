@@ -6,4 +6,5 @@
   callout or the link alone.
 - PDF: With regions on, a copied region is a picture of that part of the page.
 - PDF: A copied quote no longer breaks Chinese or Japanese sentences with
-  spaces at line ends.
+  spaces at line ends, and a highlight's quote no longer splits a word
+  hyphenated at a line end.
