@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { placeCard } from "../shared/card-place";
 import { renderNote } from "../shared/mark-note";
 import { noteBlock } from "../shared/note-preview";
 import type { NoteWindow } from "../shared/note-window";
@@ -17,11 +18,6 @@ import { postToHost } from "./host";
 import { openLink } from "./note-card";
 import { NOTE_CARD_CLASS } from "./note-card-target";
 import { requestNotePreview } from "./note-previews";
-
-const CARD_HEIGHT = 320;
-const CARD_WIDTH = 420;
-const GAP = 4;
-const EDGE = 8;
 
 /**
  * What the notes say about the highlight under the pointer: one entry for each
@@ -41,6 +37,7 @@ export function BacklinkCard(): React.JSX.Element | null {
 function Card({ group, anchor }: CardTarget): React.JSX.Element {
   const card = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => placeBeside(card.current!, anchor), [anchor]);
+  useCloseWhenMoved(anchor);
   return (
     <div
       ref={card}
@@ -57,22 +54,41 @@ function Card({ group, anchor }: CardTarget): React.JSX.Element {
   );
 }
 
-/** Under the whole highlight, or over it where there is more room. */
 function placeBeside(card: HTMLElement, anchor: Element): void {
-  const lines = [...anchor.children].map((line) =>
-    line.getBoundingClientRect(),
+  const { left, top, bottom, maxHeight } = placeCard(
+    [...anchor.children].map((line) => line.getBoundingClientRect()),
+    { width: window.innerWidth, height: window.innerHeight },
   );
-  const top = Math.min(...lines.map((line) => line.top));
-  const bottom = Math.max(...lines.map((line) => line.bottom));
-  const left = Math.min(...lines.map((line) => line.left));
-  const below = window.innerHeight - bottom - GAP - EDGE;
-  const above = top - GAP - EDGE;
-  const isAbove = below < CARD_HEIGHT && above > below;
-  const rightmost = window.innerWidth - CARD_WIDTH - EDGE;
-  card.style.left = `${Math.max(EDGE, Math.min(left, rightmost))}px`;
-  card.style.top = isAbove ? "" : `${bottom + GAP}px`;
-  card.style.bottom = isAbove ? `${window.innerHeight - top + GAP}px` : "";
-  card.style.maxHeight = `${Math.min(CARD_HEIGHT, isAbove ? above : below)}px`;
+  const px = (value: number | undefined) =>
+    value === undefined ? "" : `${value}px`;
+  Object.assign(card.style, {
+    left: px(left),
+    top: px(top),
+    bottom: px(bottom),
+    maxHeight: px(maxHeight),
+  });
+}
+
+/**
+ * Close the card when its highlight moves from under it: a zoom or a jump the
+ * extension asks for, or a resize, which no press or scroll announces.
+ */
+function useCloseWhenMoved(anchor: Element): void {
+  useEffect(() => {
+    const place = () => {
+      const line = anchor.firstElementChild?.getBoundingClientRect();
+      return line ? [line.x, line.y, line.width] : [];
+    };
+    const from = place();
+    let frame = requestAnimationFrame(function watch() {
+      if (place().some((at, index) => Math.abs(at - from[index]!) > 1)) {
+        backlinkCard.dismiss();
+      } else {
+        frame = requestAnimationFrame(watch);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [anchor]);
 }
 
 function Entry({ hit }: { hit: PdfBacklinkHit }): React.JSX.Element {
@@ -151,6 +167,8 @@ function useDismissal(isShown: boolean): void {
     document.addEventListener("wheel", outside, options);
     document.addEventListener("scroll", outside, options);
     document.addEventListener("keydown", onKey, options);
+    // A narrower window can cut off a card whose highlight stays put.
+    window.addEventListener("resize", () => backlinkCard.dismiss(), options);
     return () => stop.abort();
   }, [isShown]);
 }

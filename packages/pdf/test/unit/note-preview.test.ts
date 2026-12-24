@@ -122,3 +122,34 @@ test("the window is cut at line starts and keeps UTF-16 offsets", () => {
   const oneLine = "x".repeat(10_000);
   assert.equal(noteWindow(oneLine, 6_000).offset, 4_000);
 });
+
+test("the properties and a rule end the block under them", () => {
+  const note = `---\ntags: [x]\n---\nThis claim ${LINK} matters.`;
+  assert.equal(block(note), "This claim p. 3 matters.");
+  assert.equal(block(`above\n***\nsee ${LINK}\n---\nbelow`), "see p. 3");
+});
+
+test("%% in code is text, not a comment", () => {
+  const note = `Use \`printf("%%d")\` as in ${LINK} and write \`%%s\` too.`;
+  assert.equal(
+    block(note),
+    'Use `printf("%%d")` as in p. 3 and write `%%s` too.',
+  );
+  assert.equal(
+    block(`\`\`\`\n%%\n\`\`\`\n\nsee ${LINK} %%no%% here`),
+    "see p. 3  here",
+  );
+});
+
+test("a comment over blank lines stays hidden", () => {
+  assert.equal(block(`%%\nold draft\n\nprivate remark ${LINK}\n%%`), undefined);
+  assert.equal(block(`%%\nnever closed ${LINK}`), undefined);
+  assert.equal(
+    block(`%%\nold\n\nprivate\n%%\nsee ${LINK} here`),
+    "see p. 3 here",
+  );
+  assert.equal(
+    block(`---\nformat: "%%"\n---\nsee ${LINK} here`),
+    "see p. 3 here",
+  );
+});

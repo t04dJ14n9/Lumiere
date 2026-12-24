@@ -5,13 +5,13 @@ import type { BacklinkGroup } from "../../src/shared/backlink-groups";
 import { NOTE_OPEN_DELAY_MS } from "../../src/shared/note-hover";
 import { createBacklinkCard } from "../../src/webview/backlink-card-state";
 
-function setUp() {
+function setUp(isNoteBeingWritten = () => false) {
   const timers = new Set<{ run: () => void; ms: number }>();
   const card = createBacklinkCard((run, ms) => {
     const timer = { run, ms };
     timers.add(timer);
     return { cancel: () => void timers.delete(timer) };
-  });
+  }, isNoteBeingWritten);
   let changes = 0;
   card.subscribe(() => changes++);
   return {
@@ -82,6 +82,13 @@ test("a highlight removed while its card waits to open shows none", () => {
   const one = target("a");
   card.pointerOn(one);
   card.gone(one.group);
+  elapse();
+  assert.equal(card.shown(), undefined);
+});
+
+test("no card shows while a mark's note is being written", () => {
+  const { card, elapse } = setUp(() => true);
+  card.pointerOn(target("a"));
   elapse();
   assert.equal(card.shown(), undefined);
 });

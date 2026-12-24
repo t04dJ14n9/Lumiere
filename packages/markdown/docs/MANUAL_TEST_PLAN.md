@@ -1240,6 +1240,14 @@ in VS Code and in Cursor.
    the menu and opens the Dictionary app on the Mac at that word. Repeat
    in a dev container window if one is at hand.
 
+### PDF link cards
+
+1. With a note that links a passage of a PDF, open the PDF and rest the pointer
+   on the highlight: a card shows the note's name and the text around the link,
+   unsaved typing included. Click the entry: the note opens at the link.
+2. Link the same passage from a second note and click the highlight: the card
+   lists both.
+
 ### cursorBridge
 
 In **Cursor** only: select text in Live Preview, press Cmd/Ctrl+L (Chat) and

@@ -12,7 +12,10 @@ export interface CardTarget {
   anchor: Element;
 }
 
-export function createBacklinkCard(schedule: NoteHoverOptions["schedule"]) {
+export function createBacklinkCard(
+  schedule: NoteHoverOptions["schedule"],
+  isNoteBeingWritten: () => boolean,
+) {
   const listeners = new Set<() => void>();
   let pending: CardTarget | undefined;
   let shown: CardTarget | undefined;
@@ -24,7 +27,9 @@ export function createBacklinkCard(schedule: NoteHoverOptions["schedule"]) {
   };
   const hover = createNoteHover({
     schedule,
-    onChange: (key) => show(key === undefined ? undefined : pending),
+    // The note being written keeps the screen to itself: one card at a time.
+    onChange: (key) =>
+      show(key === undefined || isNoteBeingWritten() ? undefined : pending),
   });
   return {
     shown: () => shown,
@@ -70,7 +75,10 @@ function isSame(a: BacklinkGroup, b: BacklinkGroup): boolean {
 }
 
 /** The viewer's one card. */
-export const backlinkCard = createBacklinkCard((run, ms) => {
-  const handle = setTimeout(run, ms);
-  return { cancel: () => clearTimeout(handle) };
-});
+export const backlinkCard = createBacklinkCard(
+  (run, ms) => {
+    const handle = setTimeout(run, ms);
+    return { cancel: () => clearTimeout(handle) };
+  },
+  () => document.querySelector(".note-card.editing") !== null,
+);

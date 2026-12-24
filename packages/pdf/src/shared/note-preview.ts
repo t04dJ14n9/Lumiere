@@ -15,23 +15,32 @@ const QUOTE = /^\s*>/u;
 const HEADING = /^\s{0,3}#{1,6}\s/u;
 const ITEM = /^\s*(?:[-*+]|\d{1,9}[.)])(?:\s|$)/u;
 const FENCE = /^\s*(?:```|~~~)/u;
+const RULE = /^\s{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/u;
+/** Code (group 1), kept as written, or an Obsidian comment, open or closed. */
+const CODE_OR_COMMENT =
+  /(^[ \t>]*(```|~~~)[\s\S]*?(?:^[ \t>]*\2|(?![\s\S]))|(`+)(?:(?!\n[ \t]*\r?\n)[\s\S])*?\3)|%%(?:[\s\S]*?%%|[\s\S]*)/gmu;
 const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/u;
 
 /**
  * The block around the window's link, as Markdown for the card; undefined
- * when all it says is the link, and the passage the link names.
+ * when all it says is the link, and the passage the link names, or the link
+ * is in a comment.
  */
 export function noteBlock(
   window: NoteWindow,
   passage?: TextFragmentQuery,
 ): string | undefined {
-  const lines = window.text.split(/\r\n|\r|\n/u);
-  const before = window.text.slice(0, window.offset);
-  const at = before.split(/\r\n|\r|\n/u).length - 1;
-  const property = window.atStart ? propertyLine(lines, at) : undefined;
-  if (property !== undefined) {
-    return shown(property);
+  const start = window.atStart ? frontMatterLength(window.text) : 0;
+  if (window.offset < start) {
+    const property = propertyLine(window);
+    return property === undefined ? undefined : shown(property);
   }
+  const body = uncommented(window.text.slice(start), window.offset - start);
+  if (!body) {
+    return undefined;
+  }
+  const lines = linesOf(body.text);
+  const at = linesOf(body.text.slice(0, body.offset)).length - 1;
   const isQuote = QUOTE.test(lines[at]!);
   const block = isQuote
     ? quoteAround(lines, at, passage)
@@ -39,13 +48,51 @@ export function noteBlock(
   return saysMore(block, passage) ? shown(block.join("\n")) : undefined;
 }
 
+function linesOf(text: string): string[] {
+  return text.split(/\r\n|\r|\n/u);
+}
+
+/** The characters a note's front matter takes, its closing line included. */
+function frontMatterLength(text: string): number {
+  const found = /^---\r?\n(?:.*\r?\n)*?---(?:\r?\n|$)/u.exec(text);
+  return found ? found[0].length : 0;
+}
+
+/**
+ * `text` without its comments, and where `offset` is then; undefined when
+ * `offset` is in one. They go before the block is found, as a comment may hold
+ * blank lines.
+ */
+function uncommented(
+  text: string,
+  offset: number,
+): { text: string; offset: number } | undefined {
+  let at = offset;
+  let isHidden = false;
+  const kept = text.replace(
+    CODE_OR_COMMENT,
+    (match: string, code?: string, ...rest: unknown[]) => {
+      if (code !== undefined) {
+        return match;
+      }
+      // The match's place follows the two inner groups.
+      const from = rest[2] as number;
+      if (from + match.length <= offset) {
+        at -= match.length;
+      } else if (from <= offset) {
+        isHidden = true;
+      }
+      return "";
+    },
+  );
+  return isHidden ? undefined : { text: kept, offset: at };
+}
+
 /** A link in the front matter: its line, under its key when it is in a list. */
-function propertyLine(
-  lines: readonly string[],
-  at: number,
-): string | undefined {
-  const end = lines.indexOf("---", 1);
-  if (lines[0] !== "---" || at < 1 || end < at) {
+function propertyLine(window: NoteWindow): string | undefined {
+  const lines = linesOf(window.text);
+  const at = linesOf(window.text.slice(0, window.offset)).length - 1;
+  if (at < 1) {
     return undefined;
   }
   const line = lines[at]!.replace(/(:\s+|-\s+)(["'])(.*)\2\s*$/u, "$1$3");
@@ -68,7 +115,7 @@ function plainBlockAround(lines: readonly string[], at: number): string[] {
 
 /** Whether a line starts something of its own, ending a paragraph. */
 function startsBlock(line: string): boolean {
-  return [QUOTE, HEADING, ITEM, FENCE].some((start) => start.test(line));
+  return [QUOTE, HEADING, ITEM, FENCE, RULE].some((start) => start.test(line));
 }
 
 function isBlank(line: string | undefined): boolean {
@@ -275,7 +322,6 @@ function saysMore(
 /** As the card renders it: hidden parts gone, links by their labels. */
 function shown(markdown: string): string {
   return markdown
-    .replace(/%%[\s\S]*?%%/gu, "")
     .replace(/[ \t]+\^[\w-]+[ \t]*$/gmu, "")
     .replace(MARKDOWN_LINK, (link, bang: string, label: string, target) =>
       !bang && isNoteLink(target) ? link : label,
