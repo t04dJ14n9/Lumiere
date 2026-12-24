@@ -138,3 +138,56 @@ test("copyLinkForAgent with no page warns and copies nothing", async () => {
     [],
   );
 });
+
+const selected = {
+  selection: {
+    kind: "text" as const,
+    text: "Scaled dot-product attention",
+    pages: [
+      {
+        page: 3,
+        rects: [
+          [72, 83, 150, 95],
+          [72, 95, 206, 104],
+        ] as [number, number, number, number][],
+      },
+    ],
+  },
+  sha256: "ab".repeat(32),
+};
+
+test("copyLinkForAgent with a selection copies its locator and quote", async () => {
+  const panel = {
+    uri: vscode.Uri.file("/work/papers/attention.pdf"),
+    selectionSnapshot: () => selected,
+  } as unknown as PdfPanel;
+
+  const handoff = new AgentHandoff(() => undefined);
+  assert.equal(await handoff.copyLinkForAgent(panel), true);
+
+  assert.deepEqual(clipboard, [
+    "@papers/attention.pdf#page=3\n\n> Scaled dot-product attention\n",
+  ]);
+});
+
+// The snapshot awaits region storage. A selection change during that wait must
+// not pair the old text with the new selection's file hash.
+test("snapshot keeps one selection when the pane changes while it is made", async () => {
+  for (const clear of [false, true]) {
+    let current: typeof selected | undefined = selected;
+    const panel = {
+      uri: vscode.Uri.file("/work/papers/attention.pdf"),
+      selectionSnapshot: () => current,
+    } as unknown as PdfPanel;
+    const pending = new AgentHandoff(() => undefined).snapshot(panel);
+    current = clear
+      ? undefined
+      : {
+          selection: { ...selected.selection, text: "Another selection" },
+          sha256: "ef".repeat(32),
+        };
+    const snapshot = await pending;
+    assert.equal(snapshot?.selection, selected.selection);
+    assert.equal(snapshot?.sha256, selected.sha256);
+  }
+});

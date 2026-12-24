@@ -1409,15 +1409,10 @@ Use a disposable vault with `Templates/Meeting.md` containing
 
 Use a disposable folder, never a personal vault.
 
-1. **Copy Bridge Envelope** on a saved selection: the clipboard is JSON with
-   `version: 1`, a durable `@path#lines` locator, a different `view.id`,
-   `capturedAt`, and distinct `selection.sha256` and `revision.sourceSha256`.
-   No chat opens. Repeat while the note is dirty: the durable path remains,
-   `revision.isDirty` is true, and `revision.sourceSha256` is absent.
-2. **New Scratch Note** writes under `scratch/` (or
+1. **New Scratch Note** writes under `scratch/` (or
    `vscodian.markdown.scratch.folder`) with `title` and `captured` and no
    `type`.
-3. A note with `marp: true` offers **Open Marp Preview to the Side**.
+2. A note with `marp: true` offers **Open Marp Preview to the Side**.
    **Export Marp Slide Deck** in an untrusted workspace is refused. With
    Marp for VS Code installed and the workspace trusted, the text editor
    opens and Marp's export follows. **Toggle Marp** flips only the `marp`
@@ -1439,8 +1434,6 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.backlinks.sortByModifiedTimeReverse` — ✓ Modified time (old to new) | unbound | On a disposable fixture, run ✓ Modified time (old to new); confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.backlinks.enableExtraContext` — Show More Context | unbound | On a disposable fixture, run Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.backlinks.disableExtraContext` — ✓ Show More Context | unbound | On a disposable fixture, run ✓ Show More Context; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `vscodian.markdown.bridge.copyEnvelope` — Copy Bridge Envelope | unbound | On a disposable fixture, run Copy Bridge Envelope; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
-| `vscodian.markdown.bridge.envelope` — Bridge Envelope | unbound | On a disposable fixture, run Bridge Envelope; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.insertCallout` — Insert Callout | unbound | On a disposable fixture, run Insert Callout; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.save` — Save | unbound | On a disposable fixture, run Save; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
 | `vscodian.markdown.undo` — Undo | unbound | On a disposable fixture, run Undo; confirm its named action using the plugin scenarios above, then undo where applicable. Repeat after disable/re-enable and switching panes. |
@@ -1609,7 +1602,6 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.plugins.attachments.enabled` | `true` | boolean; drop/paste an image into a note, confirm a timestamp file under `files.attachmentFolder` and its embed; turn off and confirm drop/paste leave the vault unchanged; then reset. |
 | `vscodian.markdown.plugins.autoPair.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.backlinks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.plugins.bridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.callouts.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.codeBlocks.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.cursorBridge.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

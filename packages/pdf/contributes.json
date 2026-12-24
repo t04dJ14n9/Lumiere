@@ -89,11 +89,6 @@
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
-      "command": "vscodeEmbedPdf.bridge.envelope",
-      "title": "Selection Envelope",
-      "category": "PDF"
-    },
-    {
       "command": "vscodian.pdf.openLocation",
       "title": "Open Location\u2026",
       "category": "PDF"
@@ -598,10 +593,6 @@
       }
     ],
     "commandPalette": [
-      {
-        "command": "vscodeEmbedPdf.bridge.envelope",
-        "when": "false"
-      },
       {
         "command": "vscodian.pdf.expandOutline",
         "when": "false"

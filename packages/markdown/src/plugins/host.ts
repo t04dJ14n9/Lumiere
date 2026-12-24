@@ -18,7 +18,6 @@ export { outlineHost } from "./outline/host";
 export { quickSwitcherHost } from "./quickSwitcher/host";
 export { wordCountHost } from "./wordCount/host";
 export { linkUpdatesHost } from "./linkUpdates/host";
-export { bridgeHost } from "./bridge/host";
 export { attachmentsHost } from "./attachments/host";
 export { scratchHost } from "./scratch/host";
 export { templatesHost } from "./templates/host";

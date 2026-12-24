@@ -88,8 +88,7 @@ export const WORKBENCH_FEATURE_ORDER = [
   "quickSwitcher",
   "wordCount",
   "linkUpdates",
-  "bridge",
-  // Host-only IDE context handoff (no webview half); sits with bridge.
+  // Host-only IDE context handoff (no webview half).
   "ideContext",
   "scratch",
   "templates",

@@ -590,16 +590,6 @@ registration is checked by unit tests against the API's shape, not by an
 automated test against a running Cursor (it was checked by hand in Cursor
 3.30.14: **Cursor Settings → Tools & MCPs** listed the server as connected). The server now exposes 10 tools and 1 resource.
 
-## Selection envelope
-
-Other extensions can ask for the current PDF selection as data, without the
-clipboard. `vscodeEmbedPdf.bridge.envelope` returns a Workbench v1 envelope
-(`producer` `"pdf"`) for the PDF you last looked at: the same shape VSCodian's `parseBridgeEnvelope` already consumes (`capturedAt`,
-`source.identity` / `kind` / `media`, `locator`, `view`, `selection`,
-`revision`). VSCodian is the aggregator and may call this command;
-this command does not call VSCodian back. Copy Link for Agents still copies
-the same source-link text. See [docs/bridge-envelope.md](docs/bridge-envelope.md).
-
 ## Opening a location from another extension
 
 ```ts

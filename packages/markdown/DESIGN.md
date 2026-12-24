@@ -1457,16 +1457,7 @@ Keep the LLM Wiki clipboard wording (`formatMarkdownAgentReference`):
 - Available from the editor context menu, the selection menu and the
   command palette.
 
-### 17.1 Bridge envelope
-
-Copy Link for Agents still copies the text above and may open a chat. A
-separate `bridge` plugin publishes a versioned JSON envelope
-(`docs/bridge-envelope.md`) for the same selection and does not open a
-chat. Agent PDF Viewer stays a second extension: `vscodeEmbedPdf.bridge.envelope`
-is called only when that command is registered. The envelope is a workbench
-protocol, not note metadata, and it is not a shared Back/Forward history.
-
-### 17.2 Copy Link for Notes (`editor` plugin)
+### 17.1 Copy Link for Notes (`editor` plugin)
 
 **Copy Link for Notes** (`vscodian.markdown.copyLinkForNotes`) is the sibling
 for pasting into a note rather than an agent chat. It lives in the core

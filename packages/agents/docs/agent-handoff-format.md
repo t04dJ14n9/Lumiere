@@ -65,7 +65,7 @@ on a line of its own.
   clickable nor indexed as a PDF backlink.
 - No `Source:` / `Sources:` prefix, no PDF SHA-256 line, no cite
   instruction, and no region-image path on the clipboard. File revision
-  hashing remains on the structured bridge envelope / MCP side when needed.
+  hashing stays on the MCP side.
 - In the UI, Copy Link for Agents is only on the PDF webview context menu.
 
 ## Copy Link for Notes

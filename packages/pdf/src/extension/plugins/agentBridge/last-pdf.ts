@@ -1,12 +1,12 @@
 /**
  * Remembers PDF editors in recency order. When the user switches to another
  * editor (a note, an agent chat), no PDF is the active tab any more. The
- * plugin owns one long-lived instance shared by the envelope command and the
- * MCP server so a late MCP start still sees PDFs looked at earlier.
+ * plugin owns one long-lived instance for the MCP server, so a late MCP
+ * start still sees PDFs looked at earlier.
  *
  * Closing the latest pane must not fall back to an older insertion-order
  * panel: pick the newest still-open pane. That pane may have no selection;
- * AgentHandoff.envelope() then returns undefined rather than an older pane's
+ * AgentHandoff.snapshot() then returns undefined rather than an older pane's
  * selection.
  */
 import type * as vscode from "vscode";

@@ -9,19 +9,16 @@ export interface SelectionSnapshot {
   selection: PdfSelection;
   /** SHA-256 of the bytes the selection was made in. Not a hash of the selection. */
   sha256: string;
-  /** When the user made this selection. A repeat of the same selection keeps it. */
-  selectedAt: string;
   /** For a region: its PNG snapshot as a data URL, when the viewer rendered one. */
   image?: string;
   /** For text, selected or marked: how a note's link names its part on each page, when the viewer could say. */
   passages?: PagePassage[];
 }
 
-/** What a viewer's report carries beside the selection (see `SelectionReport`), and when it was made. */
+/** What a viewer's report carries beside the selection (see `SelectionReport`). */
 interface SelectionExtras {
   image?: string;
   passages?: PagePassage[];
-  now?: string;
 }
 
 /**
@@ -43,31 +40,19 @@ export class PdfSelectionState {
     return this.current;
   }
 
-  /**
-   * The viewer reported a selection (or none) in the bytes hashed `sha256`.
-   * `now` is the selection time. Repeating the same selection in the same
-   * bytes keeps the earlier time; a new selection or a new file hash does not.
-   */
+  /** The viewer reported a selection (or none) in the bytes hashed `sha256`. */
   set(
     selection: PdfSelection | undefined,
     sha256: string | undefined,
-    { image, passages, now = new Date().toISOString() }: SelectionExtras = {},
+    { image, passages }: SelectionExtras = {},
   ): void {
     if (!selection || !sha256) {
       this.current = undefined;
       return;
     }
-    const previous = this.current;
-    const selectedAt =
-      previous !== undefined &&
-      previous.sha256 === sha256 &&
-      JSON.stringify(previous.selection) === JSON.stringify(selection)
-        ? previous.selectedAt
-        : now;
     this.current = {
       selection,
       sha256,
-      selectedAt,
       ...(selection.kind === "region" && image ? { image } : {}),
       ...(namesPassages(selection) && passages ? { passages } : {}),
     };

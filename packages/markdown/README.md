@@ -58,9 +58,6 @@ profile as described in [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md#buil
   for pasting into another note. It only copies, and shows even when the
   agent bridge plugin or the Obsidian preset is off. The note must be inside
   a workspace folder.
-- **Copy Bridge Envelope** copies the
-  versioned JSON selection (`docs/bridge-envelope.md`). Agent PDF Viewer
-  is optional.
 - **Attachments** save dropped, pasted, and HTML-paste images into
   `files.attachmentFolder` under `YYYY-MM-DD HH.mm.ext` names with
   Markdown or WikiLink embeds from the Links settings.

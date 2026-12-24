@@ -4,7 +4,6 @@ import type {} from "../services";
 import { AGENT_BRIDGE_COMMAND_IDS } from "../../../shared/command-ids";
 import type { PdfTextReader } from "../../pdf-text/reader";
 import { createPdfTextReader } from "../../pdf-text/vscode";
-import { PdfEnvelopePublisher } from "./envelope";
 import { AgentHandoff } from "./handoff";
 import { LastPdf } from "./last-pdf";
 import manifest from "./manifest";
@@ -18,8 +17,7 @@ import { registerAgentBridge } from "./mcp/controller";
  *
  * Naming: the plugin is `agentBridge`, its service is `AgentHandoff`, and its
  * clipboard command is `copyLinkForAgent`; VSCodian uses the same
- * names. `vscodeEmbedPdf.bridge.envelope` is the Workbench v1 selection
- * envelope (docs/bridge-envelope.md), separate from that clipboard text.
+ * names.
  */
 export const agentBridgePlugin: Plugin = {
   name: manifest.id,
@@ -39,9 +37,6 @@ export const agentBridgePlugin: Plugin = {
     const context = ctx.extensionContext;
     const handoff = new AgentHandoff(() => ctx.regionSnapshots);
     const lastPdf = ctx.own(new LastPdf(panels), "last pdf");
-    const envelopes = new PdfEnvelopePublisher(handoff, {
-      panel: () => lastPdf.panel,
-    });
     ctx.own(
       vscode.commands.registerCommand(
         AGENT_BRIDGE_COMMAND_IDS.copyLinkForAgent,
@@ -55,12 +50,6 @@ export const agentBridgePlugin: Plugin = {
           return handoff.copyLinkForAgent(panel);
         },
       ),
-      "command",
-    );
-    ctx.own(
-      vscode.commands.registerCommand(AGENT_BRIDGE_COMMAND_IDS.envelope, () => {
-        return envelopes.publish();
-      }),
       "command",
     );
     ctx.own(

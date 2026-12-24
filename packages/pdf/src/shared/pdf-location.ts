@@ -201,11 +201,6 @@ export function parsePdfLocation(value: unknown): PdfLocation | undefined {
   };
 }
 
-/** A link to `location` in the PDF at `path` (a path or URL, used as given). */
-export function pdfLink(path: string, location: PdfLocation): string {
-  return `${path}#${formatLocationFragment(location)}`;
-}
-
 /**
  * The link in text a reader pasted: the `@path#page=N` locator Copy Link for
  * Agent writes first (the first one, if there are several), a bare link or

@@ -15,7 +15,7 @@ export interface BridgeDeps {
   panels: PdfPanels;
   /** PDF files and the files kept beside them. */
   files: VscodePdfFiles;
-  /** Plugin-owned tracker shared with the envelope command. */
+  /** Plugin-owned, so it outlives one server run. */
   lastPdf: LastPdf;
   handoff: AgentHandoff;
   backlinks: Pick<PdfBacklinkIndex, "hitsFor">;

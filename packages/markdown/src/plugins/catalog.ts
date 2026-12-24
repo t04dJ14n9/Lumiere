@@ -58,7 +58,6 @@ import outline from "./outline/manifest";
 import quickSwitcher from "./quickSwitcher/manifest";
 import wordCount from "./wordCount/manifest";
 import linkUpdates from "./linkUpdates/manifest";
-import bridge from "./bridge/manifest";
 import attachments from "./attachments/manifest";
 import scratch from "./scratch/manifest";
 import templates from "./templates/manifest";
@@ -118,7 +117,6 @@ export const features: readonly Manifest[] = inPluginOrder(
 export const workbenchFeatures: readonly Manifest[] = inPluginOrder(
   [
     backlinks,
-    bridge,
     ideContext,
     gitDiffEditor,
     linkUpdates,

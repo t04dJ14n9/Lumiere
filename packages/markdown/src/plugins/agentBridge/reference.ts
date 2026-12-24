@@ -2,7 +2,7 @@ import {
   formatMarkdownAgentReference,
   formatUriAgentReference,
 } from "../../shared/agent-reference";
-import { markdownHandoffText } from "../../shared/bridge/text";
+import { notePayload } from "@workshop/agents/handoff";
 
 /**
  * The LLM Wiki reference for lines of a note: `@notes/a.md#12-18`. The path
@@ -48,5 +48,5 @@ export function workspaceRelativePath(
  * reads the exact words without opening anything.
  */
 export function agentPayload(reference: string, text: string): string {
-  return markdownHandoffText(reference, text);
+  return notePayload(reference, text);
 }

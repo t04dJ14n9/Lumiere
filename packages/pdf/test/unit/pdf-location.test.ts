@@ -6,7 +6,6 @@ import {
   formatLocationFragment,
   parseLocationFragment,
   parsePdfLocation,
-  pdfLink,
 } from "../../src/shared/pdf-location";
 
 test("locations round-trip through RFC 8118 link fragments", () => {
@@ -17,10 +16,6 @@ test("locations round-trip through RFC 8118 link fragments", () => {
   assert.equal(
     formatLocationFragment(location),
     "page=3&viewrect=72,83,134.1,21",
-  );
-  assert.equal(
-    pdfLink("papers/my paper.pdf", { page: 2 }),
-    "papers/my paper.pdf#page=2",
   );
   assert.deepEqual(parseLocationFragment("#page=3&viewrect=72,83,134,21"), {
     page: 3,

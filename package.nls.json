@@ -1,5 +1,4 @@
 {
-  "command.vscodeEmbedPdf.bridge.envelope.title": "Selection Envelope",
   "command.vscodian.markdown.addAlias.title": "Add Alias",
   "command.vscodian.markdown.addCursorAbove.title": "Add Cursor Above",
   "command.vscodian.markdown.addCursorBelow.title": "Add Cursor Below",
@@ -10,8 +9,6 @@
   "command.vscodian.markdown.backlinks.sortByAlphabeticalReverse.title": "✓ File name (Z to A)",
   "command.vscodian.markdown.backlinks.sortByModifiedTime.title": "✓ Modified time (new to old)",
   "command.vscodian.markdown.backlinks.sortByModifiedTimeReverse.title": "✓ Modified time (old to new)",
-  "command.vscodian.markdown.bridge.copyEnvelope.title": "Copy Bridge Envelope",
-  "command.vscodian.markdown.bridge.envelope.title": "Bridge Envelope",
   "command.vscodian.markdown.changeSetting.title": "Change Setting…",
   "command.vscodian.markdown.clearFormatting.shortTitle": "Clear Formatting",
   "command.vscodian.markdown.clearFormatting.title": "Clear Formatting",
@@ -312,7 +309,6 @@
   "config.vscodian.markdown.plugins.attachments.enabled.description": "Save dropped, pasted, and HTML-paste images into the vault attachment folder with Obsidian-style embeds.",
   "config.vscodian.markdown.plugins.autoPair.enabled.description": "Close brackets, quotes and Markdown markers as you type, like Obsidian's Auto pair settings.",
   "config.vscodian.markdown.plugins.backlinks.enabled.description": "Backlinks view and status bar count for the active note or PDF, with unlinked mentions for a note.",
-  "config.vscodian.markdown.plugins.bridge.enabled.description": "Build a versioned selection envelope for an agent, from the note's selection or else the PDF's. This does not open a chat.",
   "config.vscodian.markdown.plugins.callouts.enabled.description": "Render callouts and remember their disclosure state per panel.",
   "config.vscodian.markdown.plugins.codeBlocks.enabled.description": "Highlight rendered and editable code fences; copy code.",
   "config.vscodian.markdown.plugins.cursorBridge.enabled.description": "In Cursor, Cmd/Ctrl+L opens Chat and Cmd/Ctrl+K opens Edit on the Live Preview selection.",

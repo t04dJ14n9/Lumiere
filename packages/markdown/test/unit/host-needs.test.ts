@@ -20,7 +20,6 @@ test("outside VS Code and Cursor, their settings are not offered", () => {
   for (const key of [
     "vscodian.markdown.plugins.cursorBridge.enabled",
     "vscodian.markdown.plugins.ideContext.enabled",
-    "vscodian.markdown.plugins.bridge.enabled",
     "vscodian.markdown.plugins.marp.enabled",
     "vscodian.markdown.marp.open",
     "vscodian.markdown.editor.reclaimTextEditor",
@@ -69,7 +68,6 @@ test("a plugin whose needs a host cannot meet stays off there, with nothing else
   const { switchesUnavailableIn } = await import("../../src/plugins/catalog");
   const off = switchesUnavailableIn([]);
   for (const id of [
-    "bridge",
     "cursorBridge",
     "gitBlame",
     "gitDiffEditor",

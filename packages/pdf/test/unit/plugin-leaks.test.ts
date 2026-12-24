@@ -129,7 +129,6 @@ test("catalog: the whole catalog starts and stops without leaving a registration
   for (const kind of [
     "customEditor:vscodian.pdf.viewer",
     "command:vscodian.pdf.copyLinkForAgent",
-    "command:vscodeEmbedPdf.bridge.envelope",
     "command:vscodian.pdf.copyMcpSetup",
   ]) {
     assert.ok(registered.includes(kind), kind);

@@ -504,7 +504,7 @@ extension host                                       webview (React, EmbedPDF + 
 Each product has plugins that deliver them. In Markdown: `agentBridge` (Copy Link
 for Agents, with `copyLinkForAgent.target` choosing Cursor's chat, VS Code's chat,
 Claude Code, Codex or only the clipboard), `ideContext` (Copy and Send IDE
-Context), `bridge` (a versioned JSON selection envelope) and `cursorBridge`
+Context) and `cursorBridge`
 (Cmd/Ctrl+L and K in Cursor). In VSCodian PDF: `agentBridge` (Copy Link for Agents,
 which only copies), `ideContext`, and an opt-in MCP server
 (`vscodian.pdf.agentBridge.enabled`, off by default: 127.0.0.1 only, a random
