@@ -5,6 +5,7 @@ import {
   holds,
   insideLinkTag,
   isAltEditLinkClick,
+  isWikiLink,
   placeOfClick,
 } from "../../../src/plugins/links/clicks";
 
@@ -164,4 +165,15 @@ test("the caret for a drawn link goes after the tag that opens it", () => {
   assert.equal(insideLinkTag(source, 0), source.indexOf("one"));
   assert.equal(insideLinkTag(source, 1), source.indexOf("two"));
   assert.equal(insideLinkTag(source, 2), 0);
+});
+
+test("a link says whether it is a wikilink, over what its class says", () => {
+  const link = (wiki: string | undefined) =>
+    ({
+      dataset: { wiki },
+      classList: { contains: () => true },
+    }) as unknown as HTMLElement;
+  assert.equal(isWikiLink(link("true")), true);
+  assert.equal(isWikiLink(link("false")), false);
+  assert.equal(isWikiLink(link(undefined)), true);
 });

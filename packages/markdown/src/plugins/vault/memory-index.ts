@@ -438,6 +438,7 @@ function isSameEntry(file: VaultFile, entry: FileEntry): boolean {
   return (
     file.uri === entry.uri &&
     file.mtime === entry.mtime &&
+    file.ctime === (entry.ctime || entry.mtime) &&
     file.size === entry.size &&
     Boolean(file.excluded) === Boolean(entry.excluded)
   );

@@ -80,6 +80,9 @@ function renderService({
   return {
     trusted,
     workspace,
+    async insertHtml(container, html) {
+      insertRenderedHtml(container, (await sanitizer)(html), trusted);
+    },
     into(container, source, context = {}) {
       const pass = createRenderPass({ container, source, context, passes });
       container.classList.add("markdown-rendered");

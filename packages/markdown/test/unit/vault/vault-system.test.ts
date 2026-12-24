@@ -228,7 +228,8 @@ test("vault-system stats the notes before the listing and the other files after 
             await gate;
           }
           statted.push(uri.path);
-          return { type: FileType.File, mtime: 7, size: uri.path.length };
+          const size = uri.path.length;
+          return { type: FileType.File, mtime: 7, ctime: 5, size };
         },
       },
     },
@@ -246,8 +247,8 @@ test("vault-system stats the notes before the listing and the other files after 
   assert.equal(image.statPending, true);
   const note = listing.files.find((file) => file.path === "Note.md")!;
   assert.deepEqual(
-    [note.mtime, note.size, note.statPending],
-    [7, 13, undefined],
+    [note.mtime, note.ctime, note.size, note.statPending],
+    [7, 5, 13, undefined],
   );
   // The other files' stats follow.
   release();
@@ -255,7 +256,13 @@ test("vault-system stats the notes before the listing and the other files after 
   assert.equal(stats.length, 201);
   assert.deepEqual(
     stats.find((file) => file.path === "image.png"),
-    { uri: "file:///repo/image.png", path: "image.png", mtime: 7, size: 15 },
+    {
+      uri: "file:///repo/image.png",
+      path: "image.png",
+      mtime: 7,
+      ctime: 5,
+      size: 15,
+    },
   );
   assert.equal(statted.length, 203);
 });

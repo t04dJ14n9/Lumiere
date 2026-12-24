@@ -34,6 +34,8 @@ export interface RenderPass {
 export interface RenderService {
   readonly trusted?: boolean;
   readonly workspace?: string;
+  /** Puts HTML that is not Markdown into `container`, sanitized the same way. */
+  insertHtml?(container: Element, html: string): Promise<void>;
   into(
     container: Element,
     source: string,

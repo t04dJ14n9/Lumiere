@@ -32,16 +32,10 @@ export const resourcesHost: Plugin<{ panel: PanelShell }> = {
           : atRevision(resource, note.ref, ctx);
       }),
     );
-    ctx.effect(() =>
-      ctx.rpc.handle(protocol, "bases", (params) =>
-        resources.baseSnapshot(
-          params.source === undefined || params.source === panel.document.uri
-            ? note.source
-            : params.source,
-          params.snapshot,
-        ),
-      ),
-    );
+    handleBaseRequests(ctx, resources, {
+      note,
+      documentUri: panel.document.uri,
+    });
     // Any change can change a base's entries (a note's properties, links
     // or backlinks); the index also resolves again after silent updates.
     const changed = () => resources.vaultChanged();
@@ -51,6 +45,38 @@ export const resourcesHost: Plugin<{ panel: PanelShell }> = {
     reportChangedFiles(ctx, resources);
   },
 };
+
+/** What a base asks for beyond loading files, each as the panel's note sees it. */
+function handleBaseRequests(
+  ctx: Context,
+  resources: NoteResources,
+  shown: { note: ReturnType<typeof noteRevision>; documentUri: string },
+): void {
+  const { note, documentUri } = shown;
+  ctx.effect(() =>
+    ctx.rpc.handle(protocol, "baseFiles", async (params) => {
+      await resources.readCanvases();
+      return resources.baseFileList(params.scope, params.snapshot);
+    }),
+  );
+  ctx.effect(() =>
+    ctx.rpc.handle(protocol, "bases", async (params) => {
+      await resources.readCanvases();
+      return resources.baseSnapshot(
+        params.source === undefined || params.source === documentUri
+          ? note.source
+          : params.source,
+        params.snapshot,
+      );
+    }),
+  );
+  ctx.effect(() =>
+    ctx.rpc.handle(protocol, "picture", async (params) => {
+      const image = await resources.picture(params.target, params.note);
+      return note.ref === undefined ? image : atRevision(image, note.ref, ctx);
+    }),
+  );
+}
 
 /**
  * Changes are gathered this long into one notice: a sync or a save that

@@ -6,6 +6,7 @@ export interface FileEntry {
   uri: string;
   path: string;
   mtime: number;
+  ctime?: number;
   size: number;
   excluded?: boolean;
 }
@@ -18,6 +19,7 @@ export function vaultFile(entry: FileEntry): VaultFile {
   const basename = dot > 0 ? name.slice(0, dot) : name;
   return {
     ...entry,
+    ctime: entry.ctime || entry.mtime,
     basename,
     extension,
   };

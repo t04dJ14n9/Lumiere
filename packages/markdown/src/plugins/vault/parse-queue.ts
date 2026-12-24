@@ -113,6 +113,7 @@ export class ParseQueue {
         this.options.snapshot.setFile(path, {
           uri: file.uri,
           mtime: file.mtime,
+          ctime: file.ctime,
           size: file.size,
           hash,
         });

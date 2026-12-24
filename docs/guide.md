@@ -120,7 +120,8 @@ To keep the VSCodian tree beside your files, follow these steps.
 - Images (with sizes, keyboard resizing and a viewer), audio and video.
 - PDFs: one page inline (`![[paper.pdf#page=3]]`) with page buttons and an
   Open button that opens the PDF in VSCodian PDF.
-- Obsidian Bases files (`![[tasks.base]]`) as table, card or list views.
+- Obsidian Bases files (`![[tasks.base]]`) as table, card or list views of
+  the vault's files.
 - Tweets written as images (`![](https://x.com/user/status/ID)`), in a
   trusted workspace.
 - A local HTML file is shown as a card whose Open button opens the page in

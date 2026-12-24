@@ -133,6 +133,15 @@ test("Moment's common tokens are written as Moment writes them", () => {
   );
 });
 
+test("weeks of the English locale start on Sunday and hold January 1 in week 1", () => {
+  const week = (year: number, month: number, day: number) =>
+    formatLocalDate(new Date(year, month - 1, day), "gggg-[W]ww w wo gg");
+  assert.equal(week(2025, 3, 4), "2025-W10 10 10th 25");
+  assert.equal(week(2024, 12, 29), "2025-W01 1 1st 25");
+  assert.equal(week(2024, 12, 28), "2024-W52 52 52nd 24");
+  assert.equal(week(2027, 1, 1), "2027-W01 1 1st 27");
+});
+
 test("tokens VSCodian cannot write are reported and written as they are", () => {
   for (const format of ["YYYYY", "YYYYYY", "z", "zz"]) {
     assert.notDeepEqual(unsupportedMomentTokens(format), [], format);
@@ -158,6 +167,7 @@ function file(path: string): VaultFile {
     basename: name.slice(0, dot),
     extension: name.slice(dot + 1),
     mtime: 0,
+    ctime: 0,
     size: 0,
     uri: `file:///vault/${path}`,
   };

@@ -533,7 +533,7 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
    block, or press its Edit button: the YAML shows; move away: the table.
    Change `table` to `cards`: the block shows cards. Embed `Hub` in another
    note: its block there still lists Hub's backlinks. Break the YAML (`views:
-   [`): the block says "Invalid base syntax". Open a note with no `base` block
+   [`): the block says "Unable to parse your base file". Open a note with no `base` block
    and no `.base` embed: the page fetches no Bases chunk (Developer Tools,
    Network).
 

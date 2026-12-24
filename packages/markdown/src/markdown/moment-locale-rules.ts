@@ -17,6 +17,12 @@ export interface WeekRule {
 export const ISO_WEEK: WeekRule = { start: 1, holds: 4 };
 export const ENGLISH_WEEK: WeekRule = { start: 0, holds: 1 };
 
+/** Languages without rules below whose weeks are not the English ones. */
+export const OTHER_WEEKS: Readonly<Record<string, WeekRule>> = {
+  "en-gb": ISO_WEEK,
+  hu: ISO_WEEK,
+};
+
 /** Names in calendar order, `_` between them; weekdays from Sunday. */
 export interface LocaleRules {
   week?: WeekRule;

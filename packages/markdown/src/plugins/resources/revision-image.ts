@@ -18,14 +18,14 @@ const IMAGE_TYPES: Readonly<Record<string, string>> = {
  * bytes inline, since the webview can only load files from disk. Anything
  * else, or an image the commit cannot give, keeps the working tree's URL.
  */
-export async function atRevision(
-  resource: Resource,
+export async function atRevision<Shown extends Resource>(
+  resource: Shown,
   ref: string,
   host: {
     git: Pick<GitAccess, "toGitUri">;
     workspace: Pick<HostWorkspace, "read">;
   },
-): Promise<Resource> {
+): Promise<Shown> {
   const type = IMAGE_TYPES[extensionOf(resource.source)];
   const revision = host.git.toGitUri(resource.source, ref);
   if (resource.kind !== "image" || !type || !revision) {

@@ -48,7 +48,8 @@ plugin disposal disposes all remaining passes.
 
 ## Services, events and settings
 
-Injects `markdown` and `editor`; provides `render`. Dispatches `render/preProcess` and
+Injects `markdown` and `editor`; provides `render` (`into` for Markdown,
+`insertHtml` for HTML that is not, both sanitized alike). Dispatches `render/preProcess` and
 `render/postProcess` serially, and `render/fence` with bail semantics. No commands
 or independent user settings. It declares `render/claimedHeight` (bail): Embeds
 asks which plugin draws a remote image link as a frame of its own and how tall

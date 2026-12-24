@@ -14,6 +14,8 @@ import type {
 export class MemoryFileSystem implements VaultFileSystem {
   readonly texts = new Map<string, string>();
   readonly mtimes = new Map<string, number>();
+  /** Created times, for the files that have one. */
+  readonly ctimes = new Map<string, number>();
   reads = 0;
   listings = 0;
   limit = Infinity;
@@ -39,6 +41,7 @@ export class MemoryFileSystem implements VaultFileSystem {
       uri: `memory:///vault/${path}`,
       path,
       mtime: this.mtimes.get(path)!,
+      ...(this.ctimes.has(path) && { ctime: this.ctimes.get(path)! }),
       size: this.texts.get(path)!.length,
     };
   }

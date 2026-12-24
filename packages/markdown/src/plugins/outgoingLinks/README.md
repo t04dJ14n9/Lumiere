@@ -66,8 +66,8 @@ each unlinked match with the previous and next source lines.
 Compared with Obsidian as read in Obsidian 1.16.2.
 
 - Extra here: a title button that sorts the same rows, and the mentioned notes,
-  by file name or modified time (created time is not in the index), and **Show
-  More Context**.
+  by file name or modified time (created-time sorts are not offered), and
+  **Show More Context**.
 - Unlinked mentions are grouped by the note mentioned, not one flat list, and
   have no **Link this file** button. Groups are ordered by each one's first
   mention.

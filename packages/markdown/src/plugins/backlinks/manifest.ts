@@ -19,7 +19,7 @@ export const config = Schema.object({
   ])
     .default("alphabetical")
     .description(
-      "Order of Linked and Unlinked mentions in the Backlinks view (Obsidian sortOrder). Created-time sorts are omitted: the vault index has mtime only.",
+      "Order of Linked and Unlinked mentions in the Backlinks view (Obsidian sortOrder). Created-time sorts are not offered.",
     ),
   extraContext: Schema.boolean()
     .default(false)

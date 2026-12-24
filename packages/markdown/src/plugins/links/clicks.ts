@@ -195,9 +195,8 @@ export function insideLinkTag(source: string, nth: number): number {
 }
 
 export function isWikiLink(link: HTMLElement): boolean {
-  return (
-    link.dataset.wiki === "true" || link.classList.contains("internal-link")
-  );
+  const { wiki } = link.dataset;
+  return wiki ? wiki === "true" : link.classList.contains("internal-link");
 }
 
 /**

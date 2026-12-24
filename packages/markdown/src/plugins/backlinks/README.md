@@ -75,8 +75,7 @@ first note or PDF is located.
   Obsidian sidebar pane. File lists
   honour Obsidian sortOrder for file name and modified time (title-bar
   cycle), names compared numerically as Obsidian compares them ("Note 2"
-  before "Note 10"); created-time sorts are omitted because the vault index stores
-  mtime only. "Show more context" matches Obsidian's extraContext (adjacent
+  before "Note 10"); created-time sorts are not offered. "Show more context" matches Obsidian's extraContext (adjacent
   lines; off by default; view title toggle +
   `vscodian.markdown.backlinks.extraContext`).
 - Reference-style links (`[text][ref]`) and Markdown links in

@@ -74,12 +74,14 @@ to write it literally.
   `files.newNoteTemplate` setting (links README), which works with Templates
   off and fills in only the date and time, in the display language, its weeks
   included (`src/markdown/moment-locale.ts`).
-- Names and weeks are English whatever Obsidian's language. Time zone names
-  (`z`) and years of five or six digits (`YYYYY`, `YYYYYY`) are not written:
-  Insert Template, Insert Current Date and Insert Current Time insert them as
-  written and a message names them, and a Bases embed whose `format("…")` uses
-  one says so above the view. A new note's template writes them as they are,
-  with no message. `templates.json` formats carry over whatever their tokens.
+- Templates write names and weeks in English whatever Obsidian's language (a
+  base's `format()` writes them in the display language, as a new note's
+  template does). Time zone names (`z`) and years of five or six digits
+  (`YYYYY`, `YYYYYY`) are not written: Insert Template, Insert Current Date and
+  Insert Current Time insert them as written and a message names them, and a
+  Bases embed whose `format("…")` uses one says so above the view. A new note's
+  template writes them as they are, with no message. `templates.json` formats
+  carry over whatever their tokens.
 - Works in VSCodian's editor only, not in VS Code's plain text editor.
 - Inserting into a note with unsaved changes ends its current undo group,
   like other edits made by commands.

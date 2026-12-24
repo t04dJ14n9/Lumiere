@@ -6,6 +6,8 @@ export interface VaultFile {
   basename: string;
   extension: string;
   mtime: number;
+  /** When the file was created; its modified time where the file system says none. */
+  ctime: number;
   size: number;
   uri: string;
   /**
@@ -109,9 +111,11 @@ export interface ListedFile {
   uri: string;
   path: string;
   mtime: number;
+  /** When the file was created; absent or 0 where the file system says none. */
+  ctime?: number;
   size: number;
   /**
-   * The file's time and size are not read yet (both 0): the listing's
+   * The file's times and size are not read yet (all 0): the listing's
    * `stats` brings them. A host may list files other than notes this way:
    * stating every file of a large repository delays the index.
    */

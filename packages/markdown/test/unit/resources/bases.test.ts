@@ -37,10 +37,15 @@ async function notePage(notes: Record<string, string>) {
   provideHostServices(host, fakeHost({}));
   host.provide("rpc", pair.host);
   host.provide("vault", vault);
+  // The files the host gave the page an address for.
+  const addressed: string[] = [];
   host.plugin(resourcesHost, {
     panel: {
       document: { uri: NOTE },
-      resource: (uri: string) => uri,
+      resource: (uri: string) => {
+        addressed.push(uri);
+        return uri;
+      },
     } as unknown as PanelShell,
   });
   const page = createRoot();
@@ -57,6 +62,8 @@ async function notePage(notes: Record<string, string>) {
   await Promise.all([host.settled(), page.settled()]);
   return {
     vault,
+    page,
+    addressed,
     resources: resources!,
     async dispose() {
       await page.dispose();
@@ -100,5 +107,55 @@ test("after a vault change a base block reads the changed notes", async () => {
 test("the page cannot ask for the notes of a base in a note it never showed", async () => {
   const page = await notePage({ "Note.md": "", "Secret.md": "" });
   await assert.rejects(page.resources.bases!(`${ROOT}/Secret.md`));
+  await page.dispose();
+});
+
+test("the host sends only the other files a base can use", async () => {
+  const page = await notePage({ "Note.md": "", "a.png": "", "b.pdf": "" });
+  const files = await page.resources.baseFiles!({ ext: "png" });
+  assert.deepEqual(
+    files.map((entry) => entry.path),
+    ["a.png"],
+  );
+  await page.dispose();
+});
+
+test("a load of other files running when a file changes is not shared after", async () => {
+  const page = await notePage({ "Note.md": "", "a.png": "" });
+  const baseFiles = page.resources.baseFiles!;
+  const first = baseFiles(true);
+  assert.equal(baseFiles(true), first);
+  page.page.emit("resources/changed");
+  const second = baseFiles(true);
+  assert.notEqual(second, first);
+  await Promise.all([first, second]);
+  await page.dispose();
+});
+
+test("backlinks follow a link added after they were first read", async () => {
+  const page = await notePage({ "Note.md": "", "A.md": "" });
+  await page.resources.bases!(NOTE);
+  page.vault.setMetadata("A.md", metadata("[[Note]]"));
+  const { thisEntry } = await page.resources.bases!(NOTE);
+  assert.deepEqual(thisEntry?.backlinks, ["A.md"]);
+  await page.dispose();
+});
+
+test("many rows naming one picture ask the host once", async () => {
+  const page = await notePage({ "Note.md": "", "img/cover.png": "" });
+  const picture = page.resources.picture!;
+  const rows = (folder: string) =>
+    Promise.all(
+      Array.from({ length: 300 }, (_, row) =>
+        picture("cover.png", `${folder}${row}.md`),
+      ),
+    );
+  await rows("Books/");
+  assert.equal(page.addressed.length, 1);
+  await rows("Books/");
+  assert.equal(page.addressed.length, 1);
+  // A link is found from its note's folder, so another folder asks again.
+  await rows("Films/");
+  assert.equal(page.addressed.length, 2);
   await page.dispose();
 });

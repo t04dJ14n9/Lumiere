@@ -13,6 +13,7 @@ const SAMPLE_ENTRIES: BaseNoteEntry[] = [
     basename: "Alpha",
     extension: "md",
     mtime: Date.parse("2026-10-20T12:00:00Z"),
+    ctime: Date.parse("2026-10-20T12:00:00Z"),
     size: 1200,
     frontmatter: {
       status: "done",
@@ -34,6 +35,7 @@ const SAMPLE_ENTRIES: BaseNoteEntry[] = [
     basename: "Beta",
     extension: "md",
     mtime: Date.parse("2026-10-21T12:00:00Z"),
+    ctime: Date.parse("2026-10-21T12:00:00Z"),
     size: 800,
     frontmatter: {
       status: "in-progress",
@@ -55,6 +57,7 @@ const SAMPLE_ENTRIES: BaseNoteEntry[] = [
     basename: "Scratch",
     extension: "md",
     mtime: Date.parse("2026-10-22T12:00:00Z"),
+    ctime: Date.parse("2026-10-22T12:00:00Z"),
     size: 300,
     frontmatter: {
       status: "todo",
@@ -115,7 +118,7 @@ views:
   );
   assert.deepEqual(
     evaluated.columns.map((c) => c.displayName),
-    ["name", "Status", "Unit Price", "label"],
+    ["file name", "Status", "Unit Price", "label"],
   );
   assert.deepEqual(evaluated.rows[0]!.cells["formula.unit_price"], {
     kind: "number",
@@ -149,7 +152,7 @@ views:
     filters:
       or:
         - 'file.hasLink("Roadmap") && categories.contains("ui")'
-        - 'file.name.matches(/^Bet/)'
+        - '/^Bet/.matches(file.name)'
     groupBy:
       property: status
       direction: ASC
@@ -198,7 +201,7 @@ function cellsOf(
   return Object.fromEntries(
     Object.entries(rows[0]!.cells).map(([id, cell]) => [
       id.replace("formula.", ""),
-      "value" in cell ? cell.value : cell.kind === "duration" ? cell.ms : null,
+      "value" in cell ? cell.value : null,
     ]),
   );
 }
@@ -235,15 +238,15 @@ test("Bases dates and times are the user's local ones", () => {
       new Date(2026, 2, 2, 7, 30).getTime(),
     );
     assert.deepEqual(cells, {
-      due: "2026-03-02 09:00",
+      due: "2026-03-02T09:00:00",
       hour: 9,
       time: "09:00:00",
       day: "2026-03-02",
       format: "2026-03-02 09:00 +08:00",
-      again: "2026-03-02 09:00",
+      again: "2026-03-02T09:00:00",
       today: "2026-03-02",
       isToday: true,
-      now: "2026-03-02 07:30",
+      now: "2026-03-02T07:30:00",
     });
   });
 });
@@ -330,13 +333,13 @@ test("Bases replace() and split() take regular expressions, and split() a count"
   });
 });
 
-test("Bases number functions read a duration as milliseconds", () => {
+test("Bases counts days from a duration's fields, not by dividing it", () => {
   inTimeZone("UTC", () => {
     const cells = cellsOf(
       {
-        round: '((date("2026-03-05") - today()) / 86400000).round(0)',
-        floor: '(duration("36h") / 3600000).floor()',
-        fixed: '(duration("36h") / 86400000).toFixed(2)',
+        round: '(date("2026-03-05") - today()).days.round()',
+        floor: 'duration("36h").hours.floor()',
+        fixed: 'duration("36h").days.toFixed(2)',
       },
       {},
       Date.parse("2026-03-02T12:00:00Z"),
@@ -362,9 +365,9 @@ test("Bases durations stay durations when added, scaled and divided", () => {
     assert.deepEqual(cells, {
       times: "2026-03-04",
       half: "2026-03-04",
-      middle: "2026-03-05",
+      middle: "2026-03-05T00:00:00",
       sum: "2026-03-10",
-      less: 6 * 86_400_000,
+      less: "6 days",
       byZero: null,
     });
   });

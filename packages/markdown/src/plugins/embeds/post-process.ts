@@ -236,9 +236,9 @@ class EmbedPass implements PassEmbeds {
         node,
         target,
         resource,
+        from: this.options,
         wiki,
         signal: this.lives.signal(node),
-        isActive: () => this.isActive,
       });
     } else if (resource.kind === "html") {
       this.showHtml(node, target, wiki);

@@ -9,7 +9,6 @@
   "Always Delete": "始终删除",
   "Always Update": "始终更新",
   "Attachments need a vault: open this note from one.": "附件需要仓库：请从仓库中打开此笔记。",
-  "Base file must be a YAML mapping.": "Base 文件必须是 YAML 映射。",
   "Both sides resolve to the same URI": "两侧解析为同一个 URI",
   "Cannot show the text editor for export.": "无法显示用于导出的文本编辑器。",
   "Change Setting…": "更改设置…",

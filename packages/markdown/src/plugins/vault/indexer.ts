@@ -235,14 +235,7 @@ export class VaultIndexer {
     const cached = Object.entries(this.snapshot.files);
     await inSlicesBatch(cached, (batch) =>
       this.index.addFiles(
-        batch.map(([path, file]) =>
-          this.entry({
-            uri: file.uri,
-            path,
-            mtime: file.mtime,
-            size: file.size,
-          }),
-        ),
+        batch.map(([path, file]) => this.entry({ ...file, path })),
       ),
     );
     await inSlices(cached, ([path, file]) => {
@@ -321,6 +314,11 @@ export class VaultIndexer {
       this.drained();
     }
     await lateStats;
+    // The late stats changed files without events: what was read from the
+    // index since it settled (a base's rows) has no times or sizes for them.
+    if (listing.stats && !this.disposed && this.queue.isIdle) {
+      this.drained();
+    }
   }
 
   /** Late stats of files still listed, added without events as the listing's are. */
@@ -446,6 +444,7 @@ export class VaultIndexer {
       uri: file.uri,
       path: file.path,
       mtime: known?.mtime ?? file.mtime,
+      ctime: known?.ctime ?? file.ctime ?? 0,
       size: known?.size ?? file.size,
       excluded: this.isExcluded(file.path),
     };

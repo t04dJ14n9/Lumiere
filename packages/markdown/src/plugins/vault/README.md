@@ -16,13 +16,18 @@ unsaved text replaces the file on disk. Each panel's half provides `vault`,
 the shared index of its note's vault. A note opened from Git history (a
 `git:` URI) has the vault of the file the URI names.
 
+Each file has its size, its modified time and the time it was created, from
+the host's file stats; where a file system gives no created time it is the
+modified one.
+
 In VS Code a listing stats only the notes before it returns: their time and
 size decide which parses the snapshot can reuse. The other files, most of a
-code repository, are listed with `statPending` (time and size 0), so links to
+code repository, are listed with `statPending` (times and size 0), so links to
 them resolve at once, and their stats follow in the listing's `stats`
-(`late-stats.ts`); until then a file the snapshot knows keeps its cached time
-and size, and a file event reported meanwhile wins over the late stat. The
-Node hosts still stat every file in the listing. A new time or size of a file
+(`late-stats.ts`), after which the index says it has resolved again; until
+then a file the snapshot knows keeps its cached time and size, and a file
+event reported meanwhile wins over the late stat. The Node hosts still stat
+every file in the listing. A new time or size of a file
 that is not a note does not by itself write the snapshot; the next save, at the
 latest the one on disposal, carries it. An edited note writes it after 30
 seconds, not 2, because a write lists every file of the vault.

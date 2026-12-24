@@ -284,7 +284,8 @@ async function listedFile(
     if (!(stat.type & vscode.FileType.File)) {
       return undefined;
     }
-    return { uri: uri.toString(), path, mtime: stat.mtime, size: stat.size };
+    const { mtime, ctime, size } = stat;
+    return { uri: uri.toString(), path, mtime, ctime, size };
   } catch {
     return undefined;
   }

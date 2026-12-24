@@ -59,6 +59,7 @@ function registerBaseFences(ctx: Context): void {
       text: fence.source,
       source: pass.documentUri,
       resources: ctx.resources,
+      render: ctx.render,
       signal: drawn.signal,
       measure: () => pass.measure(),
       formatDate: dateDisplay(ctx),

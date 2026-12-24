@@ -20,9 +20,10 @@ import {
   localShortestWeekday,
   localWeekday,
   monthFollowsDay,
+  weekRule,
   type MonthContext,
 } from "./moment-locale";
-import { ENGLISH_WEEK, ISO_WEEK, type WeekRule } from "./moment-locale-rules";
+import { ISO_WEEK } from "./moment-locale-rules";
 
 const MONTHS = [
   "January",
@@ -262,7 +263,8 @@ function weekToken(fields: DateFields, token: string): string | undefined {
     return undefined;
   }
   const isIso = /^[WG]/.test(token);
-  const { year, week } = weekOf(fields, isIso ? ISO_WEEK : weekRule(fields));
+  const rule = isIso ? ISO_WEEK : weekRule(fields.language);
+  const { year, week } = weekOf(fields, rule);
   if (/^g/i.test(token)) {
     return token.length === 2 ? pad(year % 100) : pad(year, token.length);
   }
@@ -270,12 +272,6 @@ function weekToken(fields: DateFields, token: string): string | undefined {
     return ordinal(fields, week, token);
   }
   return pad(week, token.length);
-}
-
-function weekRule(fields: DateFields): WeekRule {
-  const language = otherLanguage(fields);
-  const rules = language === undefined ? undefined : localeRules(language);
-  return rules?.week ?? ENGLISH_WEEK;
 }
 
 function monthToken(
@@ -327,7 +323,7 @@ function dayToken(fields: DateFields, token: string): string | undefined {
       return String(fields.weekday || 7);
     case "e":
       // The weekday counted from the language's first one.
-      return String((fields.weekday - weekRule(fields).start + 7) % 7);
+      return String((fields.weekday - weekRule(fields.language).start + 7) % 7);
     default:
       return undefined;
   }

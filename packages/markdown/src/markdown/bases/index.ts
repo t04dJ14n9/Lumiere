@@ -1,3 +1,5 @@
+export { fileDestination, shownName } from "./link-resolver";
+export { linkLabel } from "./text";
 export type {
   BaseCellValue,
   BaseColumn,
@@ -10,7 +12,6 @@ export type {
   BasePropertyConfig,
   BaseSortRule,
   BaseViewConfig,
-  BaseViewType,
 } from "./types";
 export {
   normalizePropertyId,

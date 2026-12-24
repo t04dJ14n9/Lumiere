@@ -1,7 +1,7 @@
 import { stemOf } from "../../shared/vault-path";
 import { NAME_ORDER } from "../../shared/name-order";
 
-/** Obsidian BacklinkView.sortOrder values we can honour (vault index has mtime, not ctime). */
+/** The Obsidian BacklinkView.sortOrder values offered: all but the created-time ones. */
 export const SORT_ORDERS = [
   "alphabetical",
   "alphabeticalReverse",

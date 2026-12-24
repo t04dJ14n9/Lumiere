@@ -940,7 +940,7 @@ Multi-root workspaces have one index per vault.
 ```ts
 interface VaultIndex {
   readonly root: Uri;
-  files(): readonly VaultFile[];                       // path, basename, extension, mtime, size
+  files(): readonly VaultFile[];                       // path, basename, extension, mtime, ctime, size
   metadata(path: string): NoteMetadata | undefined;    // §10.2
   resolveLink(linktext: string, sourcePath: string): VaultFile | undefined;
   resolveLinkCandidates(linktext: string, sourcePath: string): readonly VaultFile[];
@@ -957,7 +957,7 @@ interface VaultIndex {
 
 - Files: a flat path map plus `uniqueFileLookup` (lower-case basename →
   files), updated on create, delete and rename.
-- Metadata: `{ path → { mtime, size, hash } }` and `{ hash → NoteMetadata }`.
+- Metadata: `{ path → { mtime, ctime, size, hash } }` and `{ hash → NoteMetadata }`.
   An unchanged hash is not parsed again.
 - Parsing runs in `dist/workers/vault.cjs` (`worker_threads`), one file in
   flight, receiving the text as a transferable buffer. The host is never

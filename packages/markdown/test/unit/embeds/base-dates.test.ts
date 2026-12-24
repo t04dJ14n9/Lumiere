@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   renderCellValue,
   type RenderEnv,
-} from "../../../src/plugins/embeds/base-embed-views";
+} from "../../../src/plugins/embeds/base-values";
 
 interface Drawn {
   textContent: string;

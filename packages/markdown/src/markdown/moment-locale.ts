@@ -6,7 +6,13 @@
  * Node APIs.
  */
 
-import { LOCALE_RULES, type LocaleRules } from "./moment-locale-rules";
+import {
+  ENGLISH_WEEK,
+  LOCALE_RULES,
+  OTHER_WEEKS,
+  type LocaleRules,
+  type WeekRule,
+} from "./moment-locale-rules";
 
 const TIME = { hour: "numeric", minute: "2-digit" } as const;
 const DATE = { year: "numeric", month: "numeric", day: "numeric" } as const;
@@ -32,6 +38,12 @@ const FORMAT_TOKENS = ["LT", "LTS", "L", "LL", "LLL", "LLLL"];
 
 export function localeRules(language: string): LocaleRules | undefined {
   return LOCALE_RULES[language.toLowerCase()];
+}
+
+/** Where the language's weeks start, for `w`, `gg` and `e`. */
+export function weekRule(language = "en"): WeekRule {
+  const other = OTHER_WEEKS[language.toLowerCase()];
+  return localeRules(language)?.week ?? other ?? ENGLISH_WEEK;
 }
 
 function formatter(

@@ -13,8 +13,14 @@ import {
 import type { VaultChange, VaultFile, VaultIndex } from "../vault/api";
 import { RecentlyUsed } from "../../shared/recently-used";
 import type { Resource, Resources } from "./api";
-import { BaseSnapshots, type BaseSnapshotReply } from "./base-snapshot";
+import {
+  BaseSnapshots,
+  type BaseFilesReply,
+  type BaseSnapshotReply,
+} from "./base-snapshot";
+import type { FileScope } from "../../markdown/bases/file-scope";
 import { containedResource, contains } from "./containment";
+import { VaultCanvases } from "./canvas-links";
 
 interface ResourceOptions {
   source: string;
@@ -45,11 +51,15 @@ export class NoteResources implements Resources {
   /** The files the page loaded, by vault path: their URIs. */
   private readonly shown = new RecentlyUsed<string, string>(SHOWN_LIMIT);
   private readonly snapshots: BaseSnapshots;
+  private readonly canvases: VaultCanvases;
   /** The disk check running now, shared by callers (see `takeFoundOnDisk`). */
   private pendingDiskCheck: Promise<boolean> | undefined;
   constructor(private readonly options: ResourceOptions) {
     this.known = new Set([options.source]);
-    this.snapshots = new BaseSnapshots(options.vault);
+    this.canvases = new VaultCanvases(options.vault, (uri) =>
+      options.host.workspace.read(uri),
+    );
+    this.snapshots = new BaseSnapshots(options.vault, this.canvases);
   }
 
   async authorize(source: string): Promise<void> {
@@ -64,6 +74,11 @@ export class NoteResources implements Resources {
   /** The vault changed: base embeds need a new snapshot. */
   vaultChanged(): void {
     this.snapshots.invalidate();
+  }
+
+  /** Reads the canvases' links, which a base's snapshot holds. */
+  readCanvases(): Promise<void> {
+    return this.canvases.refresh();
   }
 
   /**
@@ -81,6 +96,34 @@ export class NoteResources implements Resources {
     );
   }
 
+  /**
+   * The files of `scope` that are not notes, for a page that holds version
+   * `snapshot` of that list.
+   */
+  baseFileList(scope: FileScope, snapshot?: number): BaseFilesReply {
+    return this.snapshots.files(scope, snapshot);
+  }
+
+  /**
+   * The picture `target` names in the file at the vault path `note`: that
+   * very path, or what a link there resolves to. A base's card covers, and the
+   * pictures of its `image()` and `html()` values.
+   */
+  async picture(
+    target: string,
+    note: string,
+  ): Promise<Resource & { kind: "image" }> {
+    const { vault } = this.options;
+    // A file's own path holds any `#` of its name.
+    const file = vault.file(target) ?? vault.resolveLink(target, note);
+    if (!file || resourceKind(file.path) !== "image") {
+      throw new Error("Resource not found");
+    }
+    this.shown.set(file.path, file.uri);
+    const url = await this.versionedUrl(file.uri);
+    return { kind: "image", source: file.uri, url };
+  }
+
   async load(
     target: string,
     source = this.options.source,
@@ -91,7 +134,7 @@ export class NoteResources implements Resources {
     if (isNonVaultResource(target, syntax)) {
       throw new Error("Resource must be a vault link");
     }
-    const { vault, resourceUrl } = this.options;
+    const { vault } = this.options;
     const link = { target, source, syntax };
     const file =
       this.locate(link) ??
@@ -103,7 +146,7 @@ export class NoteResources implements Resources {
     }
     this.missing.delete(linkKey(link));
     this.shown.set(file.path, file.uri);
-    const stat = await this.containedStat(file.uri);
+    const url = await this.versionedUrl(file.uri);
     const kind = resourceKind(file.path);
     const text =
       kind === "note" || kind === "base"
@@ -112,17 +155,18 @@ export class NoteResources implements Resources {
     if (kind === "note" || kind === "base") {
       this.known.add(file.uri);
     }
-    const baseSnapshot =
-      kind === "base"
-        ? this.snapshots.reply(vaultPath(vault.root, source), snapshot)
-        : undefined;
+    let baseSnapshot: BaseSnapshotReply | undefined;
+    if (kind === "base") {
+      await this.readCanvases();
+      baseSnapshot = this.snapshots.reply(
+        vaultPath(vault.root, source),
+        snapshot,
+      );
+    }
     return {
       kind,
       source: file.uri,
-      url: (() => {
-        const base = resourceUrl(file.uri);
-        return `${base}${base.includes("?") ? "&" : "?"}v=${stat.mtime}`;
-      })(),
+      url,
       ...(text === undefined ? {} : { text }),
       ...(baseSnapshot ?? {}),
     };
@@ -307,6 +351,13 @@ export class NoteResources implements Resources {
     }
   }
 
+  /** The webview's address of a contained file, new after each change of it. */
+  private async versionedUrl(uri: string): Promise<string> {
+    const { mtime } = await this.containedStat(uri);
+    const base = this.options.resourceUrl(uri);
+    return `${base}${base.includes("?") ? "&" : "?"}v=${mtime}`;
+  }
+
   private async containedStat(source: string) {
     const { host, vault } = this.options;
     const { workspace } = host;
@@ -381,5 +432,6 @@ export function resourceKind(path: string): Resource["kind"] {
   if (isHtmlPath(path)) {
     return "html";
   }
-  return mediaKind(path) ?? "file";
+  // A link target's `#` starts a fragment; a vault path's is part of its name.
+  return mediaKind(extensionOf(path)) ?? "file";
 }

@@ -1,6 +1,7 @@
 import { unsupportedMomentTokens } from "../moment-format";
-import { parseExpr, type ExprNode } from "./ast";
-import type { BaseDefinition, BaseFilter } from "./types";
+import { tryParseExpr, type ExprNode } from "./ast";
+import { filterExpressions } from "./syntax-problems";
+import type { BaseDefinition } from "./types";
 import { t } from "@workshop/l10n";
 
 /**
@@ -14,7 +15,7 @@ export function unsupportedBaseDateTokens(
 ): string[] {
   const tokens = new Set<string>();
   for (const expression of baseExpressions(definition)) {
-    for (const pattern of formatPatterns(safeParse(expression))) {
+    for (const pattern of formatPatterns(tryParseExpr(expression))) {
       unsupportedMomentTokens(pattern).forEach((token) => tokens.add(token));
     }
   }
@@ -27,23 +28,6 @@ function baseExpressions(definition: BaseDefinition): string[] {
     ...filterExpressions(definition.filters),
     ...definition.views.flatMap((view) => filterExpressions(view.filters)),
   ];
-}
-
-function filterExpressions(filter: BaseFilter | undefined): string[] {
-  if (!filter) {
-    return [];
-  }
-  return filter.kind === "expr"
-    ? [filter.expr]
-    : filter.items.flatMap(filterExpressions);
-}
-
-function safeParse(expression: string): ExprNode | undefined {
-  try {
-    return parseExpr(expression);
-  } catch {
-    return undefined;
-  }
 }
 
 /** The literal patterns of the `.format(…)` calls in an expression. */

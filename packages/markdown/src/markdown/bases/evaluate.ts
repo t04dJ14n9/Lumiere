@@ -1,30 +1,22 @@
+import { t } from "@workshop/l10n";
+import { Budget } from "./budget";
+import { toCellValue } from "./cells";
+import type { EvalContext } from "./context";
 import { entryResolver } from "./link-resolver";
 import { normalizePropertyId, resolveDisplayName } from "./parse";
-import {
-  createEvalContext,
-  evalFilter,
-  evalPropertyById,
-  type EvalContext,
-} from "./runtime";
+import { groupRows, isColumn, rowValue, sortRows, type Row } from "./rows";
+import { createEvalContext, evalFilter } from "./runtime";
+import { summarize } from "./summaries";
+import { syntaxProblems } from "./syntax-problems";
 import type {
   BaseColumn,
   BaseDefinition,
-  BaseEvaluatedGroup,
   BaseEvaluatedRow,
   BaseEvaluatedView,
   BaseFilter,
   BaseNoteEntry,
-  BaseSortRule,
   BaseViewConfig,
 } from "./types";
-import {
-  compareRuntimeVals,
-  isEmptyVal,
-  toCellValue,
-  toNumberVal,
-  toStringVal,
-  type RuntimeVal,
-} from "./values";
 
 export interface EvaluateBaseOptions {
   thisEntry?: BaseNoteEntry;
@@ -47,147 +39,60 @@ export function selectBaseView(
   return definition.views.find((v) => v.name.toLowerCase() === lower);
 }
 
-function combineFilters(
+/** The filter without its empty groups. */
+function withoutEmptyGroups(filter: BaseFilter): BaseFilter | undefined {
+  if (filter.kind === "expr") {
+    return filter;
+  }
+  const items = filter.items.flatMap((item) => withoutEmptyGroups(item) ?? []);
+  return items.length > 0 ? { ...filter, items } : undefined;
+}
+
+/**
+ * The global and the view's filters, which must both hold. An empty `or` on
+ * its own matches nothing; where there are both, empty groups do not count.
+ */
+export function combineFilters(
   first?: BaseFilter,
   second?: BaseFilter,
 ): BaseFilter | undefined {
-  if (first && second) {
-    return { kind: "and", items: [first, second] };
+  if (!first || !second) {
+    return first ?? second;
   }
-  return first ?? second;
+  return {
+    kind: "and",
+    items: [first, second].flatMap((f) => withoutEmptyGroups(f) ?? []),
+  };
 }
 
-interface InternalRow {
-  entry: BaseNoteEntry;
-  ctx: EvalContext;
-  rawCells: Map<string, RuntimeVal>;
-  row: BaseEvaluatedRow;
-}
-
-function getRawCell(row: InternalRow, propId: string): RuntimeVal {
-  const normalized = normalizePropertyId(propId);
-  const existing = row.rawCells.get(normalized);
-  if (existing) {
-    return existing;
-  }
-  const val = evalPropertyById(normalized, row.ctx);
-  row.rawCells.set(normalized, val);
-  row.row.cells[normalized] = toCellValue(val);
-  return val;
-}
-
-function sortInternalRows(rows: InternalRow[], rules: BaseSortRule[]): void {
-  const effectiveRules: BaseSortRule[] =
-    rules.length > 0 ? rules : [{ property: "file.name", direction: "ASC" }];
-  rows.sort((a, b) => {
-    for (const rule of effectiveRules) {
-      const cmp = compareRuntimeVals(
-        getRawCell(a, rule.property),
-        getRawCell(b, rule.property),
-      );
-      if (cmp !== 0) {
-        return rule.direction === "DESC" ? -cmp : cmp;
+/** The files the filter keeps; one a filter fails on is left out. */
+function matchingRows(
+  filter: BaseFilter | undefined,
+  entries: BaseNoteEntry[],
+  run: {
+    context(entry: BaseNoteEntry): EvalContext;
+    problems: Set<string>;
+  },
+): Row[] {
+  const rows: Row[] = [];
+  for (const entry of entries) {
+    // An excluded file is found by links and can be `this`, but is no row.
+    if (entry.excluded) {
+      continue;
+    }
+    const ctx = run.context(entry);
+    try {
+      if (filter && !evalFilter(filter, ctx)) {
+        continue;
       }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      run.problems.add(t("Failed to evaluate a filter: {0}", message));
+      continue;
     }
-    return a.entry.basename.localeCompare(b.entry.basename, undefined, {
-      numeric: true,
-      sensitivity: "base",
-    });
-  });
-}
-
-function buildGroups(
-  rows: InternalRow[],
-  groupBy?: BaseSortRule,
-): BaseEvaluatedGroup[] {
-  if (!groupBy) {
-    return [{ rows: rows.map((r) => r.row) }];
+    rows.push({ entry, ctx, values: new Map() });
   }
-  const bucketMap = new Map<
-    string,
-    { rawKey: RuntimeVal; group: BaseEvaluatedGroup }
-  >();
-  for (const item of rows) {
-    const rawKey = getRawCell(item, groupBy.property);
-    const keyId = `${rawKey.kind}:${toStringVal(rawKey).toLowerCase()}`;
-    let bucket = bucketMap.get(keyId);
-    if (!bucket) {
-      bucket = {
-        rawKey,
-        group: { key: toCellValue(rawKey), rows: [] },
-      };
-      bucketMap.set(keyId, bucket);
-    }
-    bucket.group.rows.push(item.row);
-  }
-  const buckets = [...bucketMap.values()];
-  buckets.sort((a, b) => {
-    const cmp = compareRuntimeVals(a.rawKey, b.rawKey);
-    return groupBy.direction === "DESC" ? -cmp : cmp;
-  });
-  return buckets.map((b) => b.group);
-}
-
-function computeSummaryValue(name: string, values: RuntimeVal[]): string {
-  const lower = name.trim().toLowerCase();
-  if (lower === "empty") {
-    return String(values.filter((v) => isEmptyVal(v)).length);
-  }
-  if (lower === "filled") {
-    return String(values.filter((v) => !isEmptyVal(v)).length);
-  }
-  if (lower === "checked") {
-    return String(values.filter((v) => v.kind === "boolean" && v.value).length);
-  }
-  if (lower === "unchecked") {
-    return String(
-      values.filter((v) => v.kind !== "boolean" || !v.value).length,
-    );
-  }
-  if (lower === "unique") {
-    const set = new Set(
-      values
-        .filter((v) => !isEmptyVal(v))
-        .map((v) => toStringVal(v).toLowerCase()),
-    );
-    return String(set.size);
-  }
-  return computeNumericSummary(lower, values);
-}
-
-function computeNumericSummary(lower: string, values: RuntimeVal[]): string {
-  const nums = values
-    .map((v) => toNumberVal(v))
-    .filter((n) => Number.isFinite(n));
-  if (nums.length === 0) {
-    return lower === "sum" ? "0" : "";
-  }
-  if (lower === "sum") {
-    return formatNumber(nums.reduce((a, b) => a + b, 0));
-  }
-  if (lower === "average" || lower === "mean") {
-    return formatNumber(nums.reduce((a, b) => a + b, 0) / nums.length);
-  }
-  if (lower === "min" || lower === "earliest") {
-    return formatNumber(Math.min(...nums));
-  }
-  if (lower === "max" || lower === "latest") {
-    return formatNumber(Math.max(...nums));
-  }
-  if (lower === "median") {
-    const sorted = [...nums].sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    const val =
-      sorted.length % 2 === 0
-        ? (sorted[mid - 1]! + sorted[mid]!) / 2
-        : sorted[mid]!;
-    return formatNumber(val);
-  }
-  return "";
-}
-
-function formatNumber(n: number): string {
-  return String(Math.round(n * 100) / 100);
+  return rows;
 }
 
 export function evaluateBaseView(
@@ -197,55 +102,82 @@ export function evaluateBaseView(
   options: EvaluateBaseOptions = {},
 ): BaseEvaluatedView {
   const nowMs = options.nowMs ?? Date.now();
-  const filter = combineFilters(definition.filters, view.filters);
-  const columns: BaseColumn[] = view.order.map((rawId) => {
-    const id = normalizePropertyId(rawId);
-    return {
-      id,
-      displayName: resolveDisplayName(id, definition.properties),
-    };
-  });
+  const budget = new Budget(entries.length);
   const resolve = entryResolver(entries);
-  const matched: InternalRow[] = [];
-  for (const entry of entries) {
-    const ctx = createEvalContext({
+  const context = (entry: BaseNoteEntry): EvalContext =>
+    createEvalContext({
       entry,
       ...(options.thisEntry && { thisEntry: options.thisEntry }),
       formulas: definition.formulas,
       nowMs,
-      resolveLink: (linktext) => resolve(linktext, entry.path),
+      budget,
+      resolveLink: (linktext, from) => resolve(linktext, from ?? entry.path),
     });
-    if (filter && !evalFilter(filter, ctx)) {
-      continue;
-    }
-    const item: InternalRow = {
-      entry,
-      ctx,
-      rawCells: new Map(),
-      row: { entry, cells: {} },
-    };
-    for (const col of columns) {
-      getRawCell(item, col.id);
-    }
-    matched.push(item);
+  const problems = new Set(syntaxProblems(definition, view));
+  const matched = matchingRows(
+    combineFilters(definition.filters, view.filters),
+    entries,
+    { context, problems },
+  );
+  sortRows(matched, view.sort, definition);
+  const shown =
+    view.limit === undefined ? matched : matched.slice(0, view.limit);
+  const columns: BaseColumn[] = view.order
+    .map(normalizePropertyId)
+    .filter((id) => isColumn(id, definition))
+    .map((id) => ({
+      id,
+      displayName: resolveDisplayName(id, definition.properties),
+    }));
+  const summaryOf = (rows: Row[]) => summaries(definition, view, rows);
+  // What each row is read for: its columns, and a card's cover.
+  const read = new Set(columns.map(({ id }) => id));
+  if (view.image !== undefined) {
+    read.add(view.image);
   }
-  const totalMatches = matched.length;
-  sortInternalRows(matched, view.sort);
-  const limited =
-    view.limit !== undefined ? matched.slice(0, view.limit) : matched;
-  const groups = buildGroups(limited, view.groupBy);
-  const summaries: Record<string, string> = {};
-  for (const [propId, summaryType] of Object.entries(view.summaries)) {
-    const colId = normalizePropertyId(propId);
-    const values = limited.map((item) => getRawCell(item, colId));
-    summaries[colId] = computeSummaryValue(summaryType, values);
-  }
+  const rowsShown = new Map(shown.map((row) => [row, drawRow(row, read)]));
+  const groups = view.groupBy
+    ? groupRows(shown, view.groupBy).map((group) => ({
+        key: toCellValue(group.key, group.rows[0]!.ctx),
+        rows: group.rows.map((row) => rowsShown.get(row)!),
+        summaries: summaryOf(group.rows),
+      }))
+    : [{ rows: [...rowsShown.values()] }];
   return {
     view,
     columns,
-    rows: limited.map((r) => r.row),
+    rows: [...rowsShown.values()],
     groups,
-    summaries,
-    totalMatches,
+    summaries: summaryOf(shown),
+    totalMatches: matched.length,
+    problems: [...problems],
   };
+}
+
+function drawRow(row: Row, read: ReadonlySet<string>): BaseEvaluatedRow {
+  const cells = Array.from(read, (id) => [
+    id,
+    toCellValue(rowValue(row, id), row.ctx),
+  ]);
+  return { entry: row.entry, cells: Object.fromEntries(cells) };
+}
+
+/** Each summarized column's result over `rows`, as text. */
+function summaries(
+  definition: BaseDefinition,
+  view: BaseViewConfig,
+  rows: Row[],
+): Record<string, string> {
+  const [first] = rows;
+  if (!first) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(view.summaries).map(([property, name]) => {
+      const id = normalizePropertyId(property);
+      const values = rows.map((row) => rowValue(row, id));
+      const request = { name, values, formulas: definition.summaries };
+      return [id, summarize(request, first.ctx)];
+    }),
+  );
 }
