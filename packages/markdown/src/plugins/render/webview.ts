@@ -143,14 +143,10 @@ function executeRenderPass({
     if (context.signal?.aborted) {
       return pass.dispose().then(() => pass);
     }
-    insertRenderedHtml(
-      container,
-      ctx.markdown.renderer.renderMarkdown(pass.displaySource ?? source, {
-        sanitize,
-        strictLineBreaks: ctx.editor.settings.strictLineBreaks,
-      }),
-      trusted,
-    );
+    const html = context.html
+      ? sanitize(source)
+      : renderedMarkdown(ctx, pass.displaySource ?? source, sanitize);
+    insertRenderedHtml(container, html, trusted);
     return finishPostProcess();
   };
   try {
@@ -159,6 +155,17 @@ function executeRenderPass({
   } catch (error) {
     return Promise.reject(error);
   }
+}
+
+function renderedMarkdown(
+  ctx: Context,
+  source: string,
+  sanitize: (html: string) => string,
+): string {
+  return ctx.markdown.renderer.renderMarkdown(source, {
+    sanitize,
+    strictLineBreaks: ctx.editor.settings.strictLineBreaks,
+  });
 }
 
 function renderFences(ctx: Context, pass: RenderPass): void {

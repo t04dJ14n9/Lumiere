@@ -45,23 +45,23 @@ test("the caret inside a pair reveals its tags", () => {
   assert.deepEqual(hidden, ["<u>", "</u>"]);
 });
 
-test("openers with attributes still style content and hide both tags", () => {
+test("openers with inert attributes still style content and hide both tags", () => {
   const attributed =
-    'Press <kbd class="chord">Ctrl</kbd> and <span style="color:red">hot</span>.';
+    'Press <kbd data-key="c">Ctrl</kbd> and <span style="color:red">hot</span>.';
   const { marks, hidden } = decorate(attributed, attributed.length);
   assert.deepEqual(marks, [
     "md-html md-html-kbd:Ctrl",
     "md-html md-html-span:hot",
   ]);
   assert.deepEqual(hidden, [
-    '<kbd class="chord">',
+    '<kbd data-key="c">',
     "</kbd>",
     '<span style="color:red">',
     "</span>",
   ]);
 });
 
-test("self-closing and block tags stay undecorated", () => {
+test("self-closing and block tags take no in-place styling", () => {
   const doc = 'Break <br/> here and <div class="x">no</div>.';
   const { marks, hidden } = decorate(doc, doc.length);
   assert.deepEqual(marks, []);
@@ -96,7 +96,7 @@ test("a pair's content takes the text styling its opening tag asks for", () => {
     styles(
       "<span style=\"color:red\">红</span> <mark style='Background-Color: #ff0;'>b</mark>\n" +
         '> - <b style="font-weight: 300; font-style: italic; text-decoration: underline wavy rgb(0, 0, 255)">c</b>\n' +
-        '<span title="style=&quot;color:red&quot;" data-x=1>d</span>',
+        '<span data-style="color:red" data-x=1>d</span>',
     ),
     [
       "红|color: red",
@@ -110,17 +110,21 @@ test("a pair's content takes the text styling its opening tag asks for", () => {
 test("<font color> colours its content, and a style wins over it", () => {
   assert.deepEqual(
     styles(
-      '<font color="red">a</font> <font color=00ff00 size=5>b</font> <font color="red" style="color: blue">c</font>',
+      '<font color="red">a</font> <font color=00ff00>b</font> <font color="red" style="color: blue">c</font>',
     ),
     ["a|color: red", "b|color: #00ff00", "c|color: red; color: blue"],
   );
 });
 
-test("no other styling passes from an opening tag", () => {
-  assert.deepEqual(
-    styles(
-      '<span style="position:fixed; inset:0; z-index:9; background:url(x); background-color: url(x.png); color: u\\72l(x); display:none; color: green">a</span>',
-    ),
-    ["a|color: green"],
-  );
+// Such a tag is drawn as a sanitized object instead (html-object.test.ts).
+test("no other styling passes from an opening tag to the editor's own text", () => {
+  for (const style of [
+    "position:fixed; inset:0; z-index:9",
+    "background:url(x)",
+    "background-color: url(x.png)",
+    "color: u\\72l(x)",
+    "display:none; color: green",
+  ]) {
+    assert.deepEqual(styles(`<span style="${style}">a</span>`), [], style);
+  }
 });

@@ -1,9 +1,11 @@
-import type { EditorState } from "@codemirror/state";
+import type { EditorState, Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { foldedRanges as languageFoldedRanges } from "@codemirror/language";
 import { blockIndex } from "./blocks";
 import { isSourceRevealed } from "./revealed-block";
 import { revealed } from "./registry";
+import { documentTree } from "./document-tree";
+import { htmlElements, isBlockElement, objectSpan } from "./html-elements";
 import type { RenderBlock } from "./api";
 
 export function renderedWidgets(
@@ -77,12 +79,42 @@ export function escapeBlock(state: EditorState): number | undefined {
   return block.from > 0 ? block.from - 1 : undefined;
 }
 
+/** Whether a block element drawn in place of its source covers `line`. */
+function isUnderBlockElement(state: EditorState, line: Line): boolean {
+  const tree = state.field(documentTree, false);
+  let isCovered = false;
+  tree?.iterate({
+    from: line.from,
+    to: line.to,
+    enter(node) {
+      if (node.name !== "HTMLTag") {
+        return;
+      }
+      for (const each of htmlElements(
+        state,
+        tree,
+        node.node.parent!,
+      ).values()) {
+        const span = objectSpan(state, each);
+        isCovered ||=
+          each.drawing === "object" &&
+          isBlockElement(each.name) &&
+          span.from <= line.from &&
+          span.to >= line.to &&
+          !revealed(state, span.from, span.to);
+      }
+    },
+  });
+  return isCovered;
+}
+
 /**
  * Vertical motion into a rendered block: a block that reveals its source
  * (math, code, callouts, diagrams, embeds) is entered at the start of its
  * first or last line (at the block's own start when a prefix comes before
  * it there), revealing it, as in Obsidian; a widget block (a table) is
- * skipped.
+ * skipped. An HTML block, or a block element written in a line, is entered at
+ * the caret's column.
  */
 export function verticalBlock(
   state: EditorState,
@@ -113,8 +145,13 @@ export function verticalBlock(
         item.to >= target.from &&
         !revealed(state, item.from, item.to),
     );
+  const column = state.selection.main.head - line.from;
+  const sameColumn = Math.min(target.from + column, target.to);
   if (!block) {
-    return undefined;
+    return isUnderBlockElement(state, target) ? sameColumn : undefined;
+  }
+  if (block.renderer.kind === "HTMLBlock") {
+    return sameColumn;
   }
   if (block.renderer.editing === "reveal") {
     const lineStart =

@@ -268,5 +268,8 @@ click a new tab; Obsidian's Mod+Alt+Shift-click (a new window) opens the side
 here. A plain click on a rendered link reveals its source and places the
 caret (BH-020, owner decision), where Obsidian follows the link; a plain
 click on a link rendered as HTML (in a table cell, callout or embed) follows
-it here. Alt-click places one caret to edit the link, Shift-click extends
-the selection.
+it here. An `<a>` written in a line of the note shows its source on a plain
+click, like every link there, and Enter on it, once it has the focus, follows
+it. Alt-click places one caret to edit the link (for an `<a>`, at the start of
+its text),
+Shift-click extends the selection.

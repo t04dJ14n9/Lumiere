@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   allowsLinkClick,
   holds,
+  insideLinkTag,
   isAltEditLinkClick,
   placeOfClick,
 } from "../../../src/plugins/links/clicks";
@@ -118,4 +119,49 @@ test("Alt alone on a rendered link is an edit-caret click, not open or multi-cur
 test("allowsLinkClick permits plain clicks on rendered HTML <a> links (table cells, callouts, embeds)", () => {
   assert.equal(allowsLinkClick(click({}), { tagName: "A" }), true);
   assert.equal(allowsLinkClick(click({}), { tagName: "SPAN" }), false);
+});
+
+test("a plain click does not follow a link drawn from a tag in a line", () => {
+  const inLine = { tagName: "A", closest: () => ({}) };
+  const inBlock = { tagName: "A", closest: () => null };
+  const plain = { metaKey: false, ctrlKey: false };
+  assert.equal(allowsLinkClick(plain, inLine), false);
+  assert.equal(allowsLinkClick(plain, inBlock), true);
+  assert.equal(allowsLinkClick({ ...plain, ctrlKey: true }, inLine), true);
+});
+
+test("a key that activates a focused link follows it", () => {
+  const inLine = { tagName: "A", closest: () => ({}) };
+  const plain = { metaKey: false, ctrlKey: false };
+  // Enter on a link dispatches a click that no button press counted.
+  assert.equal(allowsLinkClick({ ...plain, detail: 0 }, inLine), true);
+  assert.equal(allowsLinkClick({ ...plain, detail: 1 }, inLine), false);
+  assert.equal(
+    allowsLinkClick({ ...plain, detail: 0 }, { tagName: "SPAN" }),
+    false,
+  );
+});
+
+test("Alt alone on a link written as a tag in a line places one caret in its source", () => {
+  const inLine = { classList: { contains: () => false }, closest: () => ({}) };
+  const elsewhere = {
+    classList: { contains: () => false },
+    closest: () => null,
+  };
+  const alt = {
+    button: 0,
+    altKey: true,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+  };
+  assert.equal(isAltEditLinkClick(alt, inLine), true);
+  assert.equal(isAltEditLinkClick(alt, elsewhere), false);
+});
+
+test("the caret for a drawn link goes after the tag that opens it", () => {
+  const source = `<span><a href="a>b">one</a> <abbr>x</abbr> <A HREF=c>two</A></span>`;
+  assert.equal(insideLinkTag(source, 0), source.indexOf("one"));
+  assert.equal(insideLinkTag(source, 1), source.indexOf("two"));
+  assert.equal(insideLinkTag(source, 2), 0);
 });

@@ -146,3 +146,18 @@ test("a responsive image without src keeps its local image in Restricted Mode", 
     );
   });
 });
+
+test("an author's aria-label shows on hover", () => {
+  withDom("<main></main>", () => {
+    const box = document.querySelector("main")!;
+    insertRenderedHtml(
+      box,
+      '<span aria-label="Last checked in May">ok</span><abbr title="Own" aria-label="Other">a</abbr><button aria-label="Toggle callout">›</button><input aria-label="Task">',
+      true,
+    );
+    assert.deepEqual(
+      [...box.children].map((element) => element.getAttribute("title")),
+      ["Last checked in May", "Own", null, null],
+    );
+  });
+});

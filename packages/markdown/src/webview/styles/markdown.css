@@ -218,8 +218,11 @@
 .md-html-del {
   text-decoration: line-through;
 }
-.md-html-mark {
-  background: var(--vscode-editor-findMatchHighlightBackground, #ffd54f66);
+/* `<mark>`, in place or drawn: plain yellow, not `==highlight==`, as in Obsidian. */
+.md-html-mark,
+.md-html-object mark {
+  color: #000;
+  background: #ff0;
 }
 .md-html-sub {
   vertical-align: sub;
@@ -239,6 +242,25 @@
 }
 .md-html-small {
   font-size: 0.85em;
+}
+/*
+ * Elements drawn as objects (html-widget.ts). One with an image or a video is
+ * a box, so its height can be read and held; a block-level one takes a row.
+ */
+.md-html-media {
+  display: inline-block;
+  max-width: 100%;
+}
+.md-html-block {
+  display: block;
+  position: relative;
+  cursor: text;
+}
+.markdown-rendered.md-html-object hr {
+  margin: 0;
+}
+.md-html-source {
+  white-space: pre-wrap;
 }
 .md-comment {
   color: var(--muted);
@@ -471,8 +493,12 @@ input[type="checkbox"]:focus-visible {
 /* Hovering reveals only where there is hover: on a touch screen WebKit
    spends the first tap on a reveal and drops the tap (hover-reveals test). */
 @media (hover: hover) {
-  .hybrid-block:hover > .edit-block {
+  .hybrid-block:hover > .edit-block,
+  .md-html-block:hover > .edit-block {
     opacity: 1;
+  }
+  .md-html-block:hover {
+    outline: 1px solid var(--line);
   }
 }
 .edit-block:hover {

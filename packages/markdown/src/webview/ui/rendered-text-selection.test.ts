@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { keyKeepsRenderedSelection } from "./rendered-text-selection";
+import { withDom } from "../../../test/support/jsdom-globals";
+import {
+  keyKeepsRenderedSelection,
+  renderedProseShell,
+  selectsRenderedBlockText,
+} from "./rendered-text-selection";
 
 const key = (
   name: string,
@@ -40,4 +45,25 @@ test("typing, moving or another shortcut goes back to the editor's selection", (
       JSON.stringify(pressed),
     );
   }
+});
+
+test("text selected in a drawn HTML element is a selection of its own", () => {
+  withDom(
+    `<div class="cm-editor"><div class="cm-line"><span class="md-inline-render md-html-object markdown-rendered"><em>words</em><a href="x">web</a></span></div></div>`,
+    (window) => {
+      const document = window.document;
+      const editor = document.querySelector(".cm-editor")!;
+      const words = document.querySelector("em")!;
+      assert.equal(
+        renderedProseShell(words),
+        document.querySelector(".md-html-object"),
+      );
+      assert.equal(renderedProseShell(document.querySelector("a")), null);
+      window.getSelection()!.selectAllChildren(words);
+      assert.equal(
+        selectsRenderedBlockText(editor, window.getSelection()),
+        true,
+      );
+    },
+  );
 });

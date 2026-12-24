@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withDom } from "../../../test/support/jsdom-globals";
 import { formatActionFor, keepFormatKeys, type FormatKey } from "./format-keys";
 
 const key = (overrides: Partial<FormatKey> = {}): FormatKey => ({
@@ -235,4 +236,25 @@ test("a checkbox is no text field: its chords still reach the note's commands", 
     },
   } as unknown as Event);
   assert.equal(stopped, false);
+});
+
+test("note-editing chords on a drawn element's control stop before VS Code's keybindings", () => {
+  withDom(
+    `<div class="cm-line"><span class="md-inline-render"><a href="x">web</a></span></div>`,
+    (window) => {
+      let reachedWindow = 0;
+      let formatted = 0;
+      window.addEventListener("keydown", () => (reachedWindow += 1));
+      const stop = keepFormatKeys(window.document, () => (formatted += 1));
+      window.document.querySelector("a")!.dispatchEvent(
+        new window.KeyboardEvent("keydown", {
+          key: "b",
+          ctrlKey: true,
+          bubbles: true,
+        }),
+      );
+      stop();
+      assert.deepEqual([formatted, reachedWindow], [0, 0]);
+    },
+  );
 });

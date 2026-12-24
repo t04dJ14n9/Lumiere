@@ -1,6 +1,7 @@
 import { WidgetType } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 import type { RenderPass, RenderService } from "../../plugins/render/api";
+import { isDrawnControlEvent } from "./drawn-control";
 import { destroyElement, untilDestroyed } from "./element-lifetime";
 import type { SourceSpan } from "./markdown-widget";
 import { selectRenderedSource } from "./source-selection";
@@ -40,7 +41,7 @@ export class MarkdownInline extends WidgetType {
     if (this.click) {
       node.addEventListener(
         "mousedown",
-        (event) => this.onClick(view, node, event),
+        (event) => this.onPress(view, node, event),
         { signal: events.signal },
       );
     }
@@ -51,6 +52,7 @@ export class MarkdownInline extends WidgetType {
     });
     void this.render
       .into(node, this.source, {
+        ...this.renderContext(),
         measure: () => {
           if (live) {
             view.requestMeasure();
@@ -63,7 +65,7 @@ export class MarkdownInline extends WidgetType {
           void pass.dispose();
           return;
         }
-        unwrapParagraph(node);
+        this.rendered(node, view);
       })
       .catch(() => {
         if (live) {
@@ -72,13 +74,21 @@ export class MarkdownInline extends WidgetType {
       });
     return node;
   }
+  /** What the render of the source needs besides it. */
+  protected renderContext(): { html?: boolean } {
+    return {};
+  }
+  /** The content is in `node`, ready to be fitted into the line. */
+  protected rendered(node: HTMLElement, _view: EditorView): void {
+    unwrapParagraph(node);
+  }
   /**
    * A plain click this widget handles is its own; others drive the editor.
-   * A key pressed on one of its buttons (an image's zoom or Inspect) is the
-   * button's: Enter must not split the line, nor Tab indent it.
+   * What happens on one of its controls (an image's zoom button, a field) is
+   * the control's: Enter must not split the line, nor Cut take the note's text.
    */
   override ignoreEvent(event: Event): boolean {
-    if (isKeyOnControl(event)) {
+    if (isDrawnControlEvent(event)) {
       return true;
     }
     return (
@@ -86,16 +96,21 @@ export class MarkdownInline extends WidgetType {
       (event.type === "selectionchange" || isPlainClick(event))
     );
   }
-  private onClick(
+  /** A plain press selects at once, unless it is on a link or a control. */
+  protected onPress(
     view: EditorView,
     node: HTMLElement,
     event: MouseEvent,
   ): void {
-    if (!this.click || !isPlainClick(event) || onControl(node, event.target)) {
+    if (!isPlainClick(event) || onControl(node, event.target)) {
       return;
     }
     event.preventDefault();
-    if (this.click === "none") {
+    this.selectSource(view, node);
+  }
+  /** Select the part of the source a click stands for. */
+  protected selectSource(view: EditorView, node: HTMLElement): void {
+    if (!this.click || this.click === "none") {
       return;
     }
     const start = this.sourceStart(view, node);
@@ -131,9 +146,6 @@ function unwrapParagraph(node: HTMLElement): void {
   }
 }
 
-/** What takes the keyboard focus inside rendered content, and its keys. */
-const KEYBOARD_CONTROL = "button, input, select, textarea";
-
 /** A link, button or field inside the content, which keeps its own clicks. */
 function onControl(node: HTMLElement, target: EventTarget | null): boolean {
   return (
@@ -141,15 +153,6 @@ function onControl(node: HTMLElement, target: EventTarget | null): boolean {
     node.contains(target) &&
     target.closest("a, button, input, [data-href]:not([data-missing-note])") !==
       null
-  );
-}
-
-/** A keyboard event whose target is a button or field inside the content. */
-function isKeyOnControl(event: Event): boolean {
-  return (
-    event.type.startsWith("key") &&
-    event.target instanceof Element &&
-    event.target.closest(KEYBOARD_CONTROL) !== null
   );
 }
 

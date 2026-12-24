@@ -19,7 +19,19 @@ export function insertRenderedHtml(
   template.innerHTML = html;
   constrainRemoteContent(template.content, trusted);
   deferHtmlPathsToResources(template.content);
+  showAriaLabels(template.content);
   container.replaceChildren(template.content);
+}
+
+/**
+ * As in Obsidian, an author's `aria-label` shows on hover. A button or field
+ * is left alone: there it is the name of a control VSCodian drew.
+ */
+function showAriaLabels(container: ParentNode): void {
+  const unnamed = "[aria-label]:not([title], button, input)";
+  for (const element of container.querySelectorAll(unnamed)) {
+    element.setAttribute("title", element.getAttribute("aria-label")!);
+  }
 }
 
 /** Remote content follows host trust even after sanitization permits its tags. */

@@ -13,6 +13,8 @@
  * chords.
  */
 
+import { isDrawnControl } from "../../webview/ui/drawn-control";
+
 export interface EditKey {
   key: string;
   keyCode?: number;
@@ -111,6 +113,17 @@ export interface EditKeyHandlers {
 }
 
 /**
+ * Cut or Paste pressed on a focused control of an element drawn in a line: it
+ * would change the note at a caret the reader is not looking at.
+ */
+function wouldEditFromControl(
+  action: EditAction,
+  target: EventTarget | null,
+): boolean {
+  return (action === "cut" || action === "paste") && isDrawnControl(target);
+}
+
+/**
  * Own Mod/Ctrl+A always, Mod/Ctrl+V when Paste succeeds, and Mod/Ctrl+X/C when
  * Cut/Copy succeed (non-empty selection), so Vim cannot steal those shortcuts.
  */
@@ -130,7 +143,7 @@ export function keepEditKeys(
       return;
     }
     const action = editActionFor(event, isMac);
-    if (!action) {
+    if (!action || wouldEditFromControl(action, event.target)) {
       return;
     }
     if (action === "cut") {

@@ -138,3 +138,14 @@ test("a failed pass's own cleanup error is logged, and the failure still reaches
   assert.deepEqual(released, ["render/preProcess"]);
   assert.deepEqual(warnings, ["Render pass cleanup failed"]);
 });
+
+test("HTML handed over as such is sanitized, and no Markdown in it is read", async () => {
+  const { service } = renderWith({});
+  const container = newContainer();
+  await service.into(
+    container,
+    '<abbr title="t" onclick="x()">**a**</abbr><script>x()</script>',
+    { html: true },
+  );
+  assert.equal(container.innerHTML, '<abbr title="t">**a**</abbr>');
+});

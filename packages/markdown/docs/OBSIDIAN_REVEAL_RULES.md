@@ -68,7 +68,7 @@ Offsets are relative to the element's start; "touch" means `caret >= from && car
 | bare URL | `https://z.io` | nothing to hide | "links" |
 | embeds `![[x]]`, `![alt](x)`, `![[x|100]]` | | element only (images: 1.13+ never; VSCodian: element only; the embed, image or not, stays drawn after its source) | "embeds" |
 | math `$x$`, `$$x$$` inline | | element only | "math" |
-| inline HTML `<b>x</b>`, `<span>` | | element only | "misc" |
+| inline HTML `<b>x</b>`, `<span>`, `<br>`, `<a href>` | | element only, from the opening tag to the closing one; an element alone on its line also from anywhere on that line | "misc"; read in Obsidian 1.16.2 |
 | escapes `\*` `\[` | | **whole line** | "escapes" |
 | tag, comment `%%c%%`, footnote ref `[^1]`, `^[inline]` | | never hidden | "misc", "footnote-inline" |
 | selection | `aa **b1** bb **b2** cc **b3**`, select 5–17 | b1 (touched at 5) and b2 revealed, b3 hidden; select 10–11 (between) reveals none | `sel.mjs` |

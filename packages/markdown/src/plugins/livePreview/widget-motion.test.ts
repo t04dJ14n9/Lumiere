@@ -191,3 +191,27 @@ test("with several carets, Up and Down are the editor's own, keeping them all", 
   assert.equal(verticalBlock(state([8]), 1), source.indexOf("|"));
   assert.equal(verticalBlock(state([0, 8]), 1), undefined);
 });
+
+test("Up and Down enter an HTML block at the caret's column", () => {
+  const html = blockRenderers.of({
+    kind: "HTMLBlock",
+    editing: "reveal",
+    match: (node) => node.name === "HTMLBlock",
+    widget: () => {
+      throw new Error("Not mounted");
+    },
+  });
+  const down = (doc: string, anchor: number) =>
+    verticalBlock(
+      EditorState.create({
+        doc,
+        selection: { anchor },
+        extensions: [documentTree, blockIndex, html],
+      }),
+      1,
+    );
+  // Column 3 of the line above, then of the block's first line.
+  assert.equal(down("abcdef\n<div>\n</div>", 3), 10);
+  // A shorter first line takes the caret to its end.
+  assert.equal(down("abcdefgh\n<div>\n</div>", 8), 14);
+});

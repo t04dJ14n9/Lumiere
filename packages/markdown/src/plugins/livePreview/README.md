@@ -91,10 +91,23 @@ syntax parser and HTML renderer share the highlight-aware emphasis flanking rule
 - `highlight-colour.ts`: a coloured highlight's class and emoji.
 - `../../markdown/dialect/highlight-emphasis.ts`: highlight-aware emphasis flanking,
   shared with the HTML renderer.
+- `html-elements.ts`: pairs the parser's HTML tags into elements and says how
+  each is drawn.
+- `../../markdown/dialect/html-pairs.ts`: the parser rule that reads the inside
+  of an element apart, so no delimiter pairs across its tags.
+- `inline-html.ts`: draws an element of one line.
+- `html-multiline.ts`: draws an object over several lines, from a state field
+  (a view plugin may not replace a line break).
+- `html-widget.ts`: the object's widget.
+- `html-click.ts`: which clicks on an object select its source, and when;
+  `html-click.test.ts` covers it.
+- `html-object.test.ts`, `inline-html.test.ts`: which elements are drawn, how,
+  and when their source shows.
 - `code-lines.ts`: code block lines; only fence text hides, so reveals never
   change the layout. Thematic breaks are likewise one decorated line.
 - `rendered-position.ts`: visible-text projection and DOM-to-source mapping.
-- `motion.ts`: Escape and vertical motion around rendered blocks, visible-widget queries and disjoint fold spans.
+- `motion.ts`: Escape and vertical motion around rendered blocks and block
+  elements written in a line, visible-widget queries and disjoint fold spans.
 - `core.test.ts`: reveal, motion, mode and lifecycle unit coverage.
 - `inline.test.ts`: basic/custom decoration and line-deduplication units.
 - `../../../test/unit/livePreview/nested-formatting.test.ts`: formatting commands
@@ -198,6 +211,50 @@ left to the owner's manual comparison.
 The `visiblePosition` service query places external badges after replacement
 blocks without exposing renderer internals to marker providers.
 
+### HTML written in a line
+
+As read in Obsidian 1.16.2, a complete HTML element inside a line is drawn, not
+shown as tags. What an element is comes from the Markdown parser: an opening
+tag and the closing tag of its name, both in one paragraph, heading, list item,
+quote line or table cell, or a void element (`<br>`) or a self-closed tag
+alone. An opening tag that is never closed stays as typed (`List<String>`), and
+nothing is drawn in code, math, a wikilink or an image's alternative text.
+No emphasis, code, math or other delimiter inside an element pairs with one
+outside it (`Ann<sup>*</sup>, Bob<sup>*</sup>` shows two asterisks); two on the
+same side still format. A tag alone in backticks (`` `</i>` ``) is a mention and
+closes nothing; any other closing tag written after the opening one does close
+it, inside a longer code span too. Past 32 levels of nesting delimiters pair as in CommonMark.
+
+The text tags `kbd u ins s del mark sub sup b strong i em small span font` are
+drawn in place while their attributes only style text (`color`,
+`background-color`, `font-weight`, `font-style`, `text-decoration` in `style`,
+`<font color>`): the tags hide, the text stays editable and its Markdown is
+formatted. Every other element, and one of those with another attribute
+(`title`, `class`, `id`), is one object: the Render plugin sanitizes its source
+as an HTML block's (no Markdown inside it is read) and Embeds resolves its
+images and media. A block-level element takes a row of its own, with an Edit
+button on hover; Up and Down enter one that covers its lines at the caret's
+column, as they do an HTML block. `script style link meta object embed webview` are never drawn,
+and an element the sanitizer empties shows as its source. An element at either
+end of a link's text is part of the link. `<mark>` is plain yellow, in place or
+drawn, not the colour of `==highlight==`.
+
+An object reveals like any inline element; alone on its line it takes the whole
+line. A single click selects its source once no second click has followed
+(220 ms), so a drag or a double click selects the drawn text instead, and Copy
+takes that text. A link in it follows on Mod-click, a middle click or Enter. A
+focused link, field, `<summary>` or player with `controls` keeps its keys and
+its clipboard (`webview/ui/drawn-control.ts`): none of them change
+the note.
+
+Known differences from Obsidian: a plain click on a link shows the source;
+emphasis around an object styles it; table cells, callouts and embeds are
+rendered Markdown, which formats Markdown inside tags, pairs delimiters across
+them and colours `<mark>` as a highlight; the sanitizer, link and
+remote-content policy are VSCodian's (render plugin). A drag that starts on the
+outer half of an object's first or last character, where the browser would put
+the caret in the note's text, selects nothing.
+
 ### Reveal rules
 
 Follows the measured [Obsidian rules](../../../docs/OBSIDIAN_REVEAL_RULES.md).
@@ -218,7 +275,7 @@ with `editingPreview`, and an image in text is drawn again after its source
 through `widgetAfter` (embeds' `image-reveal.ts`); images join reveal chains.
 Note, PDF and media embeds are placed the same way, as in Obsidian.
 Up and Down enter a revealable block at its own start when a list, quote or
-indentation prefix comes before it on its line (`motion.ts`). Styled inline HTML (`kbd`, `mark`, `span`, `font`, …) hides both tags and paints the content even when the opener carries attributes (`<kbd class="…">`); self-closing and block tags stay source. Of those attributes only text styling shows: `color`, `background-color`, `font-weight`, `font-style` and `text-decoration` from `style`, and `<font color>`; Obsidian renders the whole element, so other styles and attributes apply there and not here. A click on a
+indentation prefix comes before it on its line (`motion.ts`). A click on a
 rendered math block reveals it as in Obsidian, selecting the formula. Callout
 title/body clicks and Edit select the whole source; their fold buttons toggle disclosure.
 A click on a drawn horizontal rule selects its source (head at start) via the

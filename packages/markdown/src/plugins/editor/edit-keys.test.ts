@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
+import { withDom } from "../../../test/support/jsdom-globals";
 import { editActionFor, keepEditKeys, type EditKey } from "./edit-keys";
 
 const key = (overrides: Partial<EditKey>): EditKey => ({
@@ -284,4 +285,33 @@ test("keepEditKeys leaves a table's selected cells and open cell their keys, not
   assert.equal(selectAllFrom("section"), false, "the grid");
   document.querySelector("td")!.className = "";
   assert.equal(selectAllFrom("button"), true, "a grip of a table at rest");
+});
+
+test("keepEditKeys leaves Cut and Paste on a drawn element's control away from the note", () => {
+  withDom(
+    `<div class="cm-line"><span class="md-inline-render"><details><summary>s</summary></details></span></div>`,
+    (window) => {
+      const ran: string[] = [];
+      const act = (name: string) => () => ran.push(name) > 0;
+      const stop = keepEditKeys(window.document, {
+        selectAll: () => void ran.push("selectAll"),
+        cut: act("cut"),
+        copy: act("copy"),
+        paste: act("paste"),
+      });
+      const summary = window.document.querySelector("summary")!;
+      for (const letter of ["x", "v", "c"]) {
+        summary.dispatchEvent(
+          new window.KeyboardEvent("keydown", {
+            key: letter,
+            ctrlKey: true,
+            bubbles: true,
+          }),
+        );
+      }
+      stop();
+      // Copying changes nothing, so the note's selection still copies.
+      assert.deepEqual(ran, ["copy"]);
+    },
+  );
 });

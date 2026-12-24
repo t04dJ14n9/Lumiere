@@ -1,3 +1,5 @@
+import { isDrawnControl } from "../../webview/ui/drawn-control";
+
 /**
  * Ctrl/Cmd+B / Ctrl/Cmd+I → bold / italic (BH-024).
  * Ctrl/Cmd+D → select next occurrence (BH-028).
@@ -98,7 +100,7 @@ function leavesNativeFormat(target: EventTarget | null): boolean {
   if (tag === "INPUT" || tag === "TEXTAREA") {
     return true;
   }
-  return isPropertyNativeEditor(target);
+  return isPropertyNativeEditor(target) || isDrawnControl(target);
 }
 
 function isCheckbox(target: EventTarget | null): boolean {

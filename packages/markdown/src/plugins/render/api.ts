@@ -38,6 +38,8 @@ export interface RenderService {
     container: Element,
     source: string,
     context?: {
+      /** The source is HTML, inserted as written: no Markdown in it is read. */
+      html?: boolean;
       signal?: AbortSignal;
       readOnly?: boolean;
       documentText?: string;

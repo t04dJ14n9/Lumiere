@@ -81,6 +81,8 @@ class InlineDecorations implements InlineContext {
   readonly ranges: Range<Decoration>[] = [];
   visible: { from: number; to: number } | undefined;
   private readonly lines = new Set<string>();
+  /** The last HTML element whose inside is not Markdown: its span. */
+  private literal: { from: number; to: number } | undefined;
   constructor(readonly state: EditorState) {}
 
   revealed = (from: number, to: number): boolean => {
@@ -146,6 +148,9 @@ class InlineDecorations implements InlineContext {
     visible: { from: number; to: number },
   ): false | undefined {
     const { name, from, to } = node;
+    if (this.literal && from >= this.literal.from && to <= this.literal.to) {
+      return false;
+    }
     this.visible = visible;
     const custom = this.state
       .facet(inlineRenderers)
@@ -174,7 +179,7 @@ class InlineDecorations implements InlineContext {
     }
     decorateListItem(node, this, visible);
     decorateTaskHeading(node, this);
-    decorateInlineHtml(node, this);
+    this.literal = decorateInlineHtml(node, this) ?? this.literal;
     decorateBlockId(node, this);
     decorateHighlightColour(node, this);
     this.decorateHeading(node);
@@ -294,21 +299,40 @@ class InlineDecorations implements InlineContext {
     // Rendered labels: plain click reveals source (BH-020); Mod-click opens.
     // When revealed, mark the full [label](url) span with data-href so Mod-click
     // and Mod-hover preview work anywhere on the link syntax.
-    this.mark(
+    const unresolved = !!href && isUnresolved(this.state, href);
+    this.markLink(
       isRendered ? from + 1 : from,
       isRendered ? (closingLabel?.from ?? to) : to,
-      linkClass(
-        isRendered,
-        href ?? "",
-        !!href && isUnresolved(this.state, href),
-      ),
-      href ? { "data-href": href } : undefined,
+      linkClass(isRendered, href ?? "", unresolved),
+      href,
     );
     if (isRendered) {
       if (closingLabel) {
         this.hide(closingLabel.from, to);
       }
       this.hide(from, from + 1);
+    }
+  }
+
+  /**
+   * Inclusive, so that what is drawn at either end of the link's text (an HTML
+   * element, a picture, a formula) is part of the link too.
+   */
+  private markLink(
+    from: number,
+    to: number,
+    cls: string,
+    href: string | undefined,
+  ): void {
+    if (from < to) {
+      const attributes = href ? { "data-href": href } : undefined;
+      this.ranges.push(
+        Decoration.mark({
+          class: cls,
+          inclusive: true,
+          ...(attributes && { attributes }),
+        }).range(from, to),
+      );
     }
   }
 

@@ -133,6 +133,11 @@ export function rememberMarkdownBlockHeight(
 
 const blockObservers = new WeakMap<HTMLElement, ResizeObserver>();
 
+/** The height last painted for `source`, if it has been painted. */
+export function paintedMarkdownHeight(source: string): number | undefined {
+  return measuredBlockHeights.get(source);
+}
+
 /** A fence inside is still rendering (see RENDER_PENDING_ATTRIBUTE). */
 export function hasPendingRender(dom: HTMLElement): boolean {
   return Boolean(dom.querySelector?.(`[${RENDER_PENDING_ATTRIBUTE}]`));

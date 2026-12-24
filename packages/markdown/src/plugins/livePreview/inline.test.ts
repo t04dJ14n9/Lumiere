@@ -567,3 +567,23 @@ test("HTML comments are marked like %% comments, inline and as blocks", () => {
     "<!-- unterminated",
   ]);
 });
+
+test("a rendered link's mark takes in what is drawn at either end of its text", () => {
+  const doc = "[<kbd title=t>K</kbd>](url)\n\nend";
+  const state = EditorState.create({
+    doc,
+    selection: { anchor: doc.length },
+    extensions: [documentTree],
+  });
+  const inclusive: unknown[] = [];
+  inlineDecorations(state, [{ from: 0, to: doc.length }]).between(
+    0,
+    doc.length,
+    (_from, _to, value) => {
+      if (value.spec.attributes?.["data-href"]) {
+        inclusive.push(value.spec.inclusive);
+      }
+    },
+  );
+  assert.deepEqual(inclusive, [true]);
+});

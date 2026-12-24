@@ -11,7 +11,7 @@ import { findMatchTouches } from "./find-match";
 import type { EditorState, SelectionRange } from "@codemirror/state";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { documentTree } from "./document-tree";
-import { inlineHtmlEnd } from "./inline-html";
+import { htmlElementAt } from "./html-elements";
 import type { InlineContext, InlineRenderer } from "./api";
 import { changedBlocks } from "./changed-region";
 import { editTouches, isPlainTextEdit } from "./plain-edit";
@@ -70,7 +70,6 @@ const inlineElements = new Set([
   "WikiEmbed",
   "Image",
   "InlineMath",
-  "HTMLTag",
 ]);
 type RevealRange = { from: number; to: number };
 // Syntax, not selection, determines chains. Reuse them while the caret moves.
@@ -119,11 +118,9 @@ function collectInlineChains(
 ): RevealRange[] {
   const elements: RevealRange[] = [];
   scope.cursor().iterate((node) => {
-    if (inlineElements.has(node.name)) {
-      elements.push({
-        from: node.from,
-        to: inlineHtmlEnd(node.node, state) ?? node.to,
-      });
+    const html = htmlElementAt(state, node);
+    if (html || inlineElements.has(node.name)) {
+      elements.push({ from: node.from, to: html?.to ?? node.to });
     }
   });
   const chains: RevealRange[] = [];

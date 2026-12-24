@@ -12,6 +12,7 @@ const GLOBALS = [
   "document",
   "window",
   "Element",
+  "Node",
   "HTMLElement",
   "HTMLImageElement",
   "AbortController",

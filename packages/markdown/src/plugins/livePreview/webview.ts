@@ -29,6 +29,8 @@ import { documentTree, documentTreeParser } from "./document-tree";
 import { forgetSheetHeights } from "../../markdown/properties/sheet-height-memory";
 import { endPendingBlocks, pendingBlocks } from "./pending-blocks";
 import { hybridInline } from "./inline-plugin";
+import { htmlRenderer } from "./inline-html";
+import { multilineHtml } from "./html-multiline";
 import { headingDragStart } from "./heading-drag";
 import type {} from "../render/api";
 import {
@@ -107,7 +109,7 @@ function registerEngine(
           ctx.editor.extend(inlineRenderers.of(renderer), { owner }),
       };
     },
-    inlineExtensions: () => [documentTree, persistentNodesCarry, hybridInline],
+    inlineExtensions: () => inlineExtensions(ctx),
     position: renderedPosition,
     updateBlockEstimate: (at, kind) => updateBlockEstimate(view, at, kind),
     visiblePosition,
@@ -136,6 +138,16 @@ function registerEngine(
     },
   };
   return service;
+}
+
+/** What draws a part of the note in an editor of its own (a table's cell). */
+function inlineExtensions(ctx: Context) {
+  return [
+    documentTree,
+    persistentNodesCarry,
+    htmlRenderer.of(ctx.render),
+    hybridInline,
+  ];
 }
 
 function registerRenderInvalidation(ctx: Context, service: LivePreview): void {
@@ -239,7 +251,9 @@ function engineExtensions(ctx: Context) {
     ruleClick,
     headingDragStart,
     persistentNodesCarry,
+    htmlRenderer.of(ctx.render),
     hybridInline,
+    multilineHtml,
     blockIndex,
     blockDecorations((error) =>
       ctx.logger.error("Block renderer failed", error),

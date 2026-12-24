@@ -1,3 +1,5 @@
+import { isDrawnControl } from "../../webview/ui/drawn-control";
+
 /** Nested property fields / table cell editors keep their own Tab. */
 const nestedIndentOwner =
   "[data-property-input], [data-property-list-input], .table-cell-content";
@@ -54,8 +56,9 @@ export function isNoteBodyIndentTarget(
     return false;
   }
   // A focused button in a line's rendered content (an image's zoom and
-  // Inspect buttons) keeps Tab, which moves the focus on.
-  if (element.closest("button")) {
+  // Inspect buttons), or another control drawn there, keeps its keys: Tab
+  // moves the focus on.
+  if (element.closest("button") || isDrawnControl(element as Element)) {
     return false;
   }
   // Property Add / table add-row buttons live in contentDOM widgets but

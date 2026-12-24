@@ -138,3 +138,28 @@ test("isNoteBodyIndentTarget: a button inside an inline widget keeps Tab", () =>
     },
   );
 });
+
+test("isNoteBodyIndentTarget: the controls of an element drawn in a line keep their keys", () => {
+  withDom(
+    `<div class="cm-editor"><div class="cm-content"><div class="cm-line">t <span class="md-inline-render"><a href="x">web</a><details><summary>More</summary></details><input><select></select><textarea></textarea><audio controls></audio><video controls></video></span></div></div></div>`,
+    (window) => {
+      const document = window.document;
+      const view = viewOf(
+        document.querySelector(".cm-content") as unknown as Stub,
+        document.querySelector(".cm-editor") as unknown as Stub,
+      );
+      for (const name of [
+        "a",
+        "summary",
+        "input",
+        "select",
+        "textarea",
+        "audio",
+        "video",
+      ]) {
+        const control = document.querySelector(name)!;
+        assert.equal(isNoteBodyIndentTarget(view, control), false, name);
+      }
+    },
+  );
+});
