@@ -39,6 +39,13 @@ Where file names ignore case (`VaultSystem.ignoresCase`: `file:` URIs on
 Windows and macOS), a note's URI is inside its workspace folder whatever the
 case of the folder part.
 
+A property value is a link when its whole text (outer spaces aside) is one
+wikilink or one Markdown link to a place in the vault, at any depth in lists
+and objects, as in Obsidian; an embed, or a link inside other text, is none.
+The parser decides this (`NoteMetadata.frontmatterLinks`,
+`src/markdown/metadata/frontmatter.ts`), and every reader of property links
+takes that list.
+
 Link resolution follows Obsidian's `getLinkpathDest` (DESIGN §12.3). When a
 file appears, disappears or is renamed, only notes whose links mention its
 name are resolved again. `backlinks` reads an inverted copy of the resolved

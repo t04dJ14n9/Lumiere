@@ -2,7 +2,6 @@
  * What a base reads of a note: its properties, and its `file.tags`,
  * `file.links` and `file.embeds` as Obsidian 1.16.2 lists them.
  */
-import { linkDestination, wikiTarget } from "../../markdown/html/helpers";
 import type { LinkMetadata, NoteMetadata } from "../../markdown/metadata";
 import { linkSyntax } from "../../markdown/metadata/linkpaths";
 import type { BaseNoteEntry } from "../../markdown/bases";
@@ -11,7 +10,6 @@ import {
   isExternalLink,
   linkLabel,
   splitMarkdownDestination,
-  type LinkSyntax,
 } from "../../shared/vault-path";
 
 /** How deep a property's lists and objects may nest, and how many values. */
@@ -60,33 +58,23 @@ export interface Link {
   label: string;
 }
 
-interface WrittenLink extends Link {
-  syntax: LinkSyntax;
-}
-
 /**
  * A note's links, in Obsidian's order: links in properties, then in the body,
  * then embeds. External addresses are not links to files.
  */
 export function noteLinks(
   meta: NoteMetadata,
-  properties: Record<string, unknown> | undefined,
 ): Pick<BaseNoteEntry, "links" | "linkLabels" | "embeds"> {
   return {
-    ...linkFields(linkList(meta, properties)),
-    embeds: meta.embeds.flatMap(bodyLink).map((link) => link.target),
+    ...linkFields(linkList(meta)),
+    embeds: meta.embeds.flatMap(fileLink).map((link) => link.target),
   };
 }
 
-export function linkList(
-  meta: NoteMetadata,
-  properties = sanitizeFrontmatter(meta.frontmatter),
-): Link[] {
-  return [
-    ...propertyLinks(properties),
-    ...meta.links.flatMap(bodyLink),
-    ...meta.embeds.flatMap(bodyLink),
-  ];
+export function linkList(meta: NoteMetadata): Link[] {
+  return [...meta.frontmatterLinks, ...meta.links, ...meta.embeds].flatMap(
+    fileLink,
+  );
 }
 
 /** Links as an entry holds them: what one shows only where its target differs. */
@@ -102,66 +90,24 @@ export function linkFields(
   };
 }
 
-/**
- * The files the properties' Markdown links name, which the vault index does
- * not count as links: it reads only `[[...]]` in properties.
- */
-export function propertyMarkdownPaths(
-  properties: Record<string, unknown> | undefined,
-): string[] {
-  return propertyLinks(properties).flatMap(({ target, syntax }) => {
-    const [path] = target.split("#");
-    return syntax === "markdown" && path ? [path] : [];
-  });
-}
-
-function bodyLink(link: LinkMetadata): WrittenLink[] {
+function fileLink(link: LinkMetadata): Link[] {
   const syntax = linkSyntax(link);
-  const text =
-    syntax === "wikilink"
-      ? link.displayText
-      : /^!?\[(.*)\]\(/s.exec(link.original)?.[1];
-  return vaultLink(link.link, text, syntax);
-}
-
-/**
- * The links of the properties whose whole text is one link, inside lists and
- * objects too: `[[Note]]` or `[label](note.md)`, `<...>` around a path with
- * spaces.
- */
-function propertyLinks(value: unknown): WrittenLink[] {
-  if (typeof value === "object" && value !== null) {
-    return Object.values(value).flatMap(propertyLinks);
-  }
-  if (typeof value !== "string") {
-    return [];
-  }
-  const text = value.trim();
-  const wiki = /^\[\[([^[\]]+)\]\]$/.exec(text);
-  if (wiki) {
-    const { target, label } = wikiTarget(wiki[1]!);
-    return vaultLink(target, label, "wikilink");
-  }
-  const inline = /^\[([^\]]*)\]\((<[^<>\n]*>|[^)\s]+)\)$/.exec(text);
-  return inline
-    ? vaultLink(linkDestination(inline[2]!), inline[1], "markdown")
-    : [];
-}
-
-function vaultLink(
-  written: string,
-  text: string | undefined,
-  syntax: LinkSyntax,
-): WrittenLink[] {
-  let target = written;
+  let target = link.link;
   if (syntax === "markdown") {
-    if (isExternalLink(written)) {
+    if (isExternalLink(target)) {
       return [];
     }
-    const { path, subpath } = splitMarkdownDestination(written);
+    const { path, subpath } = splitMarkdownDestination(target);
     target = path + subpath;
   }
-  return [{ target, label: text || linkLabel(target), syntax }];
+  // A property link brings its shown text, its source being YAML-escaped;
+  // a wikilink there without one shows its target.
+  const text =
+    link.displayText ??
+    (syntax === "wikilink"
+      ? link.link
+      : /^!?\[(.*)\]\(/s.exec(link.original)?.[1]);
+  return [{ target, label: text || linkLabel(target) }];
 }
 
 /**

@@ -58,6 +58,13 @@ function wireTagRefresh(
     tree.onVisibilityChanged((visible) => visible && void refresh()),
   );
   ctx.on("vault/resolved", schedule);
+  // A file deleted or renamed can leave nothing to parse, and so no
+  // `vault/resolved`.
+  ctx.on("vault/changed", (_root, change) => {
+    if (change.type !== "modify") {
+      schedule();
+    }
+  });
   ctx.effect(() =>
     ctx.hostCommands.register(SEARCH_COMMAND, (root, tag) =>
       searchTag(ctx.dialogs, ctx.vaults, String(root), String(tag)),

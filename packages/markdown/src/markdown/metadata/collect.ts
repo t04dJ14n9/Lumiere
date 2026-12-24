@@ -62,6 +62,16 @@ export function definitionLookup(
   };
 }
 
+/** A wikilink's target and shown text, from its source between the brackets. */
+export function wikiLinkFields(inner: string) {
+  // As Obsidian records it, `|` with nothing before it is part of the
+  // link's name: `[[|Only Alias]]` links to a note named `|Only Alias`.
+  const { target, label } = inner.startsWith("|")
+    ? { target: inner, label: inner }
+    : wikiTarget(inner);
+  return { link: target, displayText: label };
+}
+
 /** An image's alt text is not the note's text: Obsidian reads no tag there. */
 function isInImage(node: SyntaxNode): boolean {
   for (let parent = node.parent; parent; parent = parent.parent) {
@@ -156,16 +166,11 @@ export class MetadataCollector {
     }
     const embed = node.name === "WikiEmbed";
     const raw = text.slice(node.from, node.to);
-    const inner = raw.slice(embed ? 3 : 2, -2);
-    // As Obsidian records it, `|` with nothing before it is part of the
-    // link's name: `[[|Only Alias]]` links to a note named `|Only Alias`.
-    const link = inner.startsWith("|")
-      ? { target: inner, label: inner }
-      : wikiTarget(inner);
+    const { link, displayText } = wikiLinkFields(raw.slice(embed ? 3 : 2, -2));
     (embed ? this.result.embeds : this.result.links).push({
-      link: link.target,
+      link,
       original: raw,
-      displayText: link.label,
+      displayText,
       position,
     });
   }

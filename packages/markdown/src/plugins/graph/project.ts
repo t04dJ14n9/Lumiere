@@ -168,7 +168,7 @@ function frontmatterTags(
   );
 }
 
-/** Body links/embeds plus frontmatter wikilinks (Obsidian graph includes both). */
+/** Body links, embeds and property links (Obsidian graph includes them all). */
 export function noteLinks(metadata: NoteMetadata) {
   return [...metadata.links, ...metadata.embeds, ...metadata.frontmatterLinks];
 }

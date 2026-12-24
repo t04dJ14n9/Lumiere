@@ -147,8 +147,8 @@ Webview injects `editor`, `livePreview`, `commands` and `rpc`; the panel host in
 services. The webview listens to `render/postProcess`, to `suggest/trigger`
 for its own completion syntax, and to `links/followToken`: Follow Link (or
 Open Link in New Tab or to Side) on a tag searches for it, as a click does
-and as Obsidian's commands do; the view listens to `vault/resolved`. Emits no
-kernel events. Settings: `vscodian.markdown.plugins.tags.enabled` (true),
+and as Obsidian's commands do; the view listens to `vault/resolved`, and to
+`vault/changed` for a file created, deleted or renamed. Emits no kernel events. Settings: `vscodian.markdown.plugins.tags.enabled` (true),
 `vscodian.markdown.tags.viewSort` (`frequency`, `frequencyReverse`, `name` or
 `nameReverse`, default `frequency`) and `vscodian.markdown.tags.viewNested`
 (true: nested, as in Obsidian; the title bar cycles the four orders). **Find Tag…**

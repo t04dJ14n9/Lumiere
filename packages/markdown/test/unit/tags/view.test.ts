@@ -57,6 +57,7 @@ async function start(
   return {
     root,
     fake,
+    index,
     opened,
     lookups,
     view: fake.trees.get(VIEW_ID)!,
@@ -95,6 +96,27 @@ test("the Tags view lists the vault's tags and a click picks a note to open", as
   assert.deepEqual(opened, [{ uri: uriOf("A.md") }]);
   await root.dispose();
   assert.equal(view.disposed, true);
+});
+
+test("the Tags view refreshes when a file is deleted or renamed, not on a modify alone", async () => {
+  const { root, index, view } = await start({ "A.md": "#a", "B.md": "#b" });
+  assert.deepEqual(await render(view.source), ["a (1)", "b (1)"]);
+
+  // The index has lost a note, and nothing is parsed after it.
+  index.deleteFile("A.md");
+  root.emit("vault/changed", "memory:///vault", {
+    type: "modify",
+    path: "B.md",
+  });
+  await wait(400);
+  assert.deepEqual(await render(view.source), ["a (1)", "b (1)"]);
+  root.emit("vault/changed", "memory:///vault", {
+    type: "delete",
+    path: "A.md",
+  });
+  await wait(400);
+  assert.deepEqual(await render(view.source), ["b (1)"]);
+  await root.dispose();
 });
 
 test("a collapsed Tags view reads no vault until it is shown", async () => {

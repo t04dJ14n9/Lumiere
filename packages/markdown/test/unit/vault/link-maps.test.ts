@@ -41,6 +41,16 @@ test("link maps count links, embeds and property links, and skip external and in
   assert.deepEqual(counts(index.unresolvedLinks("A.md")), { Missing: 2 });
 });
 
+test("a Markdown link that is a property's value is a link like any other; one inside other text is none", () => {
+  const index = vault({
+    "A.md":
+      '---\nup: "[b](My%20B.md)"\nsee: "see [b](My%20B.md) and [[My B]]"\n---\n',
+    "My B.md": "",
+  });
+  assert.deepEqual(counts(index.resolvedLinks("A.md")), { "My B.md": 1 });
+  assert.deepEqual(index.backlinks("My B.md"), [{ path: "A.md", count: 1 }]);
+});
+
 test("markdown link destinations are decoded before resolving", () => {
   const index = vault({ "A.md": "[x](My%20Note.md)", "My Note.md": "" });
   assert.deepEqual(counts(index.resolvedLinks("A.md")), { "My Note.md": 1 });

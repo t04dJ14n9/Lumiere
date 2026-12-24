@@ -134,3 +134,24 @@ test("a Markdown link to a sibling file, as a click opens it, frees that file", 
     "notes/p.pdf",
   ]);
 });
+
+test("an attachment another note names in a property is kept, though that is no link", () => {
+  for (const [value, isFreed] of [
+    ['"![[My cover.png]]"', false],
+    ['"see [[My Cover.png]]"', false],
+    ["img/my%20cover.png", false],
+    ["other.png", true],
+  ] as const) {
+    const index = memoryVaults({
+      "A.md": "![[My cover.png]]",
+      "B.md": `---\nbanner: ${value}\n---\n`,
+      "My cover.png": "",
+    }).index;
+    const freed = paths(unlinkedAttachments(index, ["A.md"]));
+    assert.deepEqual(freed, isFreed ? ["My cover.png"] : [], value);
+    // Going away with the note that names it.
+    assert.deepEqual(paths(unlinkedAttachments(index, ["A.md", "B.md"])), [
+      "My cover.png",
+    ]);
+  }
+});

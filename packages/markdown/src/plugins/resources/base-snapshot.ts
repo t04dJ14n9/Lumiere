@@ -11,12 +11,7 @@ import {
   fileEntry,
   type BaseFileColumns,
 } from "./base-file-columns";
-import {
-  noteLinks,
-  noteTags,
-  propertyMarkdownPaths,
-  sanitizeFrontmatter,
-} from "./base-note";
+import { noteLinks, noteTags, sanitizeFrontmatter } from "./base-note";
 import type { VaultCanvases } from "./canvas-links";
 import { VersionedEntries } from "./versioned-entries";
 
@@ -156,7 +151,7 @@ function linkGraph(
     const canvas = canvases.get(path);
     const targets = canvas
       ? filesNamed(vault, path, canvas.links)
-      : noteTargets(vault, path);
+      : [...vault.resolvedLinks(path).keys()];
     resolved.set(path, targets);
     for (const target of targets) {
       const sources = backlinks.get(target);
@@ -171,19 +166,6 @@ function linkGraph(
     sources.sort();
   }
   return { resolved, backlinks };
-}
-
-/** The paths of the files the note's links and properties resolve to. */
-function noteTargets(vault: VaultIndex, path: string): string[] {
-  const targets = new Set(vault.resolvedLinks(path).keys());
-  const properties = sanitizeFrontmatter(vault.metadata?.(path)?.frontmatter);
-  for (const linkpath of propertyMarkdownPaths(properties)) {
-    const file = vault.resolveLink(linkpath, path, "markdown");
-    if (file) {
-      targets.add(file.path);
-    }
-  }
-  return [...targets];
 }
 
 /** The paths of the files `links`, written in the file at `source`, name. */
@@ -220,7 +202,7 @@ function buildNoteEntry(
     ...(file.excluded && { excluded: true }),
     ...(frontmatter ? { frontmatter } : {}),
     ...(meta
-      ? { tags: noteTags(meta, frontmatter), ...noteLinks(meta, frontmatter) }
+      ? { tags: noteTags(meta, frontmatter), ...noteLinks(meta) }
       : { tags: [], links: [], embeds: [] }),
     resolved,
     backlinks,

@@ -11,7 +11,9 @@ vault index to parse what is queued, finds every note that links to them
 (through the vault index's backlinks) or has a link the new name could catch
 (by the names its links use), re-reads each note's current text and
 rewrites only the path of each link. A note the index has still not parsed
-when the wait ends has no backlinks yet, so its text is read too. Every
+when the wait ends has no backlinks yet, so its text is read too. So is a note
+with a YAML escape (`\"`, `''`) in a property link, since the index holds the
+escaped text and the rewrite works on the unescaped one. Every
 `.canvas` file in the vault is read as well. Reading those files has one
 20-second budget, shared by the prompt's count and the rewrite (which reuses
 the count's reads), to stay inside VS Code's rename timeout; a message names
@@ -22,10 +24,11 @@ rewritten as a note's, from the canvas's path, and the canvas is written
 back as Obsidian writes it (`JSON.stringify` with its own indentation). In
 notes, a wikilink stays a wikilink, a Markdown
 link stays a Markdown link, and `#subpaths`, aliases, titles, `<…>`
-destinations and a table row's escaped `\|` are kept. A link in a property
-value is escaped for the value's quoting (`'` doubled in single quotes, `"`
-escaped in double quotes); a plain value that cannot hold the new name is
-written double-quoted, so the note's YAML stays valid. The path is written in
+destinations and a table row's escaped `\|` are kept. A property value is a
+link only when it is wholly one (see the vault's README): one inside other
+text is left alone, as Obsidian leaves it. The new link is escaped for the
+value's quoting (`'` doubled in single quotes, `"` escaped in double quotes),
+so the note's YAML stays valid. The path is written in
 the new-link format (`src/shared/link-path.ts`; a Markdown link's keeps `.md`,
 and `absolute` starts it with `/`), and a link that had a leading `/` keeps it
 in every format. A rewritten Markdown destination and its heading or block are
@@ -78,7 +81,8 @@ are still updated and an error says why. An explicit value wins over
 `.obsidian/app.json`'s `alwaysUpdateLinks`, which the Obsidian compatibility
 plugin reads (false is `prompt`, true is `always`) and VSCodian never writes.
 It counts the notes from the index's parsed links so that asking reads and rewrites
-nothing (unless a note is still unparsed, then from the notes' current text),
+nothing (except the files read for the reasons above, which are counted from
+their current text),
 and builds the edits once, after the answer, so text typed while the dialog is
 open is what gets rewritten. The edits are applied together with the rename, so
 one undo reverts them.
@@ -181,5 +185,5 @@ reach the first heading with that text, as Obsidian's do.
 - Obsidian writes a formatted name into links as typed
   (`#New Target Alias` for `New [[Target|Alias]]`); VSCodian's metadata
   reads a heading's text as shown (`New Alias`), so links get that.
-- Only wikilinks in properties are indexed: a Markdown link in a property is
-  no backlink, and a rename leaves it as it was.
+- A property's link written over two lines of its value (a folded `>` text,
+  say) is a link, but a rename leaves it as it was.

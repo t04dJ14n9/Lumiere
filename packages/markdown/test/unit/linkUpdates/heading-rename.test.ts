@@ -76,6 +76,30 @@ test("renaming a heading updates the links to it in the note and in other notes,
   );
 });
 
+test("renaming a heading updates the property links that are wholly a link to it", () => {
+  const heading = headingAt(PROBE, PROBE.indexOf("Old Name"))!;
+  const renamed = renaming(PROBE, heading, "New Name");
+  const properties = [
+    "---",
+    'md: "[y](probe.md#Old%20Name)"',
+    "wiki: '[[probe#Old Name|alias]]'",
+    "block: |",
+    "  [y](<probe.md#Old Name>)",
+    'inside: "see [y](probe.md#Old%20Name) and [[probe#Old Name]]"',
+    "---",
+  ].join("\n");
+  assert.equal(
+    apply(
+      properties,
+      headingLinkEdits(properties, "other.md", renamed, resolve),
+    ),
+    properties
+      .replace('"[y](probe.md#Old%20Name)"', '"[y](probe.md#New%20Name)"')
+      .replace("[[probe#Old Name|alias]]", "[[probe#New Name|alias]]")
+      .replace("<probe.md#Old Name>", "<probe.md#New Name>"),
+  );
+});
+
 test("any heading name is accepted, as in Obsidian, unless no link could reach it", () => {
   const heading = headingAt(PROBE, PROBE.indexOf("Old Name"))!;
   const problem = (name: string) => headingNameProblem(PROBE, heading, name);

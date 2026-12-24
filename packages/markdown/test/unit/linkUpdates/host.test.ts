@@ -688,3 +688,48 @@ test("a closed note whose links keep their text is not read", async (t) => {
   );
   assert.deepEqual(reads, [uriOf("Link.md")]);
 });
+
+// YAML writes a quote inside a quoted value with an escape, so the index's
+// text of such a property link is not the text the rewrite works on.
+for (const up of [
+  String.raw`"[t](Old.md \"Title\")"`,
+  String.raw`"[t](Old.md \"it's\")"`,
+  `'[t](Old.md ''Title'')'`,
+  `'[t](Old.md "it''s")'`,
+]) {
+  test(`a closed note's property link with an escaped title is rewritten: ${up}`, async () => {
+    for (const mode of ["always", "prompt"]) {
+      const { root, fake } = await start(
+        { "linkUpdates.mode": mode },
+        { "D.md": `---\nup: ${up}\n---\n` },
+      );
+      fake.answerWith("Update Links");
+      const edits = await fake.rename(rename);
+      assert.deepEqual(
+        edits
+          .filter((file) => file.uri === uriOf("D.md"))
+          .flatMap((file) => file.edits.map((edit) => edit.text)),
+        [up.slice(1, -1).replace("Old.md", "New.md")],
+        mode,
+      );
+      assert.deepEqual(
+        fake.prompts,
+        mode === "prompt" ? ["Update links in 3 files?"] : [],
+      );
+      await root.dispose();
+    }
+  });
+}
+
+test("a property link with an escaped name that keeps its text is not counted", async () => {
+  const { root, fake } = await start(
+    {},
+    { "Draft/Bob's.md": "", "D.md": "---\nup: '[[Bob''s]]'\n---\n" },
+  );
+  const edits = await fake.rename([
+    { oldUri: uriOf("Draft/Bob's.md"), newUri: uriOf("Sub/Bob's.md") },
+  ]);
+  assert.deepEqual(edits, []);
+  assert.deepEqual(fake.prompts, []);
+  await root.dispose();
+});

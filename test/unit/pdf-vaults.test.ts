@@ -87,6 +87,19 @@ test("asking starts the PDF's vault and answers once it is built, from the parse
   await root.dispose();
 });
 
+test("a Markdown link that is a property's value is one of the PDF's links, at its own offset", async () => {
+  const { root, bridge } = await workspace({
+    "n.md": '---\nsource: "[p](p.pdf#page=2)"\n---\n[b](p.pdf#page=3)',
+    "p.pdf": "",
+  });
+  const { notes } = await bridge.linksTo(`${BASE}/p.pdf`);
+  assert.deepEqual(notes[0]!.links, [
+    { target: "p.pdf#page=2", linkOffset: 13 },
+    { target: "p.pdf#page=3", linkOffset: 36 },
+  ]);
+  await root.dispose();
+});
+
 test("a link typed in an open note counts before it is saved, and the change is announced", async () => {
   const { system, root, vaults, bridge } = await workspace({
     "n.md": "[x](p.pdf#page=1)",

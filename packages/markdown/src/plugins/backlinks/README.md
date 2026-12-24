@@ -64,7 +64,7 @@ first note or PDF is located.
 
 ## Services, events and settings
 
-- Injects the host services `settings`, `hostCommands`, `views` and `activeEditor`, plus `vaults`, and optionally `pdfLinkFragments` (the extension's root provides it from VSCodian PDF; without it a PDF's rows name no page). Listens to `vault/resolved`.
+- Injects the host services `settings`, `hostCommands`, `views` and `activeEditor`, plus `vaults`, and optionally `pdfLinkFragments` (the extension's root provides it from VSCodian PDF; without it a PDF's rows name no page). Listens to `vault/resolved`, and to `vault/changed` for a file created, deleted or renamed.
 - Settings: `vscodian.markdown.plugins.backlinks.enabled` (default true);
   `vscodian.markdown.backlinks.sortOrder` (default `alphabetical`);
   `vscodian.markdown.backlinks.extraContext` (default false).
@@ -78,8 +78,8 @@ first note or PDF is located.
   before "Note 10"); created-time sorts are not offered. "Show more context" matches Obsidian's extraContext (adjacent
   lines; off by default; view title toggle +
   `vscodian.markdown.backlinks.extraContext`).
-- Reference-style links (`[text][ref]`) and Markdown links in
-  properties are not in the index's parsed links, so they are not listed. A PDF
+- Reference-style links (`[text][ref]`) are not in the index's parsed links,
+  so they are not listed. A PDF
   in a hidden folder is not in the index and shows none. Another attachment
   type has no Backlinks.
 - Unlinked mentions read every candidate note when expanded, which takes a

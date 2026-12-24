@@ -13,7 +13,7 @@ note then in front again, with no filters. The host builds a graph from every
 Markdown note, `.canvas` and `.base` file in the vault (the last two labelled
 with their extension, as in Obsidian; files in Excluded files are left out of
 both graphs, except the note a local graph is drawn around) and
-aggregates body links, note embeds and frontmatter wikilinks. A link that
+aggregates body links, note embeds and property links. A link that
 names no file is a dot too, a missing note, as in Obsidian: one dot for each
 link path as written, without `.md` and `#…` (`[[Gone]]` and `[[gone]]` are
 two, `[[Gone]]` and `[x](Gone.md)` one), labelled with its last part and drawn
@@ -143,7 +143,7 @@ pane). Settings:
 ## Limits and differences from Obsidian
 
 The graph scope is one whole vault. Edges are directed and come from body
-links, note embeds and frontmatter wikilinks. Coloring and filtering by
+links, note embeds and property links. Coloring and filtering by
 `type` read the frontmatter `type` property; Obsidian has no such option.
 Caps are hard: 20,000 dots, 100,000 lines and 8 MB. The Local Graph pane stops
 at 2,000 dots and 20,000 lines: it builds its drawing in one go on each note

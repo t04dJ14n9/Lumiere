@@ -18,8 +18,9 @@ export interface CachedFile {
  * 6: a CRLF note is read as its LF text, so its footnotes and tables count.
  * 7: a wikilink without an alias shows `Note > Heading` (displayText).
  * 8: `Tags` is the tags property too, image alt text holds no tags, a heading
- * keeps its line's own text where that differs (`written`), and each file
- * records when it was created.
+ * keeps its line's own text where that differs (`written`), each file records
+ * when it was created, and the property links are the values that are wholly
+ * one wikilink or internal Markdown link.
  * The digest pinned in snapshot-version.test.ts fails when the parser's output
  * changes.
  */

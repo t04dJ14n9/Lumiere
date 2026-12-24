@@ -244,6 +244,37 @@ test("Forward Links refreshes when a file is created, deleted or renamed", async
   await root.dispose();
 });
 
+test("Backlinks and its count refresh when a file is deleted or renamed, not on a modify alone", async () => {
+  const { vaults, index } = memoryVaults(notes);
+  const fake = fakeViews({});
+  const root = createRoot();
+  root.provide("vaults", vaults);
+  provideHostServices(root, fake.host);
+  root.plugin(backlinksHost);
+  await root.settled();
+  fake.setActive(uriOf("Target.md"), MARKDOWN_EDITOR.viewType);
+  await wait(400);
+  const status = fake.statuses.get("vscodian.markdown.backlinks")!;
+  assert.equal(status.text, "3 backlinks");
+
+  // The index has lost a linking note, and nothing is parsed after it.
+  index.deleteFile("A.md");
+  root.emit("vault/changed", "memory:///vault", {
+    type: "modify",
+    path: "Other.md",
+  });
+  await wait(400);
+  assert.equal(status.text, "3 backlinks");
+  root.emit("vault/changed", "memory:///vault", {
+    type: "delete",
+    path: "A.md",
+  });
+  await wait(400);
+  // B.md's one link is left.
+  assert.equal(status.text, "1 backlink");
+  await root.dispose();
+});
+
 test("outgoing unresolved links create and open the missing note", async () => {
   const { vaults } = memoryVaults(notes);
   const tree = new OutgoingLinksTree(vaults);

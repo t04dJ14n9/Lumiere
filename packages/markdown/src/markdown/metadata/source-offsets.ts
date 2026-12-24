@@ -84,6 +84,6 @@ export function inSourceOffsets(
     ),
     footnotes: mapFootnotes(note.footnotes, toSource),
     listItems: note.listItems.map(placed),
-    frontmatterLinks: note.frontmatterLinks.map(placed),
+    frontmatterLinks: note.frontmatterLinks.map(placedLink),
   };
 }

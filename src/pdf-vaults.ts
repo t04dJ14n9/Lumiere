@@ -77,7 +77,7 @@ async function linksInOpenVaults(vaults: readonly Vault[]) {
   return { notes: [...notes.values()] };
 }
 
-/** The note's inline links and embeds that name a PDF, and `opens`, if any. */
+/** The note's Markdown links and embeds that name a PDF, and `opens`, if any. */
 function linkingNote(
   index: Vault["index"],
   path: string,
@@ -88,7 +88,11 @@ function linkingNote(
   if (!file || !metadata) {
     return undefined;
   }
-  const links = [...metadata.links, ...metadata.embeds]
+  const links = [
+    ...metadata.frontmatterLinks,
+    ...metadata.links,
+    ...metadata.embeds,
+  ]
     .filter(
       // `[label](target)` and `![alt](target)`: no wikilinks or autolinks.
       (link) =>

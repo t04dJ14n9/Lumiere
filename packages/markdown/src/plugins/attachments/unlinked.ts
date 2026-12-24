@@ -35,8 +35,8 @@ export function unlinkedAttachments(
 }
 
 /**
- * The files of `candidates` that no note outside `notes` links to and whose
- * name no other file shares.
+ * The files of `candidates` that no note outside `notes` links to or names in
+ * a property, and whose name no other file shares.
  */
 export function onlyLinkedFrom(
   index: VaultIndex,
@@ -46,7 +46,32 @@ export function onlyLinkedFrom(
   const unused = candidates.filter((file) =>
     index.backlinks(file.path).every((link) => notes.has(link.path)),
   );
-  return withUniqueNames(index, unused);
+  return withUniqueNames(index, notInProperties(index, unused, notes));
+}
+
+/**
+ * Drops a file that a note outside `notes` names anywhere in its properties.
+ * `banner: "![[cover.png]]"` is no link there, but a theme or another program
+ * may use it, and a file is not deleted on a guess.
+ */
+function notInProperties(
+  index: VaultIndex,
+  candidates: readonly VaultFile[],
+  notes: ReadonlySet<string>,
+): VaultFile[] {
+  if (candidates.length === 0) {
+    return [];
+  }
+  const properties = index
+    .files()
+    .filter((file) => isMarkdownPath(file.path) && !notes.has(file.path))
+    .map((note) => index.metadata(note.path)?.frontmatter)
+    .map((values) => (values ? JSON.stringify(values).toLowerCase() : ""));
+  return candidates.filter((file) => {
+    const name = nameKey(file.path);
+    const names = [name, encodeURI(name)];
+    return !properties.some((text) => names.some((one) => text.includes(one)));
+  });
 }
 
 function isAttachment(file: VaultFile): boolean {

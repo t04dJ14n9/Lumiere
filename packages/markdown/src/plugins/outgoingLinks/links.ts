@@ -1,9 +1,6 @@
-import { markdownParser } from "../../markdown/dialect/parser";
-import { linkDestination, wikiTarget } from "../../markdown/html/helpers";
-import type { NoteMetadata } from "../../markdown/metadata";
+import type { LinkMetadata, NoteMetadata } from "../../markdown/metadata";
 import { isInternalLink, linkSyntax } from "../../markdown/metadata/linkpaths";
 import {
-  isExternalLink,
   splitLinktext,
   splitMarkdownDestination,
   withoutNoteExtension,
@@ -29,11 +26,6 @@ export interface OutgoingLink {
   file?: VaultFile;
 }
 
-interface Link {
-  link: string;
-  syntax: LinkSyntax;
-}
-
 /**
  * The destinations the note at `source` links to, once each, in the order
  * they first appear: those of its properties, then those of its text.
@@ -47,13 +39,14 @@ export function outgoingDestinations(
     return [];
   }
   const found = new Map<string, OutgoingLink>();
-  for (const link of [...propertyLinks(note.frontmatter), ...textLinks(note)]) {
-    const parts = linkParts(link);
+  for (const link of writtenLinks(note)) {
+    const syntax = linkSyntax(link);
+    const parts = linkParts(link.link, syntax);
     if (!parts || (!parts.path && !parts.subpath)) {
       continue;
     }
     const { path, subpath } = parts;
-    const file = index.resolveLink(path, source, link.syntax);
+    const file = index.resolveLink(path, source, syntax);
     const key = JSON.stringify(
       file ? [file.path, subpath] : [withoutNoteExtension(path), subpath, null],
     );
@@ -72,7 +65,7 @@ export function outgoingDestinations(
   return [...found.values()];
 }
 
-function linkParts({ link, syntax }: Link): Linkpath | undefined {
+function linkParts(link: string, syntax: LinkSyntax): Linkpath | undefined {
   if (syntax === "wikilink") {
     return splitLinktext(link);
   }
@@ -89,46 +82,9 @@ function decodes(text: string): boolean {
   }
 }
 
-function textLinks(note: NoteMetadata): Link[] {
-  return [...note.links, ...note.embeds]
+/** In the order written: properties are at the top, so theirs come first. */
+function writtenLinks(note: NoteMetadata): LinkMetadata[] {
+  return [...note.frontmatterLinks, ...note.links, ...note.embeds]
     .filter(isInternalLink)
-    .sort((a, b) => a.position.start.offset - b.position.start.offset)
-    .map((link) => ({ link: link.link, syntax: linkSyntax(link) }));
-}
-
-/**
- * The property values that are wholly one link (an embed is not one), at any
- * depth, in the order written. Read from the parsed values: the index keeps no Markdown links of
- * properties.
- */
-function propertyLinks(value: unknown, seen = new Set<object>()): Link[] {
-  if (typeof value === "string") {
-    const link = wholeLink(value);
-    return link ? [link] : [];
-  }
-  // A YAML alias can point back at a list that holds it.
-  if (typeof value !== "object" || value === null || seen.has(value)) {
-    return [];
-  }
-  seen.add(value);
-  return Object.values(value).flatMap((item) => propertyLinks(item, seen));
-}
-
-function wholeLink(value: string): Link | undefined {
-  const wiki = /^\[\[([^\]\n]+)\]\]$/.exec(value);
-  if (wiki) {
-    return { link: wikiTarget(wiki[1]!).target, syntax: "wikilink" };
-  }
-  if (!value.endsWith(")")) {
-    return undefined;
-  }
-  const node = markdownParser.parse(value).topNode.firstChild?.firstChild;
-  const isWhole =
-    node?.name === "Link" && node.from === 0 && node.to === value.length;
-  const url = isWhole ? node.getChild("URL") : null;
-  if (!url) {
-    return undefined;
-  }
-  const link = linkDestination(value.slice(url.from, url.to));
-  return isExternalLink(link) ? undefined : { link, syntax: "markdown" };
+    .sort((a, b) => a.position.start.offset - b.position.start.offset);
 }

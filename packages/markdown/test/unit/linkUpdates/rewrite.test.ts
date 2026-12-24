@@ -472,6 +472,7 @@ test("a rename to a name with quotes keeps every frontmatter style valid", async
     "  - '[[Old]]'",
     '  - "[[Old|shown]]"',
     "  - see [[Old]]",
+    '  - "[[Old]] [o](Old.md)"',
     "flow: ['[[Old]]', \"[[Old]]\"]",
     "---",
     "[[Old]]",
@@ -485,8 +486,9 @@ test("a rename to a name with quotes keeps every frontmatter style valid", async
   assert.deepEqual(document.toJS(), {
     single: link,
     double: link,
-    plain: `see ${link} here`,
-    list: [link, `[[It's "q"|shown]]`, `see ${link}`],
+    // A link inside other text is no link, as in Obsidian.
+    plain: "see [[Old]] here",
+    list: [link, `[[It's "q"|shown]]`, "see [[Old]]", "[[Old]] [o](Old.md)"],
     flow: [link, link],
   });
   // Quoted values keep their quoting; the body is written as it is.
@@ -507,16 +509,33 @@ test("a link to a name with an apostrophe in a single-quoted value is found and 
   );
 });
 
-test("a plain value that cannot hold the new name is written double-quoted", async () => {
+test("a Markdown link in a property is rewritten in the value's own quoting, percent-encoded as in the body", async () => {
   const { parse } = await import("yaml");
-  const text = ["---", "up: see [[Old]]", "---", ""].join("\n");
-  const ctx = context({ ...vault, "A.md": text }, { "Old.md": "a #b: c.md" });
+  const text = [
+    "---",
+    "single: '[Old](Old.md)'",
+    'double: "[shown](Old.md#a%20b)"',
+    "literal: |",
+    "  [o](<Old.md>)",
+    "folded: >-",
+    "  [Old](Old.md)",
+    "inside: see [o](Old.md)",
+    "---",
+    "[Old](Old.md)",
+  ].join("\n");
+  const name = `It's #"q".md`;
+  const ctx = context({ ...vault, "A.md": text }, { "Old.md": name });
   const result = apply(text, rewriteLinks(text, "A.md", ctx));
-  // The name's `#` cannot be spelled in a wikilink, so the link is a Markdown
-  // one; its text still holds ` #` and `: `, which a plain value cannot.
-  const link = "[a #b: c](./a%20%23b:%20c.md)";
-  assert.equal(result, ["---", `up: "see ${link}"`, "---", ""].join("\n"));
-  assert.deepEqual(parse(result.split("---")[1]!), { up: `see ${link}` });
+  const encoded = `It's%20%23"q".md`;
+  const body = `[It's #"q"](${encoded})`;
+  assert.deepEqual(parse(result.split("---")[1]!), {
+    single: body,
+    double: `[shown](${encoded}#a%20b)`,
+    literal: `[o](<It's %23"q".md>)\n`,
+    folded: body,
+    inside: "see [o](Old.md)",
+  });
+  assert.ok(result.endsWith(`\n${body}`), result);
 });
 
 test("a relative link to a note beside a root note of the same name keeps ./ and reads back", () => {

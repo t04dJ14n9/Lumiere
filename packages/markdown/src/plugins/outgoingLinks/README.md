@@ -14,7 +14,7 @@ file is created, deleted or renamed.
 
 **Links** has one row for each destination and `#…` part, in the order they
 first appear: links in properties first (a value counts when it is wholly one
-wikilink or Markdown link, not an embed), then the text's links and embeds, those in
+wikilink or internal Markdown link, not an embed), then the text's links and embeds, those in
 footnotes, callouts and `%% comments %%` included. The count is the number of
 rows. A row shows:
 
@@ -77,10 +77,5 @@ Compared with Obsidian as read in Obsidian 1.16.2.
 - Which Markdown destinations are internal follows the rest of VSCodian: one
   that starts with a URL scheme is external.
 - A canvas has no links listed.
-- A property named by a whole number (`2024:`) lists its links before those of
-  the properties written ahead of it, smallest number first: the index keeps
-  properties as an object, which orders such keys so.
-- A Markdown link in a property is listed here, but the index does not have it:
-  Backlinks, the graph and link updates do not see it.
 - VS Code's Settings titles the switch **Outgoing Links: Enabled**, from its
   ID, though the view is named Forward Links.

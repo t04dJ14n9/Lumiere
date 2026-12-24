@@ -67,18 +67,19 @@ Obsidian's setting of that name, `attachments.deleteUnlinkedAttachments`
 (the Explorer, or a workspace edit), the plugin finds the attachments only
 those notes linked (`unlinked.ts`): files they link or embed that are not
 notes, canvases or bases (Obsidian's rule), that no other note links to, and
-that are not being deleted with them. `never` stops there, before the index is
-read. The files are found while the notes still exist, through the host
+that are not being deleted with them. A file that another note names in a
+property without linking it (`banner: "![[cover.png]]"`) is kept too, which
+Obsidian does not do: a theme may use it. `never` stops there, before the index
+is read. The files are found while the notes still exist, through the host
 service `hostDocuments.onWillDelete`, whose listener returns what to do once
 they are gone (`delete-unlinked.ts`). `always` then moves each attachment to
 the trash, through `workspace.files.remove` with `trash`, which honours VS
 Code's `files.enableTrash`. The list is checked again once the question is
-answered, so a link added or a note restored meanwhile keeps its file. `ask` first asks "Delete N
-attachments that no other note uses?" listing their paths: Delete, Always
-Delete and Never Delete
-(the last two also write the setting, as link updates' Always Update does);
-Cancel keeps them and asks again next time. A file that cannot be deleted is
-reported and the rest still go.
+answered, so a link added or a note restored meanwhile keeps its file. `ask`
+first asks "Delete N attachments that no other note uses?" listing their paths:
+Delete, Always Delete and Never Delete (the last two also write the setting, as
+link updates' Always Update does); Cancel keeps them and asks again next time.
+A file that cannot be deleted is reported and the rest still go.
 
 ### Download Attachments for Current File
 

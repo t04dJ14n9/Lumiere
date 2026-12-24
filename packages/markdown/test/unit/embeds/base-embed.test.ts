@@ -354,6 +354,7 @@ test("loads .base text and vault note entries via NoteResources", async () => {
         tags: [],
         links: [],
         embeds: [],
+        frontmatterLinks: [],
         headings: [],
         blocks: [],
         footnotes: [],

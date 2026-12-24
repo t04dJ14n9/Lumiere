@@ -19,6 +19,7 @@ const CORPUS = [
   "Footnote[^1] and #tag-in-text.\n\n[^1]: Note with #footnote-tag.",
   "```js\n#not-a-tag [[NotALink]]\n```\n\n`#code` and %%#comment%% #after",
   "---\n# Heading\n[[Target]] #unclosed",
+  "---\nup: '[[Target#Heading|alias]]'\nsee: \"[md](Other%20note.md)\"\nnot: see [[Target]]\n---\n",
   // A no-break space after a closing fence closes the header.
   "---\ntitle: Nbsp\n---\u00A0\n# After\n",
   // CRLF line breaks: read as LF, at the file's offsets.
@@ -28,7 +29,7 @@ const CORPUS = [
 /** The digest for this SNAPSHOT_VERSION; change both together. */
 const PINNED = {
   version: 8,
-  digest: "aeb56186637810ae6c884ec2ba8e9aa975a55172028a7ac02be5bda04ff7803b",
+  digest: "77a5d6adc610624b6f9d69f21ff972b70e125632c230c596aa9e0895761af558",
 };
 
 test("the parser's output is pinned to the snapshot version, so cached vaults are parsed again when it changes", () => {

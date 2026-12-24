@@ -255,9 +255,20 @@ function isUnparsedNote(vault: Vault, file: VaultFile): boolean {
   );
 }
 
-/** Whether only the file's text, not the index, can tell its links. */
+/**
+ * Whether only the file's text, not the index, can tell what a rename changes
+ * in it: a canvas, an unparsed note, or a note with a YAML escape (`\"`, `''`)
+ * in a property link, whose `original` is then not the text that is rewritten.
+ */
 function needsText(vault: Vault, file: VaultFile): boolean {
-  return file.extension === "canvas" || isUnparsedNote(vault, file);
+  if (file.extension === "canvas") {
+    return true;
+  }
+  const parsed = vault.index.metadata(file.path);
+  return (
+    !parsed ||
+    parsed.frontmatterLinks.some(({ original }) => /\\|''/.test(original))
+  );
 }
 
 /** Whether the rename changes a parsed note, told by the index's links. */
@@ -274,9 +285,8 @@ function changesParsedNote(
  * How many notes the rename would change, and the files it could not read
  * to tell. Parsed notes are counted from the links the index already has,
  * so the prompt costs a lookup per link, not a read and rewrite of each
- * note. A note the index has not parsed (its parse was still queued when
- * the settle gave up) and a canvas are read, so the prompt still asks when
- * they have links to change.
+ * note. The files the index cannot answer for (`needsText`) are read, so the
+ * prompt still asks when they have links to change.
  */
 async function affectedNoteCount(
   host: Pick<RenameHost, "settings" | "hostDocuments" | "vaults">,
@@ -304,11 +314,10 @@ async function affectedNoteCount(
 }
 
 /**
- * How long reading the files the index cannot answer for (unparsed notes
- * and canvases) may take, in total for the prompt's count and the rewrite,
- * so the rename stays inside VS Code's participant timeout (60 s) with the
- * settle and the prompt. Files left when it runs out are reported as
- * unchecked.
+ * How long reading the files the index cannot answer for (`needsText`) may
+ * take, in total for the prompt's count and the rewrite, so the rename stays
+ * inside VS Code's participant timeout (60 s) with the settle and the prompt.
+ * Files left when it runs out are reported as unchecked.
  */
 const UNPARSED_SCAN_LIMIT_MS = 20_000;
 

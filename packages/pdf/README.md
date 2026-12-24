@@ -83,7 +83,8 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   with no button ends the drag), focus leaves the viewer, or the document
   ends. That is the accepted price of letting a still hold run over several
   pages.
-- **Passage highlights = vault Markdown.** A note's Markdown link to
+- **Passage highlights = vault Markdown.** A note's Markdown link, in its
+  text or as a property's whole value, to
   `papers/a.pdf#page=N:~:text=…` is a passage highlight (the standard
   `prefix-,start,end,-suffix` parts are understood, as a browser's Copy link
   to highlight writes them): the viewer paints

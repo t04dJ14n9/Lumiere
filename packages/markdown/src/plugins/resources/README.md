@@ -36,10 +36,9 @@ into one notice within 100 ms, so its embeds show the new version.
 A `.base` embed needs every note's properties, tags, links and backlinks, as
 Obsidian's Bases read them (`base-note.ts`): nested properties cross as
 objects (8 deep, 10,000 values a note at most), tags come from the body and
-then the `tags` property, links from whole-link properties and then the body,
-each with its `#heading` and alias, and a note that links to itself is among
-its own backlinks. A property that is one Markdown link resolves here too,
-though the vault index counts only `[[...]]` in properties. Some bases
+then the `tags` property, links from the index's property links and then the
+body, each with its `#heading` and alias, and a note that links to itself is
+among its own backlinks. Some bases
 also need the vault's other files. The host keeps one snapshot of the
 notes per panel, built again only after the index changed (any change, or a
 resolve after silent updates and settings); excluded files are in it, marked,

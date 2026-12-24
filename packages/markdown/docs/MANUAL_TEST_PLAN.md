@@ -884,7 +884,7 @@ title, then set `vscodian.markdown.plugins.inlineTitle.enabled` to true.
 Both are on by default, as Obsidian's core plugins are, and live in the
 VSCodian activity-bar container. Turn off
 `vscodian.markdown.plugins.backlinks.enabled` and
-`vscodian.markdown.plugins.outgoingLinks.enabled` in step 7.
+`vscodian.markdown.plugins.outgoingLinks.enabled` in step 8.
 
 1. Open `Target.md`: **Backlinks** lists Links, Welcome and Search with a
    context line each, and **Unlinked mentions** lists notes that mention
@@ -907,7 +907,12 @@ VSCodian activity-bar container. Turn off
    count of notes, and there is no **Unlinked mentions** section. Click a
    line: the note opens at the link. Switch back to a note: its backlinks
    return.
-7. Turning the switches off hides the views.
+7. Add the properties `up: "[t](Target.md)"`, `see: "about [[Target]]"` and
+   `cover: "![[Target]]"` to a new note: only `up` is a link. **Backlinks** of
+   `Target`, **Forward Links** of the new note and the graph all show that one
+   link and no other, and renaming `Target.md` updates it and leaves the other
+   two values as they were.
+8. Turning the switches off hides the views.
 
 ### settings commands
 

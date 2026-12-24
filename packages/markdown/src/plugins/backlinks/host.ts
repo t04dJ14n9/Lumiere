@@ -108,6 +108,15 @@ function wireRefresh(
   ctx.effect(() => ctx.activeEditor.onNoteChanged(schedule));
   ctx.effect(() => ctx.settings.onChange(schedule));
   ctx.effect(() => ctx.on("vault/resolved", schedule));
+  // A file deleted or renamed can leave nothing to parse, and so no
+  // `vault/resolved`.
+  ctx.effect(() =>
+    ctx.on("vault/changed", (_root, change) => {
+      if (change.type !== "modify") {
+        schedule();
+      }
+    }),
+  );
   ctx.effect(() =>
     ctx.hostCommands.register(OPEN_COMMAND, (uri, offset) =>
       ctx.vaults.open(

@@ -22,21 +22,12 @@ export interface OffsetEdit {
   insert: string;
 }
 
-/** A link inside one property value, before and after the rewrite. */
-interface ScalarChange extends OffsetEdit {
-  original: string;
-  replacement: string;
-}
-
 /**
  * Edits that rewrite links without breaking the note's YAML. A link in the
- * body is replaced as it is. A link in a property value is escaped for the
- * value's quoting (`'` doubled in single quotes, `"` and `\` escaped in
- * double quotes). When the value's style cannot hold the new text (a plain
- * value that would read as a comment or a mapping), the whole value is
- * written double-quoted instead. A value whose text cannot be located after
- * decoding (an unusual multi-line value) is left as it is rather than
- * risking the frontmatter.
+ * body is replaced as it is. A link that is a property's value is escaped
+ * for the value's quoting (`'` doubled in single quotes, `"` and `\` escaped
+ * in double quotes); such a value is never a plain one, which YAML reads as a
+ * list from `[`.
  */
 export function linkRewriteEdits(
   text: string,
@@ -46,33 +37,24 @@ export function linkRewriteEdits(
     return [];
   }
   const scalars = frontmatterScalars(text);
-  const edits: OffsetEdit[] = [];
-  const byScalar = new Map<FrontmatterScalar, LinkRewrite[]>();
   const unique = uniqueRanges(rewrites);
   const nested = nestedRanges(unique);
-  for (const rewrite of unique) {
+  return unique.flatMap((rewrite) => {
     const scalar = scalars.find(
       (candidate) =>
         candidate.from <= rewrite.from && rewrite.to <= candidate.to,
     );
-    if (!scalar) {
-      const original = text.slice(rewrite.from, rewrite.to);
-      const edit = {
-        from: rewrite.from,
-        to: rewrite.to,
-        insert: rewrite.rewrite(original),
-      };
-      edits.push(nested.has(rewrite) ? changedPart(original, edit) : edit);
-      continue;
+    if (scalar) {
+      return propertyEdits(text, scalar, rewrite);
     }
-    const group = byScalar.get(scalar) ?? [];
-    group.push(rewrite);
-    byScalar.set(scalar, group);
-  }
-  for (const [scalar, group] of byScalar) {
-    edits.push(...scalarEdits(text, scalar, group));
-  }
-  return edits;
+    const original = text.slice(rewrite.from, rewrite.to);
+    const edit = {
+      from: rewrite.from,
+      to: rewrite.to,
+      insert: rewrite.rewrite(original),
+    };
+    return [nested.has(rewrite) ? changedPart(original, edit) : edit];
+  });
 }
 
 /**
@@ -116,8 +98,7 @@ function changedPart(original: string, edit: OffsetEdit): OffsetEdit {
 
 /**
  * One rewrite per range. A link reported twice (the property and the body
- * both listing it) would otherwise give a value two overlapping changes,
- * which it cannot place, and lose the rewrite.
+ * both listing it) would otherwise get two overlapping edits.
  */
 function uniqueRanges(rewrites: readonly LinkRewrite[]): LinkRewrite[] {
   const seen = new Set<string>();
@@ -131,71 +112,20 @@ function uniqueRanges(rewrites: readonly LinkRewrite[]): LinkRewrite[] {
   });
 }
 
-function scalarEdits(
+/**
+ * The edit of the link a property value is. A value whose source does not
+ * decode to it (a link folded over lines, or with other escapes) is left as
+ * it is rather than risking the frontmatter.
+ */
+function propertyEdits(
   text: string,
-  scalar: FrontmatterScalar,
-  rewrites: readonly LinkRewrite[],
+  { style, value }: FrontmatterScalar,
+  { from, to, rewrite }: LinkRewrite,
 ): OffsetEdit[] {
-  const changes: ScalarChange[] = [...rewrites]
-    .sort((a, b) => a.from - b.from)
-    .map((rewrite) => {
-      const original = decodeScalarText(
-        text.slice(rewrite.from, rewrite.to),
-        scalar.style,
-      );
-      const replacement = rewrite.rewrite(original);
-      return {
-        from: rewrite.from,
-        to: rewrite.to,
-        original,
-        replacement,
-        insert: encodeScalarText(replacement, scalar.style),
-      };
-    });
-  const value = replacedValue(scalar.value, changes);
-  if (value === undefined) {
-    return [];
-  }
-  if (readsAs(applyEdits(text, changes), scalar.from, value)) {
-    return changes.map(({ from, to, insert }) => ({ from, to, insert }));
-  }
-  // A JSON string is a valid YAML double-quoted scalar.
-  return [{ from: scalar.from, to: scalar.to, insert: JSON.stringify(value) }];
-}
-
-/** The scalar's value with each change applied, in order. */
-function replacedValue(
-  value: string,
-  changes: readonly ScalarChange[],
-): string | undefined {
-  let result = "";
-  let cursor = 0;
-  for (const change of changes) {
-    const at = value.indexOf(change.original, cursor);
-    if (at < 0) {
-      return undefined;
-    }
-    result += value.slice(cursor, at) + change.replacement;
-    cursor = at + change.original.length;
-  }
-  return result + value.slice(cursor);
-}
-
-/** Whether the frontmatter still parses, with `value` at offset `from`. */
-function readsAs(text: string, from: number, value: string): boolean {
-  return frontmatterScalars(text).some(
-    (scalar) => scalar.from === from && scalar.value === value,
-  );
-}
-
-function applyEdits(text: string, edits: readonly OffsetEdit[]): string {
-  return [...edits]
-    .sort((a, b) => b.from - a.from)
-    .reduce(
-      (result, edit) =>
-        result.slice(0, edit.from) + edit.insert + result.slice(edit.to),
-      text,
-    );
+  const original = decodeScalarText(text.slice(from, to), style);
+  return original === value.trim()
+    ? [{ from, to, insert: encodeScalarText(rewrite(original), style) }]
+    : [];
 }
 
 /**
