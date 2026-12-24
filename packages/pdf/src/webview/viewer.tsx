@@ -26,6 +26,7 @@ import { useAnnotationSaveSession } from "./annotation-session";
 import { useMarkMenu, type MarkMenu } from "./mark-menu";
 import { NoteBadges } from "./note-badges";
 import { NoteCard } from "./note-card";
+import { LinkPeek } from "./link-peek";
 import { useToolMode } from "./tool-mode";
 import { currentToolbarSettings } from "./toolbar-settings";
 import { rememberPageColors } from "./page-colors";
@@ -315,7 +316,7 @@ function DocumentPages({
         className="viewport"
         // The Stage has no scrolling element, so no native scrollbars: its own
         // are drawn over it, except where a page is turned, not scrolled.
-        // A mark's note icon and note card sit there too, beside the mark.
+        // A mark's note icon and note card, and a link's card, sit there too.
         overlay={
           <>
             {!paged && (
@@ -326,6 +327,7 @@ function DocumentPages({
             )}
             <NoteBadges />
             <NoteCard isOwn={isOwnMark} onDraft={onNoteDraft} />
+            <LinkPeek />
           </>
         }
       >

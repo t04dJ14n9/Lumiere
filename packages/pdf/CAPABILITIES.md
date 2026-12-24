@@ -16,6 +16,7 @@ in [README.md](README.md). Highlight **store** is vault Markdown (Chrome
 | pdfRegions | Empty-page / Select Region + optional `viewrect=` in the Copy Link for Agents locator | **Off by default** (`vscodian.pdf.regions.enabled`) |
 | pdfOutline | PDF bookmarks in the one Outline of the VSCodian side bar + Follow Cursor | Accordion like the Markdown outline |
 | (pdf) | **VSCodian PDF: Toggle Side Panel**, in the right-click menu too, and its editor title button: a panel inside the viewer (Thumbnails, Outline, Annotations) that goes with the PDF into a floating window | Hidden at first; state per editor, the last choice starts the next (`vscodian.pdf.sidePanel`); no default key. The native PDF Outline is unchanged. Its foot repeats the status bar's controls (`panelControl` message, an allowlist, run for the sender's own panel) unless the toolbar mode is `none` |
+| (pdf) | Resting the pointer on a link inside the PDF shows its destination in a card: a crop of the page with its number (`webview/link-peek.tsx`, `shared/link-peek.ts`) | Drawn in the viewer by the page renderer; no text is guessed, nothing is fetched. Web links have none |
 | pdfHistory | In-memory Back / Forward for deliberate jumps | |
 | pdfToolbar | Status bar controls | |
 | pdfSettings | VSCodian PDF: Open Settings / Change Setting… | |

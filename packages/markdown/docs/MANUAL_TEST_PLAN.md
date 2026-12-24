@@ -1369,6 +1369,16 @@ Graph pane in the VSCodian activity-bar container. It starts collapsed.
 6. Reload the window with the pane expanded: it draws without opening a
    VSCodian editor first, and keeps its Filters and camera.
 
+### PDF: where a link inside a PDF goes
+
+1. Open a paper with linked citations. Rest the pointer on one: a card shows
+   that place of the references page, with its page number; in a two-column
+   paper, the reference's own column. Moving into the card keeps it; Escape,
+   scrolling, a press or moving away closes it.
+2. Do the same on a figure and a section reference, and with dark pages: the
+   card is dark too.
+3. Click the link: it goes there, and Back returns. A web link shows no card.
+
 ## External plugins
 
 The sample plugin in `test/fixtures/sample-plugin/` is the example from

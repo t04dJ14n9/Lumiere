@@ -6,6 +6,7 @@
  * target a few points apart. Same destinations that appear again later on the
  * page stay separate clusters — only spatial adjacency merges.
  */
+import type { PageDestination } from "@embedpdf/engine-core/public";
 
 /** Page-space rectangle from the page's top-left, same shape as EmbedPDF's `Rect`. */
 export interface PageLinkRect {
@@ -22,6 +23,8 @@ export interface PageLinkInput {
   page?: number | undefined;
   top?: number | undefined;
   url?: string | undefined;
+  /** The place inside the PDF, for the link's card. */
+  destination?: PageDestination | undefined;
 }
 
 /** Adjacent same-destination fragments rendered as one clickable cite. */
@@ -33,6 +36,7 @@ export interface PageLinkCluster {
   page?: number | undefined;
   top?: number | undefined;
   url?: string | undefined;
+  destination?: PageDestination | undefined;
 }
 
 /** Max horizontal gap (PDF points) between same-line cite fragments. */
@@ -141,6 +145,7 @@ function toCluster(group: PageLinkInput[]): PageLinkCluster {
     page: first.page,
     top: first.top,
     url: first.url,
+    destination: first.destination,
   };
 }
 

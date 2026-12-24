@@ -24,6 +24,7 @@ import "./styles/base.css";
 import "./styles/search-bar.css";
 import "./styles/page.css";
 import "./styles/note-card.css";
+import "./styles/link-peek.css";
 import "./styles/side-panel.css";
 import { t } from "@workshop/l10n";
 

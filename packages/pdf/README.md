@@ -32,6 +32,13 @@ is opt-in (`vscodian.pdf.regions.enabled`, default off).
   working once the PDF is open (its worker fails, or PDFium crashes), the
   viewer says so and offers **Reload**, which starts a new engine at the
   same page, instead of leaving pages that never draw.
+- **Where a link goes.** Rest the pointer on a link inside the PDF (a
+  citation, "Figure 3", "Section 2") to see that place in a card with its page
+  number: a picture of the page from a little above the target, as wide as the
+  text (or the column the link points into) and a quarter page high, in the
+  pages' colours. It opens and closes like a note's card (Escape, scrolling or
+  a press closes it). A click still follows the link, and Back returns. Web
+  links have no card.
 - **View controls.** A View picker in the editor title/status bar selects zoom, layout,
   scrolling mode and direction. Saved choices and reading position return
   when a PDF reopens (the place is kept two seconds after the view stops
