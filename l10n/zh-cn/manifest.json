@@ -449,5 +449,16 @@
   "command.vscodian.markdown.editMenuCallout.title": "编辑标注块",
   "command.vscodian.markdown.tags.editTag.title": "编辑标签",
   "command.vscodian.markdown.tags.moveTo.title": "移动到…",
-  "command.vscodian.markdown.tags.rename.title": "重命名…"
+  "command.vscodian.markdown.tags.rename.title": "重命名…",
+  "command.vscodian.pdf.addToNote.title": "添加引文到笔记",
+  "command.vscodian.pdf.copyLinkForNotesColor.important.title": "重要",
+  "command.vscodian.pdf.copyLinkForNotesColor.note.title": "笔记",
+  "command.vscodian.pdf.copyLinkForNotesColor.other.title": "其他颜色…",
+  "command.vscodian.pdf.copyLinkForNotesColor.red.title": "红色",
+  "command.vscodian.pdf.copyLinkForNotesColor.yellow.title": "黄色",
+  "config.vscodian.pdf.noteLinkFormat.enumDescriptions.0": "先引用选中的文字，再附上指向它的链接。",
+  "config.vscodian.pdf.noteLinkFormat.enumDescriptions.1": "一个 PDF 标注框（callout），里面是链接和引文，末尾留一个空行写评论，写法与 Obsidian 的 PDF++ 插件一致。",
+  "config.vscodian.pdf.noteLinkFormat.enumDescriptions.2": "只有链接。",
+  "config.vscodian.pdf.noteLinkFormat.markdownDescription": "**复制供笔记使用的链接**复制什么、**添加引文到笔记**插入什么。",
+  "submenu.vscodian.pdf.noteLinkColor.label": "以指定颜色复制供笔记使用的链接"
 }

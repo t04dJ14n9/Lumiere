@@ -34,6 +34,7 @@ import { rememberPageColors } from "./page-colors";
 import { useRepaintOnPageColors } from "./page-colors-render";
 import { useViewActions, useViewReporting } from "./view-sync";
 import { useHostMessages } from "./host-messages";
+import { useNoteText } from "./use-note-text";
 import { useJumpHistory } from "./jump-history";
 import {
   rememberedChoices,
@@ -116,12 +117,14 @@ function useViewerState() {
     setChoices,
     regionsEnabled,
   });
+  const noteText = useNoteText(tools.selection.noteSources);
   useHostMessages({
     show: showLocation,
     history,
     runAction: tools.runAction,
     requestLookUp,
     reportSelection: tools.selection.reportNow,
+    noteText,
     setLookUp,
     setZen,
     setToolbar,

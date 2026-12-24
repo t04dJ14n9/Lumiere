@@ -1099,6 +1099,42 @@
         "enablement": "vscodian.pdf.pdfActive"
       },
       {
+        "command": "vscodian.pdf.copyLinkForNotesColor.yellow",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.yellow.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.red",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.red.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.note",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.note.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.important",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.important.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.other",
+        "title": "%command.vscodian.pdf.copyLinkForNotesColor.other.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
+        "command": "vscodian.pdf.addToNote",
+        "title": "%command.vscodian.pdf.addToNote.title%",
+        "category": "VSCodian PDF",
+        "enablement": "vscodian.pdf.pdfActive"
+      },
+      {
         "command": "vscodian.pdf.openLocation",
         "title": "%command.vscodian.pdf.openLocation.title%",
         "category": "VSCodian PDF"
@@ -1465,6 +1501,10 @@
         "label": "%submenu.vscodian.pdf.annotationColor.label%"
       },
       {
+        "id": "vscodian.pdf.noteLinkColor",
+        "label": "%submenu.vscodian.pdf.noteLinkColor.label%"
+      },
+      {
         "id": "vscodian.pdf.pageView",
         "label": "%submenu.vscodian.pdf.pageView.label%"
       }
@@ -1824,6 +1864,12 @@
         "key": "ctrl+alt+r",
         "mac": "ctrl+cmd+r",
         "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts && config.vscodian.pdf.regions.enabled"
+      },
+      {
+        "command": "vscodian.pdf.addToNote",
+        "key": "ctrl+alt+enter",
+        "mac": "ctrl+cmd+enter",
+        "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
       },
       {
         "command": "vscodian.pdf.highlightSelection",
@@ -2642,6 +2688,30 @@
           "when": "false"
         },
         {
+          "command": "vscodian.pdf.copyLinkForNotesColor.yellow",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.red",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.note",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.important",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.other",
+          "when": "false"
+        },
+        {
+          "command": "vscodian.pdf.addToNote",
+          "when": "vscodian.pdf.pdfActive"
+        },
+        {
           "command": "vscodian.pdf.deleteAnnotation",
           "when": "false"
         },
@@ -2955,7 +3025,7 @@
         {
           "command": "vscodian.pdf.lookUp",
           "when": "webviewId == 'vscodian.pdf.viewer' && isMac && config.vscodian.pdf.lookUp.enabled",
-          "group": "0_agent@3"
+          "group": "0_agent@5"
         },
         {
           "command": "vscodian.pdf.copyLinkForAgent",
@@ -2966,6 +3036,16 @@
           "command": "vscodian.pdf.copyLinkForNotes",
           "when": "webviewId == 'vscodian.pdf.viewer'",
           "group": "0_agent@2"
+        },
+        {
+          "submenu": "vscodian.pdf.noteLinkColor",
+          "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection",
+          "group": "0_agent@3"
+        },
+        {
+          "command": "vscodian.pdf.addToNote",
+          "when": "webviewId == 'vscodian.pdf.viewer'",
+          "group": "0_agent@4"
         },
         {
           "command": "vscodian.pdf.highlightSelection",
@@ -3530,6 +3610,28 @@
           "command": "vscodian.pdf.horizontalScroll",
           "when": "webviewId == 'vscodian.pdf.viewer'",
           "group": "2_direction@2"
+        }
+      ],
+      "vscodian.pdf.noteLinkColor": [
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.yellow",
+          "group": "0_color@1"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.red",
+          "group": "0_color@2"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.note",
+          "group": "0_color@3"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.important",
+          "group": "0_color@4"
+        },
+        {
+          "command": "vscodian.pdf.copyLinkForNotesColor.other",
+          "group": "1_other@5"
         }
       ],
       "vscodian.pdf.annotationColor": [
@@ -4556,6 +4658,21 @@
             "type": "boolean",
             "default": true,
             "description": "%config.vscodian.pdf.outline.followCursor.description%"
+          },
+          "vscodian.pdf.noteLinkFormat": {
+            "type": "string",
+            "default": "quote",
+            "enum": [
+              "quote",
+              "callout",
+              "link"
+            ],
+            "enumDescriptions": [
+              "%config.vscodian.pdf.noteLinkFormat.enumDescriptions.0%",
+              "%config.vscodian.pdf.noteLinkFormat.enumDescriptions.1%",
+              "%config.vscodian.pdf.noteLinkFormat.enumDescriptions.2%"
+            ],
+            "markdownDescription": "%config.vscodian.pdf.noteLinkFormat.markdownDescription%"
           },
           "vscodian.pdf.linkColors": {
             "type": "object",

@@ -70,6 +70,11 @@ import {
   type PdfBacklinksHostMessage,
 } from "./backlink-messages";
 import type { PageColorsState } from "./page-colors";
+import {
+  parseNoteTextAnswer,
+  type NoteTextAnswer,
+  type NoteTextRequest,
+} from "./note-text-messages";
 import type { PdfLocation } from "./pdf-location";
 import {
   parsePagePassages,
@@ -158,6 +163,7 @@ export type ViewerMessage =
   /** The window left full-screen zen by itself. */
   | { type: "zen" }
   | { type: "error"; message: string }
+  | NoteTextAnswer
   | AnnotationViewerMessage
   | SidePanelViewerMessage
   | OpenBacklinkNoteMessage
@@ -206,6 +212,8 @@ export type HostMessage =
   | { type: "lookUpRequest" }
   /** Report the current selection now: Copy Link for Agent ran before the viewer's report arrived. */
   | { type: "reportSelection" }
+  /** Compose what Copy Link for Notes copies (see note-text-messages.ts). */
+  | NoteTextRequest
   /** Zen mode is on or off: status bar hidden; controls are command-only. */
   | { type: "zen"; on: boolean }
   /** The extension gave the keyboard back to the viewer's editor (see `takeKeyboard` in webview/host.ts). */
@@ -271,6 +279,7 @@ const VIEWER_PARSERS: {
       : undefined,
   openBacklinkNote: parseOpenBacklinkNote,
   previewNote: parsePreviewNote,
+  noteText: parseNoteTextAnswer,
   lookUp: (message) =>
     typeof message.open === "boolean" &&
     (message.word === null || isLookUpWord(message.word))

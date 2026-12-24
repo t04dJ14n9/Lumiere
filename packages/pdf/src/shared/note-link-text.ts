@@ -1,58 +1,130 @@
 /**
- * The text that Copy Link for Notes puts on the clipboard: the selection
- * quoted with `> `, a blank line, then a Markdown link to each selected page,
- * and a newline. Pasted into a note, the quote is followed by a link that
- * opens the PDF at the page (Obsidian's "Copy as quote" orders it the same
- * way). For example:
+ * The text that Copy Link for Notes copies, and Add Quote to Note inserts,
+ * in one of three formats (`vscodian.pdf.noteLinkFormat`). `quote` is the
+ * selection quoted with `> `, a blank line, then a Markdown link to each
+ * selected page:
  *
  *     > Scaled dot-product attention
  *
- *     [p. 3](/papers/attention.pdf#page=3:~:text=Scaled%20dot%2Dproduct%20attention)
+ *     [p. 3](/papers/attention.pdf#page=3&selection=4,0,5,20&%3A~%3Atext=Scaled%20dot%2Dproduct%20attention)
+ *
+ * `callout` is PDF++'s "Quote in callout", which ends on an empty line of the
+ * callout, where a comment is typed; `link` is the links alone. The viewer
+ * composes it, for it has the page's text and numbers (`webview/note-text.ts`).
  *
  * The path is the PDF's path in its workspace folder behind a leading `/`,
  * which VSCodian's Markdown resolves from the vault root. Several pages are
- * several links on the one line (`[p. 4](…), [p. 5](…)`). A region adds
- * `&viewrect=…` when `regionsEnabled` is true, as the agent text does, unless
- * its link names a passage.
- *
- * A text selection's (or text mark's) link also names its passage, so a click on it opens the
- * PDF at the passage (scrolled to and flashed) and the PDF can paint it where
- * the note links to it (the backlink overlay): the WICG text directive right
- * after the page, `#page=4:~:text=…` (one `#`). Each page's link has its own
- * page's passage (`note-link-passage.ts` works out how much of it a link
- * carries); a page the viewer could not read, or whose passage cannot be told
- * from another, is the page alone. The quote above the links stays.
+ * several links on the one line (`[p. 4](…), [p. 5](…)`). Each link names its
+ * page's place in every way the viewer could tell (`formatNoteDestination`):
+ * Obsidian's `selection` numbers, and the passage (`note-link-passage.ts`);
+ * a page with neither is the page alone. With regions on, a dragged region is
+ * PDF++'s cropped embed, `![p. 3](…&rect=…)`.
  */
 import { blockquote } from "@workshop/agents/handoff";
-import { boundingRect, toViewRect, type ViewRect } from "./geometry";
+import {
+  boundingRect,
+  toViewRect,
+  type PageRect,
+  type ViewRect,
+} from "./geometry";
 import type { PdfSource } from "./agent-text";
+import { UNSPACED } from "./page-text-fold";
+import type { NoteLinkFormat } from "./note-link-format";
 import {
   namesPassages,
   selectedPages,
   type PagePassage,
   type PdfSelection,
 } from "./selection";
-import { formatPdfDeepLink } from "./text-fragment";
-import type { TextFragmentQuery } from "./pdf-backlink-resolve";
+import { formatNoteDestination } from "./text-fragment";
+import type { PdfLocation, PdfPlace } from "./pdf-location";
 
-/** `[p. 4](/papers/attention.pdf#page=4)`: the page a selection or the reading page is on. */
-function pageLink(
-  source: PdfSource,
-  page: number,
-  at: { viewRect?: ViewRect; passage?: TextFragmentQuery } = {},
-): string {
-  const { viewRect, passage } = at;
-  const destination = formatPdfDeepLink(`/${source.path}`, {
-    page,
-    ...(viewRect ? { viewRect } : {}),
-    ...(passage ? { text: passage } : {}),
+export type { NoteLinkFormat };
+
+/** A page's `selection=` numbers (`webview/text-items.ts`). */
+export interface PageNumbers {
+  page: number;
+  selection: NonNullable<PdfPlace["selection"]>;
+}
+
+export interface NoteLinkOptions {
+  format?: NoteLinkFormat;
+  color?: string | undefined;
+  regionsEnabled?: boolean;
+  /** A region's box in the PDF's own coordinates (`pdfRect`). */
+  rect?: PdfPlace["rect"];
+  passages?: readonly PagePassage[];
+  numbers?: readonly PageNumbers[];
+}
+
+/** A wrapped line's ends, joined as one sentence. */
+const BREAK = "[ \\t]*\\n[ \\t]*";
+const SOFT_HYPHEN = new RegExp(`[\\u00ad\\ufffe\\u0002]${BREAK}`, "gu");
+/** A word cut in two: a hyphen at a line's end before a lower-case letter. */
+const CUT_WORD = new RegExp(`(\\p{L})-${BREAK}(?=\\p{Ll})`, "gu");
+/** A hyphen that belongs to its word ("self-Attention", "3-4"): no space after. */
+const COMPOUND = new RegExp(`([\\p{L}\\p{N}]-)${BREAK}`, "gu");
+/** Chinese and Japanese are written without spaces between lines. */
+const UNSPACED_BREAK = new RegExp(
+  `(?<=[${UNSPACED}])${BREAK}(?=[${UNSPACED}])`,
+  "gu",
+);
+
+/** Text as the page wraps it, as a note holds it: one line a paragraph. */
+export function joinLines(text: string): string {
+  return text
+    .replace(/\r\n?/gu, "\n")
+    .split(/\n\s*\n/u)
+    .map((paragraph) =>
+      paragraph
+        .trim()
+        .replace(SOFT_HYPHEN, "")
+        .replace(CUT_WORD, "$1")
+        .replace(COMPOUND, "$1")
+        .replace(UNSPACED_BREAK, "")
+        .replace(/\s+/gu, " "),
+    )
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** A box of page space (from the crop box's top left, y down) as PDF++ writes `rect=`. */
+export function pdfRect(
+  crop: { left: number; top: number },
+  [x1, y1, x2, y2]: PageRect,
+): NonNullable<PdfPlace["rect"]> {
+  return [
+    Math.round(crop.left + x1),
+    Math.round(crop.top - y2),
+    Math.round(crop.left + x2),
+    Math.round(crop.top - y1),
+  ];
+}
+
+/**
+ * `color=` is read back decoded, so a palette name with a character a
+ * Markdown destination takes as syntax is written encoded.
+ */
+function linkColorName(color: string): string {
+  return color.replace(
+    /[%()<>|\\[\]]/gu,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+/** `[p. 4](/papers/attention.pdf#page=4)`: a page a selection or the reading page is on. */
+function pageLink(source: PdfSource, location: PdfLocation): string {
+  const color = location.color && linkColorName(location.color);
+  const destination = formatNoteDestination(`/${source.path}`, {
+    ...location,
+    ...(color ? { color } : {}),
   });
-  return `[p. ${page}](${destination})`;
+  return `[p. ${location.page}](${destination})`;
 }
 
 /** Copy Link for Notes with nothing selected: the reading page's link. */
 export function pageLinkText(source: PdfSource, page: number): string {
-  return `${pageLink(source, page)}\n`;
+  return `${pageLink(source, { page })}\n`;
 }
 
 /**
@@ -63,33 +135,60 @@ export function pageLinkText(source: PdfSource, page: number): string {
 export function noteLinkText(
   selection: PdfSelection,
   source: PdfSource,
-  options: { regionsEnabled?: boolean; passages?: readonly PagePassage[] } = {},
+  options: NoteLinkOptions = {},
 ): string {
-  const showRegion = selection.kind === "region" && options.regionsEnabled;
-  const passages = namesPassages(selection) ? (options.passages ?? []) : [];
+  const { format = "quote", color, rect, regionsEnabled } = options;
+  if (regionsEnabled && !namesPassages(selection) && rect) {
+    const { page } = selectedPages(selection)[0]!;
+    return `!${pageLink(source, { page, rect, ...(color ? { color } : {}) })}\n`;
+  }
   const links = selectedPages(selection)
-    .map(({ page, rects }) => {
-      const named = passageOf(passages, page);
-      // A passage says where better than the box around it.
-      return pageLink(source, page, {
-        ...(showRegion && !named.passage
-          ? { viewRect: toViewRect(boundingRect(rects)) }
-          : {}),
-        ...named,
-      });
-    })
+    .map(({ page, rects }) =>
+      pageLink(source, {
+        page,
+        ...placeOf(page, selection, options),
+        ...(color ? { color } : {}),
+        // A passage or numbers say where better than the box around it.
+        ...boxOf(page, rects, options),
+      }),
+    )
     .join(", ");
-  const quote = selection.text?.trim() ?? "";
-  if (!quote) {
+  const quote = joinLines(selection.text ?? "");
+  if (!quote || format === "link") {
     return `${links}\n`;
+  }
+  if (format === "callout") {
+    const header = `> [!PDF|${(color ?? "").replace(/[\]|\n]/gu, "")}] ${links}`;
+    return `${header}\n${blockquote(blockquote(quote))}\n> \n> `;
   }
   return `${blockquote(quote)}\n\n${links}\n`;
 }
 
-function passageOf(
-  passages: readonly PagePassage[],
+function placeOf(
   page: number,
-): { passage?: TextFragmentQuery } {
-  const found = passages.find((candidate) => candidate.page === page);
-  return found ? { passage: found.fragment } : {};
+  selection: PdfSelection,
+  { passages, numbers }: NoteLinkOptions,
+): Pick<PdfPlace, "selection" | "textFragment"> {
+  if (!namesPassages(selection)) {
+    return {};
+  }
+  const named = passages?.find((candidate) => candidate.page === page);
+  const counted = numbers?.find((candidate) => candidate.page === page);
+  return {
+    ...(counted ? { selection: counted.selection } : {}),
+    ...(named ? { textFragment: named.fragment } : {}),
+  };
+}
+
+function boxOf(
+  page: number,
+  rects: PageRect[],
+  options: NoteLinkOptions,
+): { viewRect?: ViewRect } {
+  const isPlaced =
+    options.passages?.some((candidate) => candidate.page === page) ||
+    options.numbers?.some((candidate) => candidate.page === page);
+  return options.regionsEnabled && !options.rect && !isPlaced
+    ? { viewRect: toViewRect(boundingRect(rects)) }
+    : {};
 }

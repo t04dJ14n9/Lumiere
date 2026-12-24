@@ -4,6 +4,7 @@ import {
   applyStoreChange,
 } from "./annotation-session";
 import type { HostMessage } from "../shared/messages";
+import type { NoteTextRequest } from "../shared/note-text-messages";
 import type { ToolbarSettings } from "../shared/toolbar-settings";
 import type { ViewChoices, ViewSettings } from "../shared/view-settings";
 import { currentHostGeneration, listenToHost } from "./host";
@@ -24,6 +25,7 @@ export interface HostMessageHandlers {
   runAction: ReturnType<typeof useViewActions>;
   requestLookUp: () => void;
   reportSelection: () => void;
+  noteText: (request: NoteTextRequest) => Promise<void>;
   setLookUp: (enabled: boolean) => void;
   setZen: (on: boolean) => void;
   setToolbar: (toolbar: ToolbarSettings) => void;
@@ -79,6 +81,9 @@ function handleHostMessage(
       return;
     case "reportSelection":
       handlers.reportSelection();
+      return;
+    case "noteText":
+      void handlers.noteText(message);
       return;
     case "lookUp":
       handlers.setLookUp(message.enabled);

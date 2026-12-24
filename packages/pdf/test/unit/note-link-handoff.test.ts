@@ -5,16 +5,19 @@ import "./support/install-fake-vscode";
 import * as vscode from "./support/fake-vscode";
 import { AGENT_COMMANDS } from "../../src/shared/agent-target";
 import {
+  addToNote,
   copyLinkForNotes,
-  registerCopyLinkForNotes,
+  registerNoteLinks,
 } from "../../src/extension/plugins/pdf/note-link";
 import type { PdfPanel } from "../../src/extension/plugins/pdf/panel";
 import type { PdfPanels } from "../../src/extension/plugins/pdf/panels";
+import type { NoteTextQuery } from "../../src/host/viewer/note-text";
 import { NOTE_LINK_COMMAND_IDS } from "../../src/shared/command-ids";
 
 let clipboard: string[];
 let warnings: string[];
 let executed: string[];
+let informed: string[];
 const original = {
   writeText: vscode.env.clipboard.writeText,
   showWarningMessage: vscode.window.showWarningMessage,
@@ -22,12 +25,19 @@ const original = {
   executeCommand: vscode.commands.executeCommand,
   registerCommand: vscode.commands.registerCommand,
   stat: vscode.workspace.fs.stat,
+  showInformationMessage: vscode.window.showInformationMessage,
+  showQuickPick: vscode.window.showQuickPick,
 };
 
 beforeEach(() => {
   clipboard = [];
   warnings = [];
   executed = [];
+  informed = [];
+  vscode.window.showInformationMessage = async (message: string) => {
+    informed.push(message);
+    return undefined;
+  };
   vscode.env.clipboard.writeText = async (text: string) => {
     clipboard.push(text);
     return undefined;
@@ -55,32 +65,38 @@ afterEach(() => {
   vscode.commands.executeCommand = original.executeCommand;
   vscode.commands.registerCommand = original.registerCommand;
   vscode.workspace.fs.stat = original.stat;
-  vscode.configuration.delete("vscodian.pdf.regions.enabled");
+  vscode.window.showInformationMessage = original.showInformationMessage;
+  vscode.window.showQuickPick = original.showQuickPick;
   vscode.setWorkspaceFolders([]);
 });
 
 const panelAt = (path: string, rest: object) =>
   ({ uri: vscode.Uri.file(path), ...rest }) as unknown as PdfPanel;
 
-const snapshot = (selection: object) => ({
-  selection,
-  sha256: "0".repeat(64),
-});
-
-test("a text selection copies its quote and page link, and nothing goes to an agent chat", async () => {
-  const panel = panelAt("/work/papers/attention.pdf", {
-    selectionSnapshot: () =>
-      snapshot({
-        kind: "text",
-        text: "first quoted line\n\nthird quoted line",
-        pages: [{ page: 4, rects: [[72, 83, 150, 95]] }],
-      }),
-    view: { readingPage: 5, page: 5 },
+/** A panel whose viewer answers with `text`, and what it was asked. */
+function answering(
+  path: string,
+  text: string | undefined,
+  view: object | undefined = { readingPage: 4, page: 5 },
+) {
+  const asked: NoteTextQuery[] = [];
+  const panel = panelAt(path, {
+    view,
+    noteText: async (query: NoteTextQuery) => {
+      asked.push(query);
+      return text;
+    },
   });
+  return { panel, asked };
+}
+
+test("it copies what the viewer composes for the reading page, and no agent opens", async () => {
+  const { panel, asked } = answering("/work/papers/attention.pdf", "> q\n");
   assert.equal(await copyLinkForNotes(panel), true);
-  assert.deepEqual(clipboard, [
-    "> first quoted line\n>\n> third quoted line\n\n[p. 4](/papers/attention.pdf#page=4)\n",
+  assert.deepEqual(asked, [
+    { path: "papers/attention.pdf", format: "quote", page: 4 },
   ]);
+  assert.deepEqual(clipboard, ["> q\n"]);
   assert.deepEqual(
     executed.filter((id) =>
       (Object.values(AGENT_COMMANDS) as string[]).includes(id),
@@ -91,110 +107,89 @@ test("a text selection copies its quote and page link, and nothing goes to an ag
   assert.deepEqual(warnings, []);
 });
 
-test("a text selection's passages, as the viewer reported them, go into its page links", async () => {
-  const panel = panelAt("/work/papers/attention.pdf", {
-    selectionSnapshot: () => ({
-      ...snapshot({
-        kind: "text",
-        text: "end of one page and start of the next",
-        pages: [
-          { page: 4, rects: [[72, 350, 200, 362]] },
-          { page: 5, rects: [[72, 40, 180, 52]] },
-        ],
-      }),
-      passages: [
-        { page: 4, fragment: { textStart: "end of one page" } },
-        { page: 5, fragment: { textStart: "and start", textEnd: "the next" } },
-      ],
-    }),
-    view: { readingPage: 5, page: 5 },
-  });
-  assert.equal(await copyLinkForNotes(panel), true);
-  assert.deepEqual(clipboard, [
-    "> end of one page and start of the next\n\n" +
-      "[p. 4](/papers/attention.pdf#page=4:~:text=end%20of%20one%20page), " +
-      "[p. 5](/papers/attention.pdf#page=5:~:text=and%20start,the%20next)\n",
-  ]);
+test("the format setting and the color go to the viewer", async () => {
+  vscode.configuration.set("vscodian.pdf.noteLinkFormat", "callout");
+  const { panel, asked } = answering("/work/a.pdf", "x", {});
+  await copyLinkForNotes(panel, "red");
+  assert.deepEqual(asked, [{ path: "a.pdf", format: "callout", color: "red" }]);
+  vscode.configuration.delete("vscodian.pdf.noteLinkFormat");
 });
 
-test("with nothing selected it copies the reading page's link", async () => {
-  const panel = panelAt("/work/papers/my paper (v2).pdf", {
-    selectionSnapshot: () => undefined,
-    view: { readingPage: 4, page: 5 },
-  });
-  assert.equal(await copyLinkForNotes(panel), true);
-  assert.deepEqual(clipboard, [
-    "[p. 4](/papers/my%20paper%20%28v2%29.pdf#page=4)\n",
-  ]);
-});
-
-test("a region's viewrect is written only when regions are enabled", async () => {
-  const panel = panelAt("/work/papers/attention.pdf", {
-    selectionSnapshot: () =>
-      snapshot({ kind: "region", page: 7, rect: [150, 200, 250, 300] }),
-  });
-  await copyLinkForNotes(panel);
-  vscode.configuration.set("vscodian.pdf.regions.enabled", true);
-  await copyLinkForNotes(panel);
-  assert.deepEqual(clipboard, [
-    "[p. 7](/papers/attention.pdf#page=7)\n",
-    "[p. 7](/papers/attention.pdf#page=7&viewrect=150,200,100,100)\n",
-  ]);
-});
-
-test("with no page it warns and copies nothing", async () => {
-  const panel = panelAt("/work/papers/attention.pdf", {
-    selectionSnapshot: () => undefined,
-    view: undefined,
-  });
+test("with nothing to link it warns and copies nothing", async () => {
+  const { panel } = answering("/work/a.pdf", undefined);
   assert.equal(await copyLinkForNotes(panel), false);
   assert.deepEqual(clipboard, []);
   assert.deepEqual(warnings, ["Open a PDF page to copy a link."]);
 });
 
 test("a PDF outside every workspace folder warns: no link a note could open", async () => {
-  const panel = panelAt("/elsewhere/attention.pdf", {
-    selectionSnapshot: () =>
-      snapshot({
-        kind: "text",
-        text: "quoted",
-        pages: [{ page: 4, rects: [[72, 83, 150, 95]] }],
-      }),
-    view: { readingPage: 4, page: 4 },
-  });
+  const { panel, asked } = answering("/elsewhere/attention.pdf", "x");
   assert.equal(await copyLinkForNotes(panel), false);
+  assert.deepEqual(asked, []);
   assert.deepEqual(clipboard, []);
   assert.equal(warnings.length, 1);
   assert.match(warnings[0]!, /Copy Link for Notes needs the PDF to be in one/u);
 });
 
-test("the command waits for the viewer's selection report, then copies", async () => {
-  let command: (() => Promise<unknown>) | undefined;
+test("Add Quote to Note hands the text to the note, and leaves the clipboard alone", async () => {
+  const inserted: string[] = [];
+  const { panel } = answering("/work/a.pdf", "> q\n");
+  const inserter = {
+    insert: async (text: string) => {
+      inserted.push(text);
+      return true;
+    },
+  };
+  assert.equal(await addToNote(panel, inserter), true);
+  assert.deepEqual(inserted, ["> q\n"]);
+  assert.deepEqual(clipboard, []);
+  assert.deepEqual(informed, []);
+});
+
+test("with no note open the quote goes to the clipboard and a message says so", async () => {
+  const { panel } = answering("/work/a.pdf", "> q\n");
+  assert.equal(await addToNote(panel, { insert: async () => false }), true);
+  assert.equal(await addToNote(panel, undefined), true);
+  assert.deepEqual(clipboard, ["> q\n", "> q\n"]);
+  assert.equal(informed.length, 2);
+  assert.match(informed[0]!, /No note to add to/u);
+});
+
+test("the commands act on the active PDF, each color in its own", async () => {
+  const commands = new Map<string, () => Promise<unknown>>();
   vscode.commands.registerCommand = ((
     id: string,
     run: () => Promise<unknown>,
   ) => {
-    assert.equal(id, NOTE_LINK_COMMAND_IDS.copyLinkForNotes);
-    command = run;
+    commands.set(id, run);
     return original.registerCommand(id);
   }) as typeof vscode.commands.registerCommand;
-  const order: string[] = [];
-  const panel = panelAt("/work/papers/attention.pdf", {
-    ensureSelection: async () => {
-      order.push("ensureSelection");
-    },
-    selectionSnapshot: () => {
-      order.push("selectionSnapshot");
-      return undefined;
-    },
-    view: { readingPage: 2, page: 2 },
-  });
-  registerCopyLinkForNotes({ active: panel } as unknown as PdfPanels);
-  assert.equal(await command?.(), true);
-  assert.deepEqual(order, ["ensureSelection", "selectionSnapshot"]);
-  assert.deepEqual(clipboard, ["[p. 2](/papers/attention.pdf#page=2)\n"]);
-  registerCopyLinkForNotes({ active: undefined } as unknown as PdfPanels);
-  assert.equal(await command?.(), undefined);
+  const { panel, asked } = answering("/work/a.pdf", "x");
+  const picked: (readonly string[])[] = [];
+  vscode.window.showQuickPick = (async (names: readonly string[]) => {
+    picked.push(names);
+    return "important";
+  }) as unknown as typeof vscode.window.showQuickPick;
+  registerNoteLinks({ active: panel } as unknown as PdfPanels, () => undefined);
+  assert.deepEqual(
+    [...commands.keys()].sort(),
+    Object.values(NOTE_LINK_COMMAND_IDS).sort(),
+  );
+  await commands.get(NOTE_LINK_COMMAND_IDS.copyLinkRed)!();
+  await commands.get(NOTE_LINK_COMMAND_IDS.copyLinkOtherColor)!();
+  assert.deepEqual(picked, [["yellow", "red", "note", "important"]]);
+  assert.deepEqual(
+    asked.map(({ color }) => color),
+    ["red", "important"],
+  );
+  registerNoteLinks(
+    { active: undefined } as unknown as PdfPanels,
+    () => undefined,
+  );
+  assert.equal(
+    await commands.get(NOTE_LINK_COMMAND_IDS.copyLinkForNotes)!(),
+    undefined,
+  );
 });
 
 /** Folders that hold a `.obsidian` marker, as Obsidian's vault marker is a folder. */
@@ -210,20 +205,17 @@ function markVaults(...folders: string[]) {
 
 test("in a nested vault, the link is written from the vault's folder, not the workspace's", async () => {
   markVaults("/work/vault");
-  const panel = panelAt("/work/vault/papers/attention.pdf", {
-    selectionSnapshot: () => undefined,
-    view: { readingPage: 4, page: 5 },
-  });
+  const { panel, asked } = answering("/work/vault/papers/attention.pdf", "x");
   assert.equal(await copyLinkForNotes(panel), true);
-  assert.deepEqual(clipboard, ["[p. 4](/papers/attention.pdf#page=4)\n"]);
+  assert.equal(asked[0]?.path, "papers/attention.pdf");
 });
 
 test("the nearest vault marker decides, so a vault inside a vault links from its own root", async () => {
   markVaults("/work/vault", "/work/vault/inner");
-  const panel = panelAt("/work/vault/inner/papers/attention.pdf", {
-    selectionSnapshot: () => undefined,
-    view: { readingPage: 4, page: 5 },
-  });
+  const { panel, asked } = answering(
+    "/work/vault/inner/papers/attention.pdf",
+    "x",
+  );
   assert.equal(await copyLinkForNotes(panel), true);
-  assert.deepEqual(clipboard, ["[p. 4](/papers/attention.pdf#page=4)\n"]);
+  assert.equal(asked[0]?.path, "papers/attention.pdf");
 });

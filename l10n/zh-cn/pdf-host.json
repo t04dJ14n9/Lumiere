@@ -123,5 +123,8 @@
   "{0} is in a protected folder ({1}), so VSCodian does not write it": "{0} 位于受保护的文件夹中（{1}），因此 VSCodian 不会写入它",
   "{0} is in a protected folder ({1}), so VSCodian does not write it. Its annotations stay in .vscodian/pdf-annotations.": "{0} 位于受保护的文件夹中（{1}），因此 VSCodian 不会写入它。其批注保存在 .vscodian/pdf-annotations 中。",
   "{0} is larger than {1} MB, the most VSCodian PDF opens.": "{0} 大于 {1} MB，超过了 VSCodian PDF 可打开的上限。",
-  "{0} — page {1}": "{0} — 第 {1} 页"
+  "{0} — page {1}": "{0} — 第 {1} 页",
+  "Copy Link for Notes in Color": "以指定颜色复制供笔记使用的链接",
+  "Pick a color": "选择颜色",
+  "No note to add to, so the quote was copied. Click in a note first.": "没有可添加到的笔记，引文已复制。请先在笔记里点一下。"
 }

@@ -24,6 +24,7 @@ import {
   parsePdfBacklinksMessage,
 } from "./backlink-messages";
 import { parseLoadMessage } from "./load-message";
+import { parseNoteTextRequest } from "./note-text-messages";
 import type { HostMessage } from "./messages";
 import { parsePageColors } from "./page-colors";
 import { parsePdfLocation } from "./pdf-location";
@@ -71,6 +72,7 @@ const HOST_PARSERS: { readonly [K in HostMessage["type"]]: Parser } = {
       : undefined,
   lookUpRequest: () => ({ type: "lookUpRequest" }),
   reportSelection: () => ({ type: "reportSelection" }),
+  noteText: parseNoteTextRequest,
   zen: (message) =>
     typeof message.on === "boolean"
       ? { type: "zen", on: message.on }

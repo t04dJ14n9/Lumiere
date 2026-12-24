@@ -25,6 +25,7 @@ import { isEditableTarget } from "./editable-target";
 import { isInNoteCard } from "./note-card-target";
 import { reportToHost } from "./host";
 import { followMenuContext } from "./menu-context";
+import type { NoteSources } from "./note-text";
 import { readRegionDetails } from "./region-details";
 import { onRegionEnd, type RegionEnd } from "./region-drag";
 import { readPassages, type SelectedPageRef } from "./selection-passages";
@@ -125,7 +126,24 @@ export function useSelectionReporting(
     },
     [state],
   );
-  return { region, clear, reportNow, setAnnotationRegion };
+  const noteSources = useNoteSources(selection, source, state);
+  return { region, clear, reportNow, setAnnotationRegion, noteSources };
+}
+
+/** What Copy Link for Notes reads of the selection (`note-text.ts`). */
+function useNoteSources(
+  selection: SelectionCapability | null,
+  source: SelectionSource,
+  state: SelectionTracker,
+) {
+  return useCallback(
+    (): Pick<NoteSources, "selection" | "selected" | "region"> => ({
+      selection,
+      selected: () => (selection ? selectedPages(selection, source) : []),
+      region: () => state.settledRegion(),
+    }),
+    [selection, source, state],
+  );
 }
 
 function useSelectionMenuContext(
@@ -152,6 +170,8 @@ export class SelectionTracker {
   selectedText: string | undefined;
   /** The region's details being read, if any. */
   private regionDetails: Promise<void> | undefined;
+  /** The annotation `region` is the box of, while it is a mark. */
+  private mark: Annotation | undefined;
   /** The open document, while `follow` is on. */
   private source: SelectionSource | undefined;
   /**
@@ -164,6 +184,19 @@ export class SelectionTracker {
   constructor(
     private readonly setRegion: (region: RegionSelection | undefined) => void,
   ) {}
+
+  /** The region, once its text has been read, and the mark it is of. */
+  async settledRegion(): Promise<{
+    region?: RegionSelection;
+    mark?: Annotation;
+  }> {
+    await this.regionDetails;
+    const { region, mark } = this;
+    return {
+      ...(region ? { region } : {}),
+      ...(region?.mark && mark ? { mark } : {}),
+    };
+  }
 
   changeRegion(next: RegionSelection | undefined): void {
     if (!next) {
@@ -184,6 +217,7 @@ export class SelectionTracker {
     mark?: Annotation,
   ): void {
     this.annotationOwned = next !== undefined;
+    this.mark = mark;
     this.changeRegion(next);
     this.regionDetails =
       next && this.source

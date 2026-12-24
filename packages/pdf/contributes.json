@@ -89,6 +89,42 @@
       "enablement": "vscodian.pdf.pdfActive"
     },
     {
+      "command": "vscodian.pdf.copyLinkForNotesColor.yellow",
+      "title": "Yellow",
+      "category": "VSCodian PDF",
+      "enablement": "vscodian.pdf.pdfActive"
+    },
+    {
+      "command": "vscodian.pdf.copyLinkForNotesColor.red",
+      "title": "Red",
+      "category": "VSCodian PDF",
+      "enablement": "vscodian.pdf.pdfActive"
+    },
+    {
+      "command": "vscodian.pdf.copyLinkForNotesColor.note",
+      "title": "Note",
+      "category": "VSCodian PDF",
+      "enablement": "vscodian.pdf.pdfActive"
+    },
+    {
+      "command": "vscodian.pdf.copyLinkForNotesColor.important",
+      "title": "Important",
+      "category": "VSCodian PDF",
+      "enablement": "vscodian.pdf.pdfActive"
+    },
+    {
+      "command": "vscodian.pdf.copyLinkForNotesColor.other",
+      "title": "Other Color…",
+      "category": "VSCodian PDF",
+      "enablement": "vscodian.pdf.pdfActive"
+    },
+    {
+      "command": "vscodian.pdf.addToNote",
+      "title": "Add Quote to Note",
+      "category": "VSCodian PDF",
+      "enablement": "vscodian.pdf.pdfActive"
+    },
+    {
       "command": "vscodian.pdf.openLocation",
       "title": "Open Location…",
       "category": "VSCodian PDF"
@@ -618,6 +654,30 @@
         "when": "false"
       },
       {
+        "command": "vscodian.pdf.copyLinkForNotesColor.yellow",
+        "when": "false"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.red",
+        "when": "false"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.note",
+        "when": "false"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.important",
+        "when": "false"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.other",
+        "when": "false"
+      },
+      {
+        "command": "vscodian.pdf.addToNote",
+        "when": "vscodian.pdf.pdfActive"
+      },
+      {
         "command": "vscodian.pdf.deleteAnnotation",
         "when": "false"
       },
@@ -831,7 +891,7 @@
       {
         "command": "vscodian.pdf.lookUp",
         "when": "webviewId == 'vscodian.pdf.viewer' && isMac && config.vscodian.pdf.lookUp.enabled",
-        "group": "0_agent@3"
+        "group": "0_agent@5"
       },
       {
         "command": "vscodian.pdf.copyLinkForAgent",
@@ -842,6 +902,16 @@
         "command": "vscodian.pdf.copyLinkForNotes",
         "when": "webviewId == 'vscodian.pdf.viewer'",
         "group": "0_agent@2"
+      },
+      {
+        "submenu": "vscodian.pdf.noteLinkColor",
+        "when": "webviewId == 'vscodian.pdf.viewer' && vscodian.pdf.hasTextSelection",
+        "group": "0_agent@3"
+      },
+      {
+        "command": "vscodian.pdf.addToNote",
+        "when": "webviewId == 'vscodian.pdf.viewer'",
+        "group": "0_agent@4"
       },
       {
         "command": "vscodian.pdf.highlightSelection",
@@ -981,6 +1051,28 @@
         "group": "2_direction@2"
       }
     ],
+    "vscodian.pdf.noteLinkColor": [
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.yellow",
+        "group": "0_color@1"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.red",
+        "group": "0_color@2"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.note",
+        "group": "0_color@3"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.important",
+        "group": "0_color@4"
+      },
+      {
+        "command": "vscodian.pdf.copyLinkForNotesColor.other",
+        "group": "1_other@5"
+      }
+    ],
     "vscodian.pdf.annotationColor": [
       {
         "command": "vscodian.pdf.annotationColor.yellow",
@@ -1014,6 +1106,10 @@
       "label": "Change Color"
     },
     {
+      "id": "vscodian.pdf.noteLinkColor",
+      "label": "Copy Link for Notes in Color"
+    },
+    {
       "id": "vscodian.pdf.pageView",
       "label": "Page View"
     }
@@ -1025,6 +1121,21 @@
         "type": "boolean",
         "default": true,
         "description": "Select the bookmark of the current PDF page and reading position in the Outline as you scroll, without moving focus. Its parents and its own sub-bookmarks open and every other branch closes. Toggle Follow Cursor in the outline's More Actions menu."
+      },
+      "vscodian.pdf.noteLinkFormat": {
+        "type": "string",
+        "default": "quote",
+        "enum": [
+          "quote",
+          "callout",
+          "link"
+        ],
+        "enumDescriptions": [
+          "The selected text as a quote, then the link to it.",
+          "A PDF callout holding the link and the quote, with an empty line for your comment, as Obsidian's PDF++ plugin writes it.",
+          "The link alone."
+        ],
+        "markdownDescription": "What **Copy Link for Notes** copies and **Add Quote to Note** inserts."
       },
       "vscodian.pdf.linkColors": {
         "type": "object",
@@ -1364,6 +1475,12 @@
       "key": "ctrl+alt+r",
       "mac": "ctrl+cmd+r",
       "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts && config.vscodian.pdf.regions.enabled"
+    },
+    {
+      "command": "vscodian.pdf.addToNote",
+      "key": "ctrl+alt+enter",
+      "mac": "ctrl+cmd+enter",
+      "when": "activeCustomEditorId == 'vscodian.pdf.viewer' && !inputFocus && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && config.vscodian.pdf.keyboardShortcuts"
     },
     {
       "command": "vscodian.pdf.highlightSelection",

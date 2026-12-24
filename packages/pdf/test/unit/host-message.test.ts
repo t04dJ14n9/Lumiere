@@ -60,6 +60,12 @@ const SENT: { [K in HostMessage["type"]]: Record<string, unknown> } = {
   lookUp: { type: "lookUp", enabled: true },
   lookUpRequest: { type: "lookUpRequest" },
   reportSelection: { type: "reportSelection" },
+  noteText: {
+    type: "noteText",
+    requestId: 1,
+    path: "a.pdf",
+    format: "quote",
+  },
   zen: { type: "zen", on: true },
   refocused: { type: "refocused" },
   viewSettings: { type: "viewSettings", settings: parseViewSettings({}) },

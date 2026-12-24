@@ -124,6 +124,12 @@ export const AGENT_BRIDGE_COMMAND_IDS = {
 /** Copy Link for Notes: Markdown a note can follow. Not an agent command, so not in `AGENT_BRIDGE_COMMAND_IDS`. */
 export const NOTE_LINK_COMMAND_IDS = {
   copyLinkForNotes: "vscodian.pdf.copyLinkForNotes",
+  copyLinkYellow: "vscodian.pdf.copyLinkForNotesColor.yellow",
+  copyLinkRed: "vscodian.pdf.copyLinkForNotesColor.red",
+  copyLinkNote: "vscodian.pdf.copyLinkForNotesColor.note",
+  copyLinkImportant: "vscodian.pdf.copyLinkForNotesColor.important",
+  copyLinkOtherColor: "vscodian.pdf.copyLinkForNotesColor.other",
+  addToNote: "vscodian.pdf.addToNote",
 } as const;
 
 export const RUNTIME_COMMAND_IDS: readonly string[] = [
