@@ -15,12 +15,13 @@ export function scrollsNoteCard(event: WheelEvent): boolean {
 }
 
 /**
- * Whether the pointer is on a highlight of notes' links (backlink-overlay.tsx).
- * Its card shows the links, so a mark under it shows none of its own (one card,
- * not two); the mark's note icon still does.
+ * Whether what is under the pointer shows a card of its own: a highlight of
+ * notes' links (backlink-overlay.tsx), or a link inside the PDF (link-peek.tsx).
+ * A mark under it then shows none (one card, not two); its note icon still does.
  */
-export function isOnLinkHighlight(target: EventTarget | null): boolean {
-  return (elementOf(target)?.closest(".pdf-backlink-overlay") ?? null) !== null;
+export function hasOwnCard(target: EventTarget | null): boolean {
+  const own = '.pdf-backlink-overlay, .page-link[href^="#page="]';
+  return (elementOf(target)?.closest(own) ?? null) !== null;
 }
 
 /** The element an event target is, or the one a text node is in. */

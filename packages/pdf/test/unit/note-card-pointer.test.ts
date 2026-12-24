@@ -40,7 +40,7 @@ function setUp() {
         isInNoteCard: () => false,
         noteKeyOfBadge: () => undefined,
         scrollsNoteCard: () => false,
-        isOnLinkHighlight: (target: { onHighlight?: boolean }) =>
+        hasOwnCard: (target: { onHighlight?: boolean }) =>
           target.onHighlight === true,
       },
     },
@@ -111,4 +111,22 @@ test("over a link's highlight the mark under it shows no card of its own", () =>
   emit("pointermove", { ...move, target: { onHighlight: true } });
   frame();
   assert.deepEqual(pointerOver, [undefined]);
+});
+
+test("a highlight or a link inside the PDF has its own card, a link out has none", () => {
+  class FakeElement {
+    constructor(private readonly selector: string) {}
+    closest(selectors: string): FakeElement | null {
+      return selectors.split(", ").includes(this.selector) ? this : null;
+    }
+  }
+  const { hasOwnCard } = loadModule(
+    new URL("../../src/webview/note-card-target.ts", import.meta.url),
+    {},
+    { Element: FakeElement, Node: class {} },
+  ) as unknown as { hasOwnCard(target: unknown): boolean };
+  const over = (selector: string) => hasOwnCard(new FakeElement(selector));
+  assert.equal(over(".pdf-backlink-overlay"), true);
+  assert.equal(over('.page-link[href^="#page="]'), true);
+  assert.equal(over(".page-link"), false);
 });

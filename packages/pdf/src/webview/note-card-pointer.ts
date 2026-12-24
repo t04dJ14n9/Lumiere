@@ -7,8 +7,8 @@ import { useEffect, type RefObject } from "react";
 import type { NoteHover } from "../shared/note-hover";
 import { lookUpPageAt } from "./look-up-pages";
 import {
+  hasOwnCard,
   isInNoteCard,
-  isOnLinkHighlight,
   noteKeyOfBadge,
   scrollsNoteCard,
 } from "./note-card-target";
@@ -138,7 +138,7 @@ function noteKeyAt(
   if (badge !== undefined) {
     return badge;
   }
-  if (isOnLinkHighlight(event.target)) {
+  if (hasOwnCard(event.target)) {
     return undefined;
   }
   const found = lookUpPageAt(event.clientX, event.clientY);
