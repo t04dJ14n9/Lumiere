@@ -11,7 +11,7 @@ import {
 } from "./rendered-text-selection";
 import { uprightSelection } from "./upright-selection";
 import {
-  currentFindMatch,
+  markedFindMatch,
   findAllMatches,
   highlightedMatches,
 } from "../../shared/note-find";
@@ -152,7 +152,7 @@ export function revealMovedWithoutSelection(
   return (
     caretRevealToggled(startState, state) ||
     revealFreezeToggled(startState, state) ||
-    currentFindMatch(startState) !== currentFindMatch(state) ||
+    markedFindMatch(startState) !== markedFindMatch(state) ||
     findAllMatches(startState) !== findAllMatches(state)
   );
 }

@@ -38,8 +38,8 @@ export interface NoteFind {
   query: FindQuery;
   isOpen: boolean;
   /**
-   * The match the last step of Find stood on; highlighted while open, and
-   * where the next step goes on from, wherever the reader is by then.
+   * The match the last step of Find stood on, and where the next step goes on
+   * from, wherever the reader is by then.
    */
   current: Match | null;
   /**
@@ -49,6 +49,8 @@ export interface NoteFind {
   isAtCurrent: boolean;
   /** Find all: every match, highlighted until the next step. */
   all: readonly Match[];
+  /** Matches are highlighted: not after a click in the note, until a step. */
+  isMarked: boolean;
 }
 
 export const setFindQuery = StateEffect.define<FindQuery>();
@@ -56,6 +58,8 @@ export const setFindOpen = StateEffect.define<boolean>();
 /** A step of the find bar, or null when it stands on no match. */
 export const setFindMatch = StateEffect.define<Match | null>();
 export const showAllMatches = StateEffect.define<readonly Match[]>();
+/** Take the highlights off; the next step still goes on from the match. */
+export const clearFindMarks = StateEffect.define<null>();
 
 const CLOSED: NoteFind = {
   query: { search: "", replace: "", caseSensitive: false },
@@ -63,9 +67,15 @@ const CLOSED: NoteFind = {
   current: null,
   isAtCurrent: false,
   all: [],
+  isMarked: true,
 };
 
-const NOWHERE = { current: null, isAtCurrent: false, all: [] as Match[] };
+const NOWHERE = {
+  current: null,
+  isAtCurrent: false,
+  all: [] as Match[],
+  isMarked: true,
+};
 
 /** Whether two queries match the same text; the replacement does not count. */
 export function sameSearch(one: FindQuery, other: FindQuery): boolean {
@@ -87,9 +97,14 @@ function withEffect(find: NoteFind, effect: StateEffect<unknown>): NoteFind {
   if (effect.is(setFindMatch)) {
     const current = effect.value;
     const isAtCurrent = current !== null;
-    return { ...find, current, isAtCurrent, all: NOWHERE.all };
+    return { ...find, ...NOWHERE, current, isAtCurrent };
   }
-  return effect.is(showAllMatches) ? { ...find, all: effect.value } : find;
+  if (effect.is(clearFindMarks)) {
+    return { ...find, all: NOWHERE.all, isMarked: false };
+  }
+  return effect.is(showAllMatches)
+    ? { ...find, all: effect.value, isMarked: true }
+    : find;
 }
 
 /**
@@ -113,10 +128,16 @@ function carried(find: NoteFind, transaction: Transaction): NoteFind {
   // A step or a replacement drops Find all's matches: nothing to move then.
   const steps = effects.some((effect) => effect.is(setFindMatch));
   if (docChanged) {
+    const current = next.current && moved(next.current, changes);
+    // An edit inside the current match takes the other highlights with it.
+    const isLost = next.current !== null && current === null;
     next = {
       ...next,
-      current: next.current && moved(next.current, changes),
-      all: steps ? [] : next.all.flatMap((one) => moved(one, changes) ?? []),
+      current,
+      all:
+        steps || isLost
+          ? []
+          : next.all.flatMap((one) => moved(one, changes) ?? []),
     };
   }
   // The same value when nothing moved, so the highlights are not drawn again.
@@ -133,10 +154,15 @@ export function noteFindState(state: EditorState): NoteFind {
   return state.field(noteFind, false) ?? CLOSED;
 }
 
-/** The open bar's current match, the one highlighted. */
+/** The open bar's current match, where its next step goes on from. */
 export function currentFindMatch(state: EditorState): Match | null {
   const { isOpen, current } = noteFindState(state);
   return isOpen ? current : null;
+}
+
+/** The current match while it is highlighted. */
+export function markedFindMatch(state: EditorState): Match | null {
+  return noteFindState(state).isMarked ? currentFindMatch(state) : null;
 }
 
 /** The matches Find all highlights, while the bar is open. */
@@ -147,7 +173,7 @@ export function findAllMatches(state: EditorState): readonly Match[] {
 
 /** Every highlighted match: the current one, and then those of Find all. */
 export function highlightedMatches(state: EditorState): readonly Match[] {
-  const current = currentFindMatch(state);
+  const current = markedFindMatch(state);
   const all = findAllMatches(state);
   return current ? [current, ...all] : all;
 }

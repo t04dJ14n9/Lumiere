@@ -41,7 +41,7 @@ import { writtenHeight } from "./image-size";
 import { embedsHtml, htmlEmbedBlockFile } from "./html-embed-source";
 import { convertHtmlEmbedBlocks } from "./html-embed-block";
 import { registerBaseBlocks } from "./base-block";
-import { dateDisplay } from "./date-display";
+import type {} from "../properties/api";
 import { redrawBlocksDrawnBeforeEmbeds } from "./blocks-drawn-before";
 import { HTML_MEDIA_PATH } from "./html-media";
 export const embedsWebview: Plugin = {
@@ -437,7 +437,7 @@ function registerEmbedContent(
           })
           .catch((error) => ctx.logger.warn("Open embed failed", error));
       },
-      formatDate: dateDisplay(ctx),
+      dates: () => ctx.bail("properties/datePreferences"),
     });
     passes.set(pass.container, embeds);
     const cleanup = () => {

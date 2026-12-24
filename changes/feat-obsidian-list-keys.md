@@ -7,5 +7,6 @@
   checkbox.
 - Markdown: pasting a list item before or over an item's text keeps one list
   marker.
-- Markdown: Tab and Shift+Tab change the quote level of every selected quote
-  line, instead of turning the quote into a code block or doing nothing.
+- Markdown: Tab changes the quote level of every selected quote line, and so
+  does Shift+Tab on quotes two or more levels deep, instead of turning the
+  quote into a code block or doing nothing.

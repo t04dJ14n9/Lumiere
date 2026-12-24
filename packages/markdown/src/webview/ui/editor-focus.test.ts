@@ -80,7 +80,17 @@ test("a press in a gutter leaves the keyboard in the note", () => {
         }),
       );
     const gutter = view.dom.querySelector(".cm-gutterElement")!;
+    const isActive = (element: Element) => document.activeElement === element;
+    // The find bar, say, keeps the keyboard.
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
     assert.equal(isKept(gutter), true);
+    assert.ok(isActive(field));
+    // Nothing has it, as when the press closed the table cell that did.
+    field.remove();
+    assert.ok(isActive(document.body));
+    assert.equal(isKept(gutter), true);
+    assert.ok(isActive(view.contentDOM));
     // The right button opens VS Code's menu, which takes the focus anyway.
     assert.equal(isKept(gutter, 2), false);
     assert.equal(isKept(view.scrollDOM), false);

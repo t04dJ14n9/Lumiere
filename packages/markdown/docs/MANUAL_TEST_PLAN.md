@@ -1712,8 +1712,8 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.folding.indent` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.gitDiffEditor.diffEditor` | `"native"` | native / rendered; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.gitGutter.compareTo` | `"HEAD"` | HEAD / index; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.graph.maxNodes` | `2000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
-| `vscodian.markdown.graph.maxEdges` | `20000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.graph.maxNodes` | `20000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.graph.maxEdges` | `100000` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.graph.defaultMode` | `"global"` | global / local; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.graph.localDepth` | `1` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.graph.colorBy` | `"type"` | type / folder / tag; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

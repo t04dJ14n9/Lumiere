@@ -9,7 +9,7 @@ import {
 import { protocol as links } from "../links/protocol";
 import { mountBaseBlock } from "./base-mount";
 import { BASE_BLOCK_HEIGHT } from "./estimated-height";
-import { dateDisplay } from "./date-display";
+import type {} from "../properties/api";
 
 /** Whether a fence's info string names a Bases block (```base). */
 export function isBaseFence(info: string): boolean {
@@ -62,7 +62,7 @@ function registerBaseFences(ctx: Context): void {
       render: ctx.render,
       signal: drawn.signal,
       measure: () => pass.measure(),
-      formatDate: dateDisplay(ctx),
+      dates: () => ctx.bail("properties/datePreferences"),
       open: (href, wiki) => {
         void ctx.rpc
           .call(links, "open", {

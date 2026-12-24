@@ -1,6 +1,6 @@
 import type { EditorState } from "@codemirror/state";
 import {
-  currentFindMatch,
+  markedFindMatch,
   findAllMatches,
   type Match,
 } from "../../shared/note-find";
@@ -35,6 +35,6 @@ export function findMatchTouches(
   }
   return (
     touches(all[low], from, to) ||
-    touches(currentFindMatch(state) ?? undefined, from, to)
+    touches(markedFindMatch(state) ?? undefined, from, to)
   );
 }

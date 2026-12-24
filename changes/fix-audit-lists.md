@@ -1,8 +1,8 @@
 - Markdown: editing next to numbered lines in code blocks, math, frontmatter,
   comments and HTML blocks no longer renumbers them. An HTML block runs to the
   next blank line, so a list right under a line such as `<br>` keeps its numbers.
-- Markdown: Tab and Shift+Tab move a list item with everything nested in it,
-  also past blank lines.
+- Markdown: with only a caret, Tab and Shift+Tab move a list item with
+  everything nested in it, also past blank lines.
 - Markdown: Shift+Tab on a top-level list item changes nothing, instead of
   moving its children out a level.
 - Markdown: Enter at the very start of a heading adds the line above it, and on

@@ -23,7 +23,7 @@ import { documentTree } from "./document-tree";
 import {
   escapeBlock,
   revealCaretBlock,
-  typeInCaretBlock,
+  typeAtUnplacedCaret,
   verticalBlock,
 } from "./motion";
 
@@ -413,13 +413,13 @@ test("vertical motion from inside a block still drawn goes on from the caret's l
   }
 });
 
-test("an arrow or a letter from inside a drawn block shows its source first", () => {
+test("an arrow in a drawn block, and a letter anywhere, shows the source at the caret first", () => {
   const doc = "```\none\ntwo\n```\n\nafter";
   for (const [anchor, isShown, run] of [
     [doc.indexOf("two"), true, "move"],
     [doc.indexOf("two"), true, "type"],
     [doc.length, false, "move"],
-    [doc.length, false, "type"],
+    [doc.length, true, "type"],
   ] as const) {
     let state = EditorState.create({
       doc,
@@ -439,7 +439,7 @@ test("an arrow or a letter from inside a drawn block shows its source first", ()
       },
     } as unknown as EditorView;
     const typed = (key: string, held = {}) =>
-      typeInCaretBlock({ key, keyCode: 0, ...held } as KeyboardEvent, view);
+      typeAtUnplacedCaret({ key, keyCode: 0, ...held } as KeyboardEvent, view);
     assert.equal(typed("s", { ctrlKey: true }), false);
     assert.equal(state.field(caretPlaced), false, "a shortcut types nothing");
     // False: the key goes on to the motion, or to the browser, itself.

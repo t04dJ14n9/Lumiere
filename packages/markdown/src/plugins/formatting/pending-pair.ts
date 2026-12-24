@@ -1,4 +1,3 @@
-import { completionStatus } from "@codemirror/autocomplete";
 import {
   EditorSelection,
   type EditorState,
@@ -9,6 +8,8 @@ import {
   type Extension,
 } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
+import { activeCompletionStatus } from "../../shared/completion-hooks";
+import { editorFocus } from "../../webview/ui/editor-focus";
 
 /** Two marks a format command wrote around a caret. */
 interface Pair {
@@ -67,23 +68,24 @@ const openPairs = StateField.define<Pair[]>({
   },
 });
 
-/** The empty pairs that hold a caret, or that hold none. */
-function emptyPairs(state: EditorState, { held }: { held: boolean }) {
+/** Every empty pair, or those that hold a caret, or those that hold none. */
+function emptyPairs(state: EditorState, { held }: { held?: boolean }) {
   return state
     .field(openPairs)
     .filter(
       ({ from, marker, empty }) =>
         empty &&
-        held ===
-          state.selection.ranges.some(
-            (range) => range.empty && range.head === from + marker.length,
-          ),
+        (held === undefined ||
+          held ===
+            state.selection.ranges.some(
+              (range) => range.empty && range.head === from + marker.length,
+            )),
     )
     .map(({ from, to }) => ({ from, to }));
 }
 
-/** Take out the empty pairs the carets are in, or those they are not in. */
-function dropPairs(view: EditorView, which: { held: boolean }): boolean {
+/** Take out those empty pairs. */
+function dropPairs(view: EditorView, which: { held?: boolean }): boolean {
   const changes = emptyPairs(view.state, which);
   if (changes.length) {
     view.dispatch({ changes, userEvent: "delete" });
@@ -92,15 +94,21 @@ function dropPairs(view: EditorView, which: { held: boolean }): boolean {
 }
 
 /**
- * An empty pair goes once the move that left it is over. As part of the move
- * it would change the text under whoever moves the caret, a click on a rendered
- * block for one, who goes on with the positions from before.
+ * An empty pair goes once the move that left it is over, or the keyboard is
+ * elsewhere, as Obsidian drops an armed format. As part of the move it would
+ * change the text under whoever moves the caret, a click on a rendered block
+ * for one, who goes on with the positions from before.
  */
 const dropLeftPairs = EditorView.updateListener.of((update) => {
-  const { view, state, selectionSet } = update;
-  const isLeft = selectionSet && emptyPairs(state, { held: false }).length > 0;
-  if (isLeft && !state.readOnly) {
-    queueMicrotask(() => dropPairs(view, { held: false }));
+  const { view, state, startState, selectionSet } = update;
+  // Source mode, and a table's cell, do not track the focus.
+  const isBlurred =
+    startState.field(editorFocus, false) === true &&
+    state.field(editorFocus, false) === false;
+  const which = isBlurred ? {} : { held: false };
+  const isLeft = isBlurred || selectionSet;
+  if (isLeft && !state.readOnly && emptyPairs(state, which).length > 0) {
+    queueMicrotask(() => dropPairs(view, which));
   }
 });
 
@@ -125,7 +133,8 @@ function stepPastMarks(view: EditorView): void {
 }
 
 /** Not while it is only "pending", which it is after most typing. */
-const listIsOpen = (state: EditorState) => completionStatus(state) === "active";
+const listIsOpen = (state: EditorState) =>
+  activeCompletionStatus(state) === "active";
 
 /**
  * Obsidian 1.16 writes a format's marks only once text is typed. Here they are

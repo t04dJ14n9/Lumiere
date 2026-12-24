@@ -1,7 +1,8 @@
 - Markdown: The Vault Graph shows notes that do not exist yet, as faint dots
-  with their lines. **Existing files only** (off) hides them, as in Obsidian. A
-  click on one creates the note and opens it, also in the Local Graph pane,
-  even where a folder has the same name (Outgoing Links does the same now).
+  with their lines. Turning on **Existing files only** (off by default) hides
+  them, as in Obsidian. A click on one creates the note and opens it, also in
+  the Local Graph pane, even where a folder has the same name (Forward Links
+  does the same now).
 - Markdown: The Vault Graph draws vaults of up to 20,000 notes (it refused more
   than 2,000), and `graph.maxNodes` and `graph.maxEdges` default to 20,000 and
   100,000. Past 5,000 dots, hovering a dot no longer fades the rest (its

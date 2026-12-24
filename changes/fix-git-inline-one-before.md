@@ -11,3 +11,5 @@
 - Markdown: a table row added or removed marks its "-" cells too.
 - Markdown: **Restore** on a "Before" or "Removed" block, and **Revert** in the
   change peek, no longer scroll the note to the caret.
+- Markdown: with inline Git changes on, typing in a cell of a changed table no
+  longer loses the keyboard after the first letter.

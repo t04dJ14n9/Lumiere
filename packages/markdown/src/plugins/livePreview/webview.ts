@@ -41,7 +41,7 @@ import { markdownBlockWidthTracker } from "../../webview/ui/markdown-block-heigh
 import {
   escapeBlock,
   revealCaretBlock,
-  typeInCaretBlock,
+  typeAtUnplacedCaret,
   verticalBlock,
   moveTo,
   renderedWidgets,
@@ -271,7 +271,7 @@ function engineExtensions(ctx: Context) {
       // A line's end is read off the rows too.
       { key: "End", run: revealCaretBlock, shift: revealCaretBlock },
     ]),
-    EditorView.domEventHandlers({ keydown: typeInCaretBlock }),
+    EditorView.domEventHandlers({ keydown: typeAtUnplacedCaret }),
   ];
 }
 

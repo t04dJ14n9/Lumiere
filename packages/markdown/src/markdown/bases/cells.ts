@@ -1,7 +1,7 @@
 import { t } from "@workshop/l10n";
-import { splitLinktext } from "../../shared/vault-path";
+import { linkLabel, splitLinktext } from "../../shared/vault-path";
 import { fileDestination, shownName, type ResolveLink } from "./link-resolver";
-import { linkLabel, toText } from "./text";
+import { toText } from "./text";
 import type { BaseCellValue, BaseNoteEntry } from "./types";
 import type { DateVal, LinkVal, RuntimeVal } from "./values";
 

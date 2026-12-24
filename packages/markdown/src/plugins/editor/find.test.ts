@@ -25,8 +25,10 @@ import {
 import { findExtension } from "./find";
 import { FindPanel } from "./find-panel";
 import {
+  clearFindMarks,
   currentFindMatch,
   findPlace,
+  highlightedMatches,
   noteFindState,
   setFindOpen,
   setFindQuery,
@@ -259,6 +261,29 @@ test("Alt+Enter highlights every match until the next step", () => {
   findAll(commands(view));
   view.dispatch({ effects: setFindQuery.of(query("x")) });
   assert.deepEqual(all(), []);
+});
+
+test("a click in the note takes the highlights off until the next step", () => {
+  const view = editor("aa x aa x aa", "aa");
+  const panel = panelOn(view);
+  const marked = () => highlightedMatches(view.state).map(({ from }) => from);
+  panel.call("next");
+  panel.press({ altKey: true });
+  assert.deepEqual(marked(), [0, 0, 5, 10]);
+  view.dispatch({ effects: clearFindMarks.of(null) });
+  assert.deepEqual(marked(), []);
+  // The step goes on from the match all the same.
+  panel.call("next");
+  assert.deepEqual(marked(), [5]);
+});
+
+test("an edit inside the current match takes every highlight off", () => {
+  const view = editor("aa x aa x aa", "aa");
+  const panel = panelOn(view);
+  panel.call("next");
+  panel.press({ altKey: true });
+  view.dispatch({ changes: { from: 1, insert: "-" } });
+  assert.deepEqual(highlightedMatches(view.state), []);
 });
 
 test("Find all leaves the current match where it was", () => {

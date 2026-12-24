@@ -44,7 +44,7 @@ function isSharedVimDialogFocus(active: Node | null): boolean {
  * editor's root). Anywhere else (the note, the find bar, a menu) is where
  * the reader went meanwhile, and a returning table must not take it away.
  */
-function focusIsUnclaimed(
+export function focusIsUnclaimed(
   document: Pick<Document, "activeElement" | "body" | "documentElement">,
   editorRoot: Element,
 ): boolean {

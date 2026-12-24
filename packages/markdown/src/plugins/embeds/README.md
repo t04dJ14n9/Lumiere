@@ -234,7 +234,6 @@ read past.
 - `base-embed-views.ts`: the cards and list views, and a row's cells.
 - `base-values.ts`: each kind of value as an element, and the pictures of the vault it shows.
 - `base-links.ts`: the links and controls a base draws, and what a click on one does.
-- `date-display.ts`: a base date as the reader's settings show it.
 - `base-embed-covers.ts`: the covers of a cards view.
 - `base-embed-pages.ts`: the rows drawn at a time, and **Show more**.
 - `base-mount.ts`: loads the Bases runtime (`base-embed.ts`) with the first base shown, so notes with no base never download it; `base-embed-lazy.test.ts`. Also draws a fenced `base` block, with the vault's notes and its note as `this`, and asks for the other files a base needs.

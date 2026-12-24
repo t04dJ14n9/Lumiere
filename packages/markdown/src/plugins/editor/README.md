@@ -76,19 +76,19 @@ Obsidian 1.16.2 does (read in 1.16.2), accents:
 button). Typing finds the first match from the caret, not from the previous
 match; Enter and Shift+Enter (or F3, Ctrl/Cmd+G) move between matches,
 wrapping, and the field keeps its caret. Alt+Enter or the ≡ button (Find all)
-highlights every match until the next step, scrolls to the first and leaves
-the current one as it is. As in Obsidian 1.16, otherwise only the current
-match is highlighted, with an accent outline, and the selection stays where it
-was while the bar is open: a highlighted match shows its source in Live
-Preview, the one scrolled to opens a fold that hides it, and the current one
-stays when you click elsewhere (the next step still goes on from it); an edit
-inside it lets it go, one just before or after it does not. The counter reads
-`current / total` over matches that do not overlap, stopping at 9999 (a step
-looks the match up among those found, and an edit to the note is searched
-again 150 ms after typing pauses); Shift+Enter walks those same matches. The
-field is empty when the bar opens. A selection goes into it then, or on
-Ctrl/Cmd+F again after a new one, without its line breaks, and the match after
-it becomes current.
+highlights every match until the next step, scrolls to the first and leaves the
+current one as it is. As in Obsidian 1.16, otherwise only the current match is
+highlighted, with an accent outline, and the selection stays where it was while
+the bar is open: a highlighted match shows its source in Live Preview, and the
+one scrolled to opens a fold that hides it. A click in the note takes the
+highlights off, and an edit inside the current match does too, one just before
+or after it does not; after a click the next step still goes on from that
+match. The counter reads `current / total` over matches that do not overlap,
+stopping at 9999 (a step looks the match up among those found, and an edit to
+the note is searched again 150 ms after typing pauses); Shift+Enter walks those
+same matches. The field is empty when the bar opens. A selection goes into it
+then, or on Ctrl/Cmd+F again after a new one, without its line breaks, and the
+match after it becomes current.
 Ctrl/Cmd+H (on macOS, where Cmd+H hides the application, Cmd+Option+F,
 Obsidian's and VS Code's key there) or the ⇄ button shows the replace row:
 Enter replaces the current match and moves to the next (with an empty field it

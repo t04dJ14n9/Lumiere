@@ -1,7 +1,6 @@
-import { withoutNoteExtension } from "../../shared/vault-path";
+import { linkLabel, withoutNoteExtension } from "../../shared/vault-path";
 import { shownName } from "./link-resolver";
 import { propertiesObject } from "./property-values";
-import { linkLabel } from "./text";
 import type { BaseNoteEntry } from "./types";
 import { list, num, str, type RuntimeVal } from "./values";
 

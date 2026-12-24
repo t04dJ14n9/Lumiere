@@ -8,10 +8,9 @@
 - Markdown: Saving other files in a large repository no longer rewrites the
   vault's cached file list each time, and typing in a note rewrites it at most
   every 30 seconds instead of every 2.
-- Markdown: Opening the same file over the same note asks to attach it only
-  once per window.
+- Markdown: VSCodian asks to add an opened file to a note as an attachment at
+  most once per note and file in a window.
 - Markdown: The rendered diff no longer shows `<ins>` and `<del>` tags inside
   code blocks in callouts or tab-indented lists.
-- Markdown: Closing a window now finishes every cleanup when one of them fails.
 - Markdown: A folder's own `scratch.folder`, `marp.open` and
   `gitDiffEditor.diffEditor` settings now apply in a multi-root workspace.

@@ -165,6 +165,15 @@ test("text typed before a table that starts the note goes above it", () => {
   assert.deepEqual(shown(view), ["\n\n" + table, 0]);
 });
 
+test("text typed before a table right below the properties goes between the two", () => {
+  const header = "---\na: 1\n---\n";
+  const at = header.length;
+  const view = viewOf(header + table, [block(true)], { tableFrom: at });
+  view.dispatch({ selection: { anchor: at } });
+  separateFromTable(view);
+  assert.deepEqual(shown(view), [header + "\n\n" + table, at]);
+});
+
 function insertText(view: EditorView, data: string) {
   let isPrevented = false;
   const isHandled = insertBesideTable(

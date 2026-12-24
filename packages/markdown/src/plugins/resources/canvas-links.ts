@@ -4,7 +4,7 @@
  */
 import { metadata } from "../../markdown/metadata";
 import { record } from "../../shared/guards";
-import { linkLabel } from "../../markdown/bases";
+import { linkLabel } from "../../shared/vault-path";
 import type { VaultFile, VaultIndex } from "../vault/api";
 import type { BaseNoteEntry } from "./api";
 import { linkFields, linkList, type Link } from "./base-note";

@@ -20,7 +20,6 @@
   matches no note.
 - Markdown: `task:` searches also look in a task's later paragraphs and code
   blocks, and a `section:` inside a `section:` looks under the outer heading.
-- Markdown: The frontmatter `tags` key is read in any case (`Tags:`). Cached
-  notes are indexed again once.
+- Markdown: cached notes are indexed again once after this update.
 - Markdown: Query results are ordered by name without the extension (`Plan`
   before `Plan 2`).

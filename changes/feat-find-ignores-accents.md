@@ -2,12 +2,12 @@
   `resume` finds "Résumé", `strasse` finds "Straße" and `lodz` finds "Łódź".
   **Aa** still makes case count.
 - Markdown: Only the current match is highlighted, with an accent outline, and
-  the caret stays where it was while the find bar is open; clicking in the
-  note keeps the match, and Enter goes on from it. Alt+Enter or the new Find
-  all button highlights them all and scrolls to the first; the current match
-  stays as it was.
-- Markdown: The find field keeps its caret after Enter, and is empty when the
-  bar opens. A selection over several lines goes into it as one line.
+  the caret stays where it was while the find bar is open; a click in the note
+  takes the highlight off, and Enter goes on from that match. Alt+Enter or the
+  new Find all button highlights them all and scrolls to the first; the current
+  match stays as it was.
+- Markdown: The find field keeps its caret after Enter. The bar opens empty, or
+  with the selected text, several lines of it as one.
 - Markdown: Shift+Enter and Alt+Enter in the replace field find instead of
   replacing, and Replace all goes on to the next match.
 - Markdown: The find counter reads "1 / 5", or "0 / 0" with no match, and

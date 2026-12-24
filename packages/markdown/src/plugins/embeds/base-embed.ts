@@ -16,6 +16,7 @@ import { formatDateValue } from "../../markdown/properties/dates/value";
 import { datePreferences } from "../../webview/ui/date-preferences";
 import { buildCardsView, buildListView } from "./base-embed-views";
 import { wireInteractiveClick, type OpenBaseTarget } from "./base-links";
+import type { BaseDates } from "./base-mount";
 import type { BaseHost, BasePicture, RenderEnv } from "./base-values";
 import {
   PAGE_ROWS,
@@ -35,8 +36,8 @@ export interface BaseEmbedContext {
   wiki: boolean;
   resource: Resource;
   open: OpenBaseTarget;
-  /** How dates show; the system's way when not given. */
-  formatDate?: RenderEnv["formatDate"] | undefined;
+  /** How dates show; the system's way while Properties is off or not loaded. */
+  dates?: BaseDates["dates"];
   /** Shows pictures of the vault; without it they stay empty. */
   picture?: BasePicture;
   /** Without it, web pictures and HTML are not drawn. */
@@ -195,9 +196,8 @@ function renderEnv(doc: Document, ctx: BaseEmbedContext): RenderEnv {
   return {
     doc,
     open: ctx.open,
-    formatDate:
-      ctx.formatDate ??
-      ((stored) => formatDateValue(stored, datePreferences())),
+    formatDate: (stored) =>
+      formatDateValue(stored, ctx.dates?.() ?? datePreferences()),
     ...(ctx.picture && { picture: ctx.picture }),
     ...(ctx.host && { host: ctx.host }),
     note: "",

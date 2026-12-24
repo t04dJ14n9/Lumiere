@@ -1,4 +1,3 @@
-import { splitLinktext } from "../../shared/vault-path";
 import { isoText } from "./dates";
 import { durationWords, relativeWords } from "./duration";
 import type { LinkVal, RuntimeVal } from "./values";
@@ -71,10 +70,4 @@ function linkText(link: LinkVal): string {
   return link.display === undefined
     ? `[[${link.target}]]`
     : `[[${link.target}|${toText(link.display)}]]`;
-}
-
-/** What a link shows without a display of its own: `Alien > Ch 1`. */
-export function linkLabel(target: string): string {
-  const { path, subpath } = splitLinktext(target);
-  return [path, ...subpath.split("#")].filter(Boolean).join(" > ");
 }

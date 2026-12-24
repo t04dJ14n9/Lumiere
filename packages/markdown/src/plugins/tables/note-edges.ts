@@ -24,10 +24,10 @@ function addLines(
   });
 }
 
-/** The table that starts the note; the inline title may be drawn over it. */
-function tableAtStart(view: EditorView): Element | undefined {
+/** The first table on the page, if it starts at `at`. */
+function firstTableAt(view: EditorView, at: number): Element | undefined {
   const table = view.contentDOM.querySelector(":scope > .hybrid-table");
-  return table && view.posAtDOM(table) === 0 ? table : undefined;
+  return table && view.posAtDOM(table) === at ? table : undefined;
 }
 
 /** A line the note lacks: where its break goes and where the caret then is. */
@@ -43,7 +43,8 @@ function lineBelow(view: EditorView, y: number): MissingLine | undefined {
 }
 
 function lineAbove(view: EditorView, y: number): MissingLine | undefined {
-  const table = tableAtStart(view);
+  // The table that starts the note; the inline title may be drawn over it.
+  const table = firstTableAt(view, 0);
   if (!table || y >= table.getBoundingClientRect().top) {
     return undefined;
   }
@@ -112,8 +113,16 @@ export function separateFromTable(view: EditorView): boolean {
       return true;
     }
   }
-  if (hasCaretAt(0) && tableAtStart(view)) {
-    const changes = state.changes({ from: 0, insert: "\n\n" });
+  // At the start of a table, as when the note opens on one: at the top of the
+  // note, or right below its properties.
+  const before = state.selection.ranges.find(
+    ({ empty, head }) =>
+      empty &&
+      state.doc.lineAt(head).from === head &&
+      firstTableAt(view, head) !== undefined,
+  );
+  if (before) {
+    const changes = state.changes({ from: before.head, insert: "\n\n" });
     addLines(view, changes, state.selection.map(changes, -1));
     return true;
   }

@@ -8,7 +8,10 @@ import type {
   Panel,
 } from "@codemirror/view";
 import {
-  currentFindMatch,
+  clearFindMarks,
+  findAllMatches,
+  highlightedMatches,
+  markedFindMatch,
   noteFind,
   noteFindState,
   setFindOpen,
@@ -68,9 +71,10 @@ const currentMark = Decoration.mark({
 
 /** The current match, and after Find all every other one. */
 function highlights(state: EditorState): DecorationSet {
-  const { all } = noteFindState(state);
-  const current = currentFindMatch(state);
-  const others = all.filter((match) => match.from !== current?.from);
+  const current = markedFindMatch(state);
+  const others = findAllMatches(state).filter(
+    (match) => match.from !== current?.from,
+  );
   return Decoration.set(
     [
       ...others.map(({ from, to }) => matchMark.range(from, to)),
@@ -93,6 +97,15 @@ export function findExtension(): Extension {
         if (event.key === "Escape" && noteFindState(view.state).isOpen) {
           closeFind(view, false);
           return true;
+        }
+        return false;
+      },
+      // At the click and not at the press: the source a match shows must not
+      // move away under the pointer before the caret is placed.
+      click(event, view) {
+        const isMarked = highlightedMatches(view.state).length > 0;
+        if (isMarked && !event.defaultPrevented) {
+          view.dispatch({ effects: clearFindMarks.of(null) });
         }
         return false;
       },

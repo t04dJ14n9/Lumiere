@@ -23,3 +23,5 @@
   quote text no longer moves sideways when its `>` appears.
 - Markdown: Clicking a fold arrow, the change bar or a line number leaves the
   keyboard in the note.
+- Markdown: when a note opens with the caret where you left it in a table,
+  typing goes on in that cell, not below the table.

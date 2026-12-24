@@ -30,7 +30,7 @@ import type { TableEnvironment } from "./environment";
 import { TableContent } from "./content";
 import { tableCommands } from "./manifest";
 import { insertTable, tableOperation } from "./commands";
-import { openCellAfterFind } from "./find-exit";
+import { caretCell } from "./caret-cell";
 import { vimTableEntry } from "./vim-entry";
 import { keepBlankLineAboveTables } from "./blank-line-above";
 import { listenForTableWheel } from "./scroll-input";
@@ -70,7 +70,7 @@ export const tablesWebview: Plugin = {
 
 function registerVimTableEntry(ctx: Context): void {
   ctx.effect(() => ctx.editor.extend(vimTableEntry(ctx.vim)));
-  ctx.effect(() => ctx.editor.extend(openCellAfterFind));
+  ctx.effect(() => ctx.editor.extend(caretCell));
 }
 
 function createEnvironment(ctx: Context): TableEnvironment {

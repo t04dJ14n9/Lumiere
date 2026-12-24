@@ -4,10 +4,11 @@ import { RENDER_PENDING_ATTRIBUTE } from "../render/api";
 import type { BaseNoteEntry, Resource, Resources } from "../resources/api";
 import type { OpenBaseTarget } from "./base-links";
 import type { BaseHost, BasePicture } from "./base-values";
+import type { DatePreferences } from "../../markdown/properties/dates/preferences";
 
-/** How a base writes a date; the system's way when not given. */
+/** The reader's Properties date settings; the system's way when not given. */
 export interface BaseDates {
-  formatDate?: ((stored: string) => string) | undefined;
+  dates?: (() => DatePreferences | undefined) | undefined;
 }
 
 /** Draws a base in its embed, fetching the Bases runtime with the first base shown. */
@@ -45,7 +46,7 @@ export async function mountBaseEmbed(
     wiki,
     resource: { ...resource, entries },
     open,
-    formatDate: options.formatDate,
+    dates: options.dates,
     picture: vaultPictures(resources),
     ...(render && { host: { render, measure: () => pass?.measure() } }),
   });
@@ -121,7 +122,7 @@ export async function mountBaseBlock(options: BaseBlock): Promise<void> {
       wiki: true,
       resource,
       open: options.open,
-      formatDate: options.formatDate,
+      dates: options.dates,
       picture: vaultPictures(resources),
       ...(render && { host: { render, measure: options.measure } }),
     });

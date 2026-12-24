@@ -5,10 +5,11 @@
 import { linkDestination, wikiTarget } from "../../markdown/html/helpers";
 import type { LinkMetadata, NoteMetadata } from "../../markdown/metadata";
 import { linkSyntax } from "../../markdown/metadata/linkpaths";
-import { linkLabel, type BaseNoteEntry } from "../../markdown/bases";
+import type { BaseNoteEntry } from "../../markdown/bases";
 import { tagsPropertyKey } from "../../markdown/tags/grammar";
 import {
   isExternalLink,
+  linkLabel,
   splitMarkdownDestination,
   type LinkSyntax,
 } from "../../shared/vault-path";

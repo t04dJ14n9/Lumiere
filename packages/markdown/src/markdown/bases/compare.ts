@@ -1,9 +1,9 @@
-import { splitLinktext } from "../../shared/vault-path";
+import { linkLabel, splitLinktext } from "../../shared/vault-path";
 import { parseDateText, startOfDay } from "./dates";
 import { lengthMs, parseDuration } from "./duration";
 import type { ResolveLink } from "./link-resolver";
 import { wikiLink } from "./property-values";
-import { contentText, linkLabel, toText } from "./text";
+import { contentText, toText } from "./text";
 import { isText, type DateVal, type LinkVal, type RuntimeVal } from "./values";
 
 export interface CompareContext {

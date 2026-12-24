@@ -8,6 +8,6 @@
 - Markdown: Tags in Properties look like the tags in the note, and the items of
   other lists are plain values with an ×, as in Obsidian. Property names and
   "Empty" are quieter than values in VS Code's light theme too.
-- Markdown: Date and time buttons in Properties, and other native controls,
-  follow the VS Code theme instead of the operating system's, so they no longer
-  disappear on a dark theme.
+- Markdown: Native controls such as checkboxes and drop-down lists follow the
+  VS Code theme instead of the operating system's, so they no longer disappear
+  on a dark theme.

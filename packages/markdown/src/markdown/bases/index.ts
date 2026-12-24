@@ -1,5 +1,4 @@
 export { fileDestination, shownName } from "./link-resolver";
-export { linkLabel } from "./text";
 export type {
   BaseCellValue,
   BaseColumn,

@@ -146,26 +146,33 @@ export function focusChange(view: EditorView): StateEffect<boolean>[] {
 /**
  * A press on a gutter (a fold arrow, the change bar) would hand the keyboard
  * to the scroller, and the note would be drawn as left. The note keeps it, and
- * the control still gets its click.
+ * the control still gets its click. It takes it where nothing has it: the
+ * press has closed the table cell that did.
  */
-function keepFocusOnGutterPress(event: MouseEvent): void {
+function keepFocusOnGutterPress(view: EditorView, event: MouseEvent): void {
   const { target } = event;
   if (
-    event.button === 0 &&
-    target instanceof Element &&
-    target.closest(".cm-gutters")
+    event.button !== 0 ||
+    !(target instanceof Element) ||
+    !target.closest(".cm-gutters")
   ) {
-    event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  const { activeElement, body } = view.dom.ownerDocument;
+  if (!activeElement || activeElement === body) {
+    view.focus();
   }
 }
 
 /** In Source mode too, where the gutter holds the line numbers. */
 export const gutterKeepsFocus = ViewPlugin.define((view) => {
   const { scrollDOM } = view;
-  scrollDOM.addEventListener("mousedown", keepFocusOnGutterPress);
+  const press = (event: MouseEvent) => keepFocusOnGutterPress(view, event);
+  scrollDOM.addEventListener("mousedown", press);
   return {
     destroy() {
-      scrollDOM.removeEventListener("mousedown", keepFocusOnGutterPress);
+      scrollDOM.removeEventListener("mousedown", press);
     },
   };
 });

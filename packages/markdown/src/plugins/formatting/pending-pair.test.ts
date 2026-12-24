@@ -1,14 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorSelection, EditorState } from "@codemirror/state";
+import {
+  Compartment,
+  EditorSelection,
+  EditorState,
+  type TransactionSpec,
+} from "@codemirror/state";
 import { EditorView, keymap, type ViewUpdate } from "@codemirror/view";
 import { markdownLanguageSupport } from "../../markdown/dialect";
 import { wrapSelection } from "./inline";
+import { editorFocus, setEditorFocus } from "../../webview/ui/editor-focus";
 import { pendingPairs } from "./pending-pair";
 
 /** A note with carets at each `|`, and the keys and moves a reader makes. */
 function note(doc: string) {
   const parts = doc.split("|");
+  const tracking = new Compartment();
   let at = 0;
   let state = EditorState.create({
     doc: parts.join(""),
@@ -20,6 +27,7 @@ function note(doc: string) {
     extensions: [
       markdownLanguageSupport(),
       pendingPairs,
+      tracking.of(editorFocus),
       EditorState.allowMultipleSelections.of(true),
     ],
   });
@@ -27,10 +35,21 @@ function note(doc: string) {
     get state() {
       return state;
     },
-    dispatch(spec: Parameters<EditorState["update"]>[0]) {
+    dispatch(spec: TransactionSpec) {
       state = state.update(spec).state;
     },
   } as EditorView;
+  const update = async (spec: TransactionSpec) => {
+    const startState = state;
+    view.dispatch(spec);
+    const selectionSet = !state.selection.eq(startState.selection);
+    for (const listener of state.facet(EditorView.updateListener)) {
+      listener({ view, startState, state, selectionSet } as ViewUpdate);
+    }
+    // Whoever moved the caret goes on with the positions it had.
+    assert.equal(state.doc, startState.doc);
+    await Promise.resolve();
+  };
   return {
     run: (marker: string, fromKey = true) =>
       wrapSelection(marker, { fromKey })(view),
@@ -39,14 +58,13 @@ function note(doc: string) {
     },
     /** A move of the caret, and what the note does once it is over. */
     async move(to: number) {
-      const text = state.doc;
-      view.dispatch({ selection: { anchor: to }, userEvent: "select" });
-      for (const listener of state.facet(EditorView.updateListener)) {
-        listener({ view, state, selectionSet: true } as unknown as ViewUpdate);
-      }
-      // Whoever moved the caret goes on with the positions it had.
-      assert.equal(state.doc, text);
-      await Promise.resolve();
+      await update({ selection: { anchor: to }, userEvent: "select" });
+    },
+    async toSourceMode() {
+      await update({ effects: tracking.reconfigure([]) });
+    },
+    async focus(isFocused: boolean) {
+      await update({ effects: setEditorFocus.of(isFocused) });
     },
     /** The pair's own binding, then the line break Enter goes on to make. */
     key(key: "Enter" | "Escape") {
@@ -77,6 +95,24 @@ test("an empty pair a format wrote goes when the caret leaves it", async () => {
     await n.move(0);
     assert.equal(n.shown(), "|a  b");
   }
+});
+
+test("an empty pair goes when the note loses the keyboard, not when it gets it", async () => {
+  const n = note("a | b");
+  // From the Command Palette, before the note has the keyboard back.
+  n.run("**", false);
+  await n.focus(true);
+  assert.equal(n.shown(), "a **|** b");
+  await n.focus(false);
+  assert.equal(n.shown(), "a | b");
+});
+
+test("an empty pair survives a switch to Source mode, which does not track the focus", async () => {
+  const n = note("a | b");
+  await n.focus(true);
+  n.run("**");
+  await n.toSourceMode();
+  assert.equal(n.shown(), "a **|** b");
 });
 
 test("a pair typed into, or typed by the reader, stays", async () => {

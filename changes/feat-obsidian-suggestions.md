@@ -1,6 +1,6 @@
-- Markdown: Enter on a tag written elsewhere keeps it, where a longer tag such
-  as `#workout` replaced `#work`; an unresolved link used elsewhere stays in
-  the `[[` list too.
+- Markdown: Enter after typing a tag that other notes use, such as `#work`, now
+  keeps it instead of replacing it with a longer one such as `#workout`. The
+  `[[` list keeps a missing note that other notes link, too.
 - Markdown: Enter on a tag adds a space after it on every line, not only on the
   note's last one, so the next word no longer joins the tag.
 - Markdown: a `[[` list with no match shows "No match found", and Enter

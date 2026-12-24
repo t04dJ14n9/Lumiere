@@ -34,7 +34,7 @@ export function propertyInput(
     if (dateTextKind(text) !== kind) {
       return undefined;
     }
-    // A datetime-local field leaves zero seconds out; Obsidian writes them.
+    // A time without seconds is written with `:00`, as Obsidian writes it.
     return text.length === "YYYY-MM-DDTHH:mm".length ? `${text}:00` : text;
   }
   return undefined;

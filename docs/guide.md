@@ -254,7 +254,7 @@ Agents, and Plugin switches.
 
 ## Differences from Obsidian
 
-VSCodian uses Obsidian 1.15.0 as its behaviour reference and never copies its
+VSCodian follows Obsidian 1.16 as its behaviour reference and never copies its
 code, styles or assets. What it does not do, or does differently, on purpose
 or not yet:
 

@@ -197,14 +197,18 @@ export function revealCaretBlock(view: EditorView): false {
 }
 
 /**
- * Typed text would land beside a drawn block, on the nearest line the browser
- * finds, and not at the caret inside it: show the source before it arrives.
+ * Typed text would land beside what is drawn around a caret nobody placed yet
+ * (a block, a link, a formula), on the nearest text the browser finds: show the
+ * source before it arrives.
  */
-export function typeInCaretBlock(
+export function typeAtUnplacedCaret(
   event: KeyboardEvent,
   view: EditorView,
 ): false {
-  return typesText(event) && revealCaretBlock(view);
+  if (typesText(event) && view.state.field(caretPlaced, false) === false) {
+    view.dispatch({ effects: placeCaret.of(null) });
+  }
+  return false;
 }
 
 export function moveTo(target: (state: EditorState) => number | undefined) {
