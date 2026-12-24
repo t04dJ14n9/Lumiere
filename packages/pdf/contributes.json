@@ -25,7 +25,7 @@
     },
     {
       "command": "vscodian.pdf.changeSetting",
-      "title": "Change Setting\u2026",
+      "title": "Change Setting…",
       "category": "VSCodian PDF"
     },
     {
@@ -40,17 +40,17 @@
     },
     {
       "command": "vscodian.pdf.setDefaultZoom",
-      "title": "Set Default Zoom\u2026",
+      "title": "Set Default Zoom…",
       "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.setDefaultPageLayout",
-      "title": "Set Default Page Layout\u2026",
+      "title": "Set Default Page Layout…",
       "category": "VSCodian PDF"
     },
     {
       "command": "vscodian.pdf.setDefaultScrollMode",
-      "title": "Set Default Scrolling\u2026",
+      "title": "Set Default Scrolling…",
       "category": "VSCodian PDF"
     },
     {
@@ -90,7 +90,7 @@
     },
     {
       "command": "vscodian.pdf.openLocation",
-      "title": "Open Location\u2026",
+      "title": "Open Location…",
       "category": "VSCodian PDF"
     },
     {
@@ -100,7 +100,7 @@
     },
     {
       "command": "vscodian.pdf.goToOutlineItem",
-      "title": "Go to Outline Item\u2026",
+      "title": "Go to Outline Item…",
       "category": "VSCodian PDF"
     },
     {
@@ -142,7 +142,7 @@
     },
     {
       "command": "vscodian.pdf.copyMcpSetup",
-      "title": "Copy MCP Setup for Claude Code / Codex\u2026",
+      "title": "Copy MCP Setup for Claude Code / Codex…",
       "category": "VSCodian PDF"
     },
     {
@@ -161,7 +161,7 @@
     },
     {
       "command": "vscodian.pdf.goToPage",
-      "title": "Go to Page\u2026",
+      "title": "Go to Page…",
       "category": "VSCodian PDF",
       "icon": "$(list-ordered)"
     },
@@ -179,7 +179,7 @@
     },
     {
       "command": "vscodian.pdf.selectZoom",
-      "title": "Zoom\u2026",
+      "title": "Zoom…",
       "category": "VSCodian PDF",
       "icon": "$(search-fuzzy)"
     },
@@ -251,7 +251,7 @@
     },
     {
       "command": "vscodian.pdf.editAnnotationNote",
-      "title": "Edit Note\u2026",
+      "title": "Edit Note…",
       "category": "VSCodian PDF",
       "enablement": "vscodian.pdf.pdfActive && vscodian.pdf.hasAnnotationSelection"
     },
@@ -331,7 +331,7 @@
     },
     {
       "command": "vscodian.pdf.selectToolbarMode",
-      "title": "Choose Toolbar Location\u2026",
+      "title": "Choose Toolbar Location…",
       "category": "VSCodian PDF",
       "icon": "$(layout)"
     },
@@ -351,7 +351,7 @@
     },
     {
       "command": "vscodian.pdf.selectView",
-      "title": "View\u2026",
+      "title": "View…",
       "category": "VSCodian PDF",
       "icon": "$(layout)",
       "enablement": "vscodian.pdf.pdfActive"
@@ -366,7 +366,7 @@
     },
     {
       "command": "vscodian.pdf.twoPageSpread",
-      "title": "Two Pages (1\u20132, 3\u20134)",
+      "title": "Two Pages (1–2, 3–4)",
       "category": "VSCodian PDF",
       "icon": "$(book)",
       "enablement": "vscodian.pdf.pdfActive",
@@ -374,7 +374,7 @@
     },
     {
       "command": "vscodian.pdf.twoPageCover",
-      "title": "Two Pages with Cover (1, 2\u20133)",
+      "title": "Two Pages with Cover (1, 2–3)",
       "category": "VSCodian PDF",
       "icon": "$(book)",
       "enablement": "vscodian.pdf.pdfActive",
@@ -433,7 +433,7 @@
     },
     {
       "command": "vscodian.pdf.ideContext.send",
-      "title": "Send IDE Context to Agent\u2026",
+      "title": "Send IDE Context to Agent…",
       "category": "VSCodian PDF"
     }
   ],
@@ -1026,6 +1026,20 @@
         "default": true,
         "description": "Select the bookmark of the current PDF page and reading position in the Outline as you scroll, without moving focus. Its parents and its own sub-bookmarks open and every other branch closes. Toggle Follow Cursor in the outline's More Actions menu."
       },
+      "vscodian.pdf.linkColors": {
+        "type": "object",
+        "default": {
+          "yellow": "#ffd000",
+          "red": "#ea5252",
+          "note": "#086ddd",
+          "important": "#bb61e5"
+        },
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "markdownDescription": "The colors a note's link can give its highlight in the PDF, by name: `[p. 3](/paper.pdf#page=3&selection=4,0,5,20&color=red)`. The first four are those of Obsidian's PDF++ plugin. A link with no color, or a name not listed here, is highlighted in the default yellow; `color=255,128,0` (red, green, blue) works without a name."
+      },
       "vscodian.pdf.copyLinkForAgent.target": {
         "type": "string",
         "default": "auto",
@@ -1076,7 +1090,7 @@
           "never"
         ],
         "enumDescriptions": [
-          "Show the buttons: the editor title bar keeps the PDF actions in its \"\u2026\" menu.",
+          "Show the buttons: the editor title bar keeps the PDF actions in its \"…\" menu.",
           "Always show the buttons.",
           "Only the page, zoom and View."
         ],
@@ -1085,7 +1099,7 @@
       "vscodian.pdf.agentBridge.enabled": {
         "type": "boolean",
         "default": false,
-        "markdownDescription": "**Experimental, off by default.** Serve the current PDF selection to coding agents (VS Code chat, Cursor, Claude Code, Codex) over a local MCP server: 127.0.0.1 only, a random port, a bearer token, no browser origins. It starts and stops when this changes. **VSCodian PDF: Copy MCP Setup for Claude Code / Codex\u2026** gives the command that connects those agents."
+        "markdownDescription": "**Experimental, off by default.** Serve the current PDF selection to coding agents (VS Code chat, Cursor, Claude Code, Codex) over a local MCP server: 127.0.0.1 only, a random port, a bearer token, no browser origins. It starts and stops when this changes. **VSCodian PDF: Copy MCP Setup for Claude Code / Codex…** gives the command that connects those agents."
       },
       "vscodian.pdf.view.defaultZoom": {
         "type": [
@@ -1108,7 +1122,7 @@
             "maximum": 400
           }
         ],
-        "markdownDescription": "Zoom for PDFs without a saved view: fit width, fit page, actual size (100%), or a numeric percentage (25\u2013400)."
+        "markdownDescription": "Zoom for PDFs without a saved view: fit width, fit page, actual size (100%), or a numeric percentage (25–400)."
       },
       "vscodian.pdf.view.pageLayout": {
         "type": "string",
@@ -1120,8 +1134,8 @@
         ],
         "enumDescriptions": [
           "One page per row.",
-          "Pair pages 1\u20132, 3\u20134, and so on.",
-          "Cover page alone, then pair pages 2\u20133, 4\u20135, and so on."
+          "Pair pages 1–2, 3–4, and so on.",
+          "Cover page alone, then pair pages 2–3, 4–5, and so on."
         ],
         "markdownDescription": "Page layout for PDFs without a saved view."
       },
@@ -1172,7 +1186,7 @@
       "vscodian.pdf.keyboardShortcuts": {
         "type": "boolean",
         "default": true,
-        "markdownDescription": "Default keyboard shortcuts of the PDF viewer, active only while a PDF is the active editor and focus is not in an input, the side bar, the panel or the auxiliary bar. They take Ctrl/\u2318+G (Go to Line elsewhere), Ctrl/\u2318+0 (focus the side bar), Ctrl/\u2318+= and Ctrl/\u2318+- (zoom the window) and Ctrl/\u2318+F in that situation. Turn off to leave every key to VS Code; each **VSCodian PDF:** command can still be bound in Keyboard Shortcuts."
+        "markdownDescription": "Default keyboard shortcuts of the PDF viewer, active only while a PDF is the active editor and focus is not in an input, the side bar, the panel or the auxiliary bar. They take Ctrl/⌘+G (Go to Line elsewhere), Ctrl/⌘+0 (focus the side bar), Ctrl/⌘+= and Ctrl/⌘+- (zoom the window) and Ctrl/⌘+F in that situation. Turn off to leave every key to VS Code; each **VSCodian PDF:** command can still be bound in Keyboard Shortcuts."
       },
       "vscodian.pdf.view.restoreOnReopen": {
         "type": "boolean",

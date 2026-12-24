@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   encodeTextFragment,
   decodeTextFragment,
+  formatNoteDestination,
   formatPdfDeepLink,
   parsePdfDeepLinkFragment,
 } from "../../src/shared/text-fragment";
@@ -23,6 +24,33 @@ test("formatPdfDeepLink with text puts the directive right after the page, as th
       viewRect: { left: 72, top: 83, width: 134, height: 21 },
     }),
     "papers/a.pdf#page=3&viewrect=72,83,134,21:~:text=hello",
+  );
+});
+
+test("a note's link has PDF++'s parameters, and no colon, which Obsidian takes for a web link", () => {
+  const location = {
+    page: 3,
+    selection: [4, 0, 5, 20],
+    color: "light green",
+    textFragment: { textStart: "a: b", textEnd: "c" },
+  } as const;
+  const destination = formatNoteDestination("/my papers/a.pdf", location);
+  assert.equal(
+    destination,
+    "/my%20papers/a.pdf#page=3&selection=4,0,5,20&color=light%20green&%3A~%3Atext=a%3A%20b,c",
+  );
+  assert.deepEqual(
+    parsePdfDeepLinkFragment(destination.split("#")[1]!),
+    location,
+  );
+  assert.equal(formatNoteDestination("a.pdf", { page: 3 }), "a.pdf#page=3");
+  assert.equal(
+    formatNoteDestination("a.pdf", {
+      page: 3,
+      rect: [72.5, 600, 200, 650],
+      textFragment: { textStart: " " },
+    }),
+    "a.pdf#page=3&rect=72.5,600,200,650",
   );
 });
 

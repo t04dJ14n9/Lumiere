@@ -9,15 +9,11 @@ import {
   type ScreenPoint,
   type Timers,
 } from "../shared/backlink-click";
+import type { BacklinkGroup } from "../shared/backlink-groups";
+import { linkColor } from "../shared/link-colors";
 import type { PdfBacklinkHit } from "../shared/pdf-backlink-index";
-import type { SegmentRect } from "../shared/line-rects";
 import { postToHost } from "./host";
-
-export interface ResolvedOverlay {
-  key: string;
-  hit: PdfBacklinkHit;
-  rects: SegmentRect[];
-}
+import { currentViewSettings } from "./reading-position";
 
 const BROWSER_TIMERS: Timers = {
   set: (run, delayMs) => window.setTimeout(run, delayMs),
@@ -25,28 +21,38 @@ const BROWSER_TIMERS: Timers = {
 };
 
 /**
- * One note's highlighted lines. A click opens the note (see `isOpenClick`
+ * The highlighted lines of a passage notes link to, in the colour a link gives
+ * it. A click opens the first note (see `isOpenClick`
  * for which clicks count). A right-click on a line still reaches a mark
  * beneath it: the context menu finds marks by where it opened (mark-menu.ts).
  */
 export function BacklinkOverlay({
-  overlay,
+  group,
   scale,
 }: {
-  overlay: ResolvedOverlay;
+  group: BacklinkGroup;
   scale: number;
 }): React.JSX.Element {
-  const clicks = useOverlayClicks(overlay.hit);
+  const [hit] = group.hits;
+  const clicks = useOverlayClicks(hit);
+  const color = linkColor(group.color, currentViewSettings().linkColors);
   return (
     <div
-      className="pdf-backlink-overlay"
-      title={overlay.hit.notePath}
-      data-note-path={overlay.hit.notePath}
-      data-note-uri={overlay.hit.noteUri}
-      data-link-offset={overlay.hit.linkOffset}
+      className={`pdf-backlink-overlay${group.outline ? " outline" : ""}`}
+      title={[...new Set(group.hits.map(({ notePath }) => notePath))].join(
+        "\n",
+      )}
+      data-note-path={hit.notePath}
+      data-note-uri={hit.noteUri}
+      data-link-offset={hit.linkOffset}
+      style={
+        color
+          ? ({ "--backlink-color": color } as React.CSSProperties)
+          : undefined
+      }
       {...clicks}
     >
-      {overlay.rects.map((rect, index) => (
+      {group.rects.map((rect, index) => (
         <div
           key={index}
           className="pdf-backlink-overlay-line"

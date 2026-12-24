@@ -1,9 +1,5 @@
 import type { RootContext, Services } from "@workshop/core";
-import {
-  isInternalLink,
-  linkpathOf,
-  linkSyntax,
-} from "@workshop/markdown/linkpaths";
+import { linkpathOf, linkSyntax } from "@workshop/markdown/linkpaths";
 import type { PdfVaults } from "@workshop/pdf/host";
 
 type Vaults = Services["vaults"];

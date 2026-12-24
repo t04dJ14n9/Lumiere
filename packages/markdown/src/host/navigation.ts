@@ -344,19 +344,18 @@ async function openNavigation(options: OpenNavigation): Promise<void> {
 export const PDF_OPEN_LOCATION_COMMAND = "vscodian.pdf.openLocation";
 
 /**
- * Open a PDF in VSCodian PDF, at the page a link such as
- * `[[paper.pdf#page=3]]` names. VSCodian PDF's Copy link writes
- * `paper.pdf#page=3:~:text=…` (`page=3#:~:text=…` in older notes), so `page=N`
- * may be followed by `&…`, by that `:~:` directive, with or without a `#`
- * before it, or by nothing. Any other fragment (Obsidian ignores those
- * too) opens the PDF where it was left.
+ * Open a PDF in VSCodian PDF, at the place a link such as
+ * `[[paper.pdf#page=3]]` names. Whatever else the fragment says about the
+ * place goes with the page (`shared/pdf-location.ts` in packages/pdf reads
+ * it); a fragment with no page (Obsidian ignores those too) opens the PDF
+ * where it was left.
  */
 async function openPdf(
   uri: vscode.Uri,
   fragment: string,
   column: vscode.ViewColumn,
 ): Promise<void> {
-  const location = /^page=\d+(&|#?:~:|$)/i.test(fragment) ? fragment : "";
+  const location = /(^|&)page=\d+(&|#|:|%3A|$)/i.test(fragment) ? fragment : "";
   await vscode.commands.executeCommand(
     PDF_OPEN_LOCATION_COMMAND,
     uri.with({ fragment: location }),

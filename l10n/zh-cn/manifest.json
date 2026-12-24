@@ -382,6 +382,7 @@
   "config.vscodian.pdf.copyLinkForAgent.target.enumDescriptions.3": "仅复制上下文。",
   "config.vscodian.pdf.copyLinkForAgent.target.markdownDescription": "**将 IDE 上下文发送给代理…** 将上下文发送到哪里。 **复制供代理使用的链接** 从不打开代理聊天：它只会将引文或页面链接写入剪贴板。",
   "config.vscodian.pdf.keyboardShortcuts.markdownDescription": "PDF 查看器的默认键盘快捷方式，仅在 PDF 为活动编辑器且焦点不在输入框、侧边栏、面板或辅助侧边栏中时生效。此时它们会占用 Ctrl/⌘+G（其他位置为“转到行”）、Ctrl/⌘+0（聚焦侧边栏）、Ctrl/⌘+= 和 Ctrl/⌘+-（缩放窗口）以及 Ctrl/⌘+F。关闭后所有按键都交给 VS Code；每个 **VSCodian PDF:** 命令仍可在“键盘快捷方式”中绑定。",
+  "config.vscodian.pdf.linkColors.markdownDescription": "笔记中的链接可以为其在 PDF 中的高亮指定的颜色，按名称列出：`[p. 3](/paper.pdf#page=3&selection=4,0,5,20&color=red)`。前四个是 Obsidian 的 PDF++ 插件的颜色。未指定颜色或名称不在此处的链接以默认黄色高亮；`color=255,128,0`（红、绿、蓝）无需名称即可使用。",
   "config.vscodian.pdf.lookUp.enabled.markdownDescription": "仅限 macOS：使用强按（在触控板上用力按压）或三指轻点来查询指针下的单词，会显示词典弹出窗口；也可使用 PDF 右键菜单中的 **查询**，会打开词典 app。对其他系统无效。",
   "config.vscodian.pdf.outline.followCursor.description": "滚动时，在大纲中选中当前 PDF 页面和阅读位置对应的书签，且不转移焦点。其父级及其自身的子书签会展开，其他所有分支会折叠。可在大纲的“更多操作”菜单中切换“跟随光标”。",
   "config.vscodian.pdf.pageColors.enumDescriptions.0": "跟随编辑器颜色主题类型：深色主题使用深色纸张；浅色主题保持正常。",

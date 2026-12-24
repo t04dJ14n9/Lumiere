@@ -1,3 +1,4 @@
+import { parseLinkColors, type LinkColors } from "./link-colors";
 import { MAX_ZOOM, MIN_ZOOM } from "./zoom-steps";
 
 export type ZoomChoice = "fitWidth" | "fitPage" | "actual" | number;
@@ -36,6 +37,8 @@ export interface ViewSettings extends ViewChoices {
    * as the Explorer's does (`vscodian.pdf.outline.followCursor`).
    */
   outlineFollowCursor: boolean;
+  /** The colours links can name for their highlight (`vscodian.pdf.linkColors`). */
+  linkColors: LinkColors;
 }
 
 /**
@@ -126,6 +129,7 @@ export function parseViewSettings(value: unknown): ViewSettings {
     keyboardShortcuts: settings.keyboardShortcuts !== false,
     predominantAxis: settings.predominantAxis !== false,
     outlineFollowCursor: settings.outlineFollowCursor !== false,
+    linkColors: parseLinkColors(settings.linkColors),
   };
 }
 

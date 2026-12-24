@@ -4557,6 +4557,20 @@
             "default": true,
             "description": "%config.vscodian.pdf.outline.followCursor.description%"
           },
+          "vscodian.pdf.linkColors": {
+            "type": "object",
+            "default": {
+              "yellow": "#ffd000",
+              "red": "#ea5252",
+              "note": "#086ddd",
+              "important": "#bb61e5"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "markdownDescription": "%config.vscodian.pdf.linkColors.markdownDescription%"
+          },
           "vscodian.pdf.copyLinkForAgent.target": {
             "type": "string",
             "default": "auto",

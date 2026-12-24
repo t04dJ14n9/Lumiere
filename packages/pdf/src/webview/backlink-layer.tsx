@@ -1,9 +1,10 @@
 import { usePage, type PageRef } from "@embedpdf/react/runtime";
 import type React from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { groupPlaces, type BacklinkGroup } from "../shared/backlink-groups";
 import type { PdfBacklinkHit } from "../shared/pdf-backlink-index";
 import { backlinkRects } from "./backlink-rects";
-import { BacklinkOverlay, type ResolvedOverlay } from "./backlink-overlay";
+import { BacklinkOverlay } from "./backlink-overlay";
 import { backlinkState, onBacklinkChange } from "./backlink-store";
 import { useTextAccess, type TextAccess } from "./text-access";
 
@@ -17,7 +18,7 @@ export function BacklinkLayer(): React.JSX.Element | null {
   const page = usePage();
   const text = useTextAccess();
   const { hits } = useSyncExternalStore(onBacklinkChange, backlinkState);
-  const [overlays, setOverlays] = useState<ResolvedOverlay[]>([]);
+  const [overlays, setOverlays] = useState<BacklinkGroup[]>([]);
   const pageNumber = page.pageIndex + 1;
   const pageHits = useMemo(
     () =>
@@ -51,7 +52,7 @@ export function BacklinkLayer(): React.JSX.Element | null {
       {overlays.map((overlay) => (
         <BacklinkOverlay
           key={overlay.key}
-          overlay={overlay}
+          group={overlay}
           scale={page.transform.viewScale}
         />
       ))}
@@ -64,20 +65,20 @@ async function resolvePage(
   text: TextAccess,
   page: PageRef,
   hits: readonly PdfBacklinkHit[],
-): Promise<ResolvedOverlay[]> {
+): Promise<BacklinkGroup[]> {
   try {
     const [snapshot, layout] = await Promise.all([
       text.textOf(page),
       text.layoutOf(page),
     ]);
-    return hits.flatMap((hit) => {
-      const rects = hit.textFragment
-        ? backlinkRects(snapshot, layout, hit.textFragment)
-        : undefined;
-      return rects
-        ? [{ key: `${hit.noteUri}#${hit.linkOffset}`, hit, rects }]
-        : [];
-    });
+    return groupPlaces(
+      hits.flatMap((hit) => {
+        const rects = hit.textFragment
+          ? backlinkRects(snapshot, layout, hit.textFragment)
+          : undefined;
+        return rects ? [{ hit, rects }] : [];
+      }),
+    );
   } catch {
     // Copy or select forbidden by the PDF, or the page gone: nothing to paint.
     return [];

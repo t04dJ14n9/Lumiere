@@ -4,17 +4,19 @@
  */
 import type { ViewRect } from "./geometry";
 import type { TextFragmentQuery } from "./pdf-backlink-resolve";
-import { parsePdfDeepLinkFragment } from "./text-fragment";
+import {
+  parseLocationFragment,
+  plusPlace,
+  type PdfLocation,
+  type PdfPlace,
+} from "./pdf-location";
 
-export interface PdfBacklinkHit {
+export interface PdfBacklinkHit extends PdfLocation {
   noteUri: string;
   notePath: string;
   linkOffset: number;
   /** The PDF this link opens, as a path in the note's vault. */
   pdfKey: string;
-  page: number;
-  textFragment?: TextFragmentQuery;
-  viewRect?: ViewRect;
 }
 
 /** A note's Markdown links, each with its destination and its offset. */
@@ -57,19 +59,9 @@ export function outsidePdfHits(
   );
 }
 
-function placeOf(
-  target: string,
-): Pick<PdfBacklinkHit, "page" | "textFragment" | "viewRect"> | undefined {
+function placeOf(target: string): PdfLocation | undefined {
   const hash = target.indexOf("#");
-  const { page, textFragment, viewRect } =
-    hash < 0 ? {} : parsePdfDeepLinkFragment(target.slice(hash + 1));
-  return page
-    ? {
-        page,
-        ...(textFragment ? { textFragment } : {}),
-        ...(viewRect ? { viewRect } : {}),
-      }
-    : undefined;
+  return hash < 0 ? undefined : parseLocationFragment(target.slice(hash + 1));
 }
 
 /** The disk path a destination names, with `/` separators. */
@@ -118,12 +110,14 @@ function parsePdfBacklinkHit(value: unknown): PdfBacklinkHit | undefined {
     return undefined;
   }
   const optionals = parseOptionalHitFields(fields);
-  return optionals ? { ...required, ...optionals } : undefined;
+  return optionals
+    ? { ...required, ...optionals, ...plusPlace(fields) }
+    : undefined;
 }
 
 function parseRequiredHitFields(
   fields: Record<string, unknown>,
-): Omit<PdfBacklinkHit, "textFragment" | "viewRect"> | undefined {
+): Omit<PdfBacklinkHit, keyof PdfPlace> | undefined {
   if (
     !isBoundedString(fields.noteUri) ||
     !isBoundedString(fields.notePath) ||
