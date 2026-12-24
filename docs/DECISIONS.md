@@ -18,6 +18,11 @@ recorded there still holds.
 - 2026-11-21: No drawing in notes: the sketch plugin and `packages/ink` left `main` with the hosts outside VS Code.
 - 2026-10-27: No Obsidian community plugin runtime, for its cost; plugins are VS Code extensions on VSCodian's API (#385).
 
+## PDF
+
+- 2026-12-24: A note's link to a place in a PDF highlights it there, as Obsidian's PDF++ plugin does, in every form such a link is written.
+- 2026-12-24: The good features of PDF++ belong in VSCodian.
+
 ## Speed
 
 - 2026-12-15: A feature adds no time to activation; work a view needs waits until after it (PDF backlinks).

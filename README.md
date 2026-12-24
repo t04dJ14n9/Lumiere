@@ -59,7 +59,9 @@ Explore further with tags, properties, embeds, the local graph and the quick swi
 
 ## PDF annotations
 
-Highlight a passage, attach a Markdown note, then choose **Copy Link for Notes**. Paste the quote and its link into your notes. Follow it back to the passage, or open the PDF’s backlinks to see every note that cites it.
+Select a passage and press Ctrl+Alt+Enter (on a Mac Ctrl+Cmd+Enter): the quote and its link go into the note you used last. The passage stays highlighted in the PDF. Rest the pointer on it to read your notes, or click it to open them. Links made in Obsidian with PDF++ highlight here too, and yours highlight there.
+
+You can also mark up the PDF itself and attach a Markdown note to a mark.
 
 By default, annotations live in `.vscodian/pdf-annotations`. Your PDF stays untouched until you explicitly save annotations into it. [PDF reader guide](packages/pdf/README.md).
 

@@ -167,10 +167,14 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   are kept as EmbedPDF annotation bundles (`embedpdf/annotations`) in
   `.vscodian/pdf-annotations/<sha256>.json`, named by the PDF’s SHA-256.
   The PDF changes only if you run **Save Annotations into This PDF**.
-- **Backlinks from notes.** A note's link to `paper.pdf#page=3:~:text=…`
-  paints a passage highlight on that page; clicking it opens the note.
+- **Highlights from your notes.** A note's link to a passage, a box or an
+  annotation of a PDF highlights it there, in the link's color, whether
+  VSCodian, Obsidian or its PDF++ plugin wrote the link. Rest the pointer on a
+  highlight to read what your notes say about it; click it to go to the note.
   VSCodian's **Backlinks** view lists every note that links to the PDF in
-  front, page-only links included.
+  front, links to a page alone included.
+- **Previews of links in the PDF.** Rest the pointer on a citation or
+  "Figure 3" to see the reference or the figure without leaving the page.
 - **Reloads in place.** When a paper is rebuilt on disk, the reader comes back
   at the same page and zoom.
 - Dark paper that follows the theme, Zen mode, and macOS Look Up.
@@ -190,6 +194,11 @@ The paper in these recordings is [YaRN](https://arxiv.org/abs/2309.00071v3)
   `>` and a Markdown link a note can follow, `[Note, lines 12-18](/notes/Note.md#L12-L18)`
   for a note, `[p. 4](/papers/attention.pdf#page=4)` for a PDF. It sits right
   after Copy Link for Agents, only copies, and works with the agent bridge off.
+  A PDF's link also names the selected text, so the passage is highlighted, in
+  Obsidian with PDF++ too; **Copy Link for Notes in Color** picks its color.
+- **Add Quote to Note** (Ctrl+Alt+Enter, on a Mac Ctrl+Cmd+Enter) puts a PDF's
+  selected text and its link straight into the note you used last, ready for
+  your comment.
 - **Straight into the chat, if you want it.** For notes,
   `vscodian.markdown.copyLinkForAgent.target` sends the copied text to Cursor's
   chat, VS Code's chat, Claude Code or Codex. The default, `auto`, opens a

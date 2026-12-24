@@ -469,11 +469,16 @@ extension host                                       webview (React, EmbedPDF + 
   `list_pdf_annotations`), the text of PDFs that need not be open; it starts on
   first use.
   A Markdown note's PDF embed runs the engine in the editor webview's own thread.
-- **Links into PDFs** are plain fragments (`#page=N`, `#page=N:~:text=`), so Obsidian and
-  browsers read them too. `pdfBacklinks` asks `pdfVaults` for the notes and
+- **Links into PDFs** are plain fragments: `#page=N` with `:~:text=`, Obsidian's
+  `selection=`, or PDF++'s `rect=`, `annotation=` and `color=`, so the other
+  programs read them too. `pdfBacklinks` asks `pdfVaults` for the notes and
   link positions in Markdown's index of the PDF's own vault, once the viewer
   has its first page; this starts the index if nothing has. PDF has no index
-  of its own. The viewer matches `:~:text=` quotes against the page text.
+  of its own. The viewer matches `:~:text=` quotes against the page text. `selection=`
+  counts the text items of PDF.js, Obsidian's engine: the viewer loads PDF.js 5.3
+  (the numbering of Obsidian 1.16; later versions split text differently) when a
+  link needs it, and finds the same characters in PDFium's text
+  (`shared/item-map.ts`).
   PDF's derived hits are never written to disk.
   VSCodian's **Backlinks** view lists the same notes for the PDF in front, and
   names each link's page and passage with the viewer's own reader, which the
