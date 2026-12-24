@@ -385,6 +385,26 @@ function replacementText(header: Header, node: Node, value: unknown): string {
   return insert;
 }
 
+/**
+ * A cleared `key: value` line keeps the key alone, as Obsidian writes it.
+ * Undefined inside a flow mapping or after a tag or anchor, where `null` is
+ * written out.
+ */
+function emptiedLine(
+  source: string,
+  from: number,
+  to: number,
+): PropertyChange | undefined {
+  let start = from;
+  while (source[start - 1] === " " || source[start - 1] === "\t") {
+    start--;
+  }
+  const endsLine = /^[ \t]*(?:#[^\n]*)?(?:\r?\n|$)/.test(source.slice(to));
+  return source[start - 1] === ":" && endsLine
+    ? { from: start, to, insert: "" }
+    : undefined;
+}
+
 export function setPropertyChange(
   source: string,
   header: Header,
@@ -409,6 +429,10 @@ export function setPropertyChange(
     : valueStart(header.body, node.range[0], node.anchor);
   const from = header.offset + contentStart;
   const to = header.offset + node.range[1];
+  const empty = value === null ? emptiedLine(source, from, to) : undefined;
+  if (empty) {
+    return empty;
+  }
   if (source[from - 1] === ":") {
     insert = " " + insert;
   }

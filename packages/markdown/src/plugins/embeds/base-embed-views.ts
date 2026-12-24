@@ -10,6 +10,8 @@ export type OpenBaseTarget = (target: string, wiki: boolean) => void;
 export interface RenderEnv {
   doc: Document;
   open: OpenBaseTarget;
+  /** A date value's stored text as the reader's settings show it. */
+  formatDate(stored: string): string;
 }
 
 export const FILE_LINK_COLUMNS: ReadonlySet<string> = new Set([
@@ -166,6 +168,9 @@ export function renderCellValue(
     case "duration":
       wrapper.textContent = `${Math.round((cell.ms / 86_400_000) * 100) / 100}d`;
       return wrapper;
+    case "date":
+      wrapper.textContent = env.formatDate(cell.value);
+      return wrapper;
     default:
       wrapper.textContent = String(cell.value);
       return wrapper;
@@ -184,7 +189,10 @@ function renderListCellValue(
     } else {
       const pill = env.doc.createElement("span");
       pill.className = "multi-select-pill";
-      pill.textContent = cellToLabel(item, "");
+      pill.textContent =
+        item.kind === "date"
+          ? env.formatDate(item.value)
+          : cellToLabel(item, "");
       wrapper.append(pill);
     }
   }

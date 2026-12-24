@@ -13,6 +13,8 @@ import {
   type BaseViewConfig,
 } from "../../markdown/bases";
 import type { Resource } from "../resources/api";
+import { formatDateValue } from "../../markdown/properties/dates/value";
+import { datePreferences } from "../../webview/ui/date-preferences";
 import {
   FILE_LINK_COLUMNS,
   buildCardsView,
@@ -34,6 +36,8 @@ export interface BaseEmbedContext {
   wiki: boolean;
   resource: Resource;
   open: OpenBaseTarget;
+  /** How dates show; the system's way when not given. */
+  formatDate?: RenderEnv["formatDate"] | undefined;
 }
 
 function splitTargetSubpath(target: string): {
@@ -113,7 +117,10 @@ function mountInteractiveBase(
   ctx: BaseEmbedContext,
 ): void {
   const doc = embed.ownerDocument;
-  const env: RenderEnv = { doc, open: ctx.open };
+  const formatDate =
+    ctx.formatDate ??
+    ((stored: string) => formatDateValue(stored, datePreferences()));
+  const env: RenderEnv = { doc, open: ctx.open, formatDate };
   const warnings = dateTokenWarnings(doc, definition);
   let activeView: BaseViewConfig = {
     ...initialView,

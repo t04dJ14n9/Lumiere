@@ -331,7 +331,9 @@ Reference: the measured Obsidian 1.14.4 spec and `docs/properties-diff.md`.
 
 1. Text and typed values are immediately editable; no generic Edit button.
    Text has an Empty placeholder, numbers accept decimals, checkbox click/Space
-   writes a boolean, and native date/date-time controls are visible. Type icons
+   writes a boolean, and dates show as segments (never a browser date input):
+   type one through, step a part with Up and Down, pick from the calendar and
+   the time list, paste `2024-05-02`, and leave: one undo step. Type icons
    are text, binary, check-square, calendar, clock, list, tags and forward
    (aliases). Exact wikilinks show an internal link and a pencil to edit it.
    Confirm the layout in both light and dark themes and with a narrow panel.
@@ -400,7 +402,9 @@ Reference: the measured Obsidian 1.14.4 spec and `docs/properties-diff.md`.
     including `sources: []`: no stacked rows, source links, or id chips.
 
 Daily-note links are deferred because this editor has no daily-note plugin;
-per-note collapse (as in Obsidian) and native picker appearance are deliberate limits.
+per-note collapse (as in Obsidian) is a deliberate limit. In a real VS Code
+window, also close a tab with Ctrl/Cmd+W while a date field has focus (the
+value must be saved), and type a date with a Chinese input method.
 
 ### inlineTitle
 
@@ -1731,6 +1735,9 @@ Use the disposable fixture vault from Setup. These rows enumerate every generate
 | `vscodian.markdown.outline.expandMode` | `"accordion"` | accordion / all; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.properties.display` | `"visible"` | visible / hidden / source; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.properties.listPreviewCount` | `0` | number; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.properties.dateFormat` | `default` | one of eight formats; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.properties.firstDayOfWeek` | `default` | a weekday; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
+| `vscodian.markdown.properties.use24HourTime` | `default` | `on` or `off`; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.scratch.folder` | `"scratch"` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.plugins.templates.enabled` | `true` | boolean; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |
 | `vscodian.markdown.templates.folder` | `""` | string; change at workspace-folder scope, verify the owning plugin scenario, then reset the override. |

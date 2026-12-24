@@ -5,6 +5,9 @@ import {
   settablePropertyValue,
 } from "../../markdown/properties";
 import { propertyNode } from "../../markdown/properties/edits";
+import type { DatePreferences } from "../../markdown/properties/dates/preferences";
+import { datePreferences } from "../../webview/ui/date-preferences";
+import { dateFieldMarkup } from "./date-markup";
 import {
   propertyYamlDraft,
   propertyYamlSource,
@@ -41,6 +44,7 @@ interface PropertyRowOptions {
   raw: string | undefined;
   listPreviewCount: number;
   listExpanded: boolean;
+  dates: DatePreferences;
 }
 
 export function renderProperties(
@@ -51,6 +55,8 @@ export function renderProperties(
     allowEmpty?: boolean;
     listPreviewCount?: number;
     expandedLists?: ReadonlySet<string>;
+    /** How dates show; the system's way when not given. */
+    dates?: DatePreferences;
     inferredTypes?: PropertyTypes;
     /** The reader asked for the type's control although the value is not of it. */
     showsAssigned?(key: string, value: unknown): boolean;
@@ -68,10 +74,7 @@ export function renderProperties(
   if (properties?.error) {
     return `<div class="render-error">${escape(properties.error)}</div><pre>${escape(properties.raw)}</pre><button type="button" class="property-show-source" data-property-show-source>${escape(t("Show source"))}</button>`;
   }
-  const preview = clampPreview(
-    options.listPreviewCount ?? DEFAULT_LIST_PREVIEW_COUNT,
-  );
-  const expandedLists = options.expandedLists ?? new Set<string>();
+  const { preview, expandedLists, dates } = displayOptions(options);
   const {
     values = {},
     yaml,
@@ -97,10 +100,26 @@ export function renderProperties(
         ...ownYaml(yaml, key, value, !editable || !!custom),
         listPreviewCount: preview,
         listExpanded: expandedLists.has(key),
+        dates,
       });
     })
     .join("");
   return `<div class="properties metadata-container${options.collapsed ? " is-collapsed" : ""}"><div class="metadata-properties-heading" data-properties-heading tabindex="0" role="button" aria-expanded="${!options.collapsed}"><span class="metadata-collapse-indicator collapse-indicator collapse-icon">${propertyFlairIcon("collapse")}</span><span class="metadata-properties-title">${escape(t("Properties"))}</span></div><div class="metadata-content"${options.collapsed ? " hidden" : ""}><div class="metadata-properties">${rows}</div><button type="button" class="metadata-add-button text-icon-button" data-property-add>${propertyFlairIcon("plus")} ${escape(t("Add property"))}</button></div><p class="property-message" aria-live="polite"></p></div>`;
+}
+
+/** How values are shown, with what applies when nothing is said. */
+function displayOptions(options: {
+  listPreviewCount?: number;
+  expandedLists?: ReadonlySet<string>;
+  dates?: DatePreferences;
+}) {
+  return {
+    preview: clampPreview(
+      options.listPreviewCount ?? DEFAULT_LIST_PREVIEW_COUNT,
+    ),
+    expandedLists: options.expandedLists ?? new Set<string>(),
+    dates: options.dates ?? datePreferences(),
+  };
 }
 
 /** The property's YAML, read only for a row that may edit it as such. */
@@ -131,8 +150,21 @@ function rowKinds(
   const kind = inferPropertyKind(key, value, types);
   // Asked for every row: a value that changed ends its switch.
   const isSwitched = showsAssigned?.(key, value);
-  const isFitting = isSwitched || matchesPropertyKind(kind, value);
+  const isFitting = isSwitched || fitsControl(kind, value);
   return { kind, shown: isFitting ? kind : valuePropertyKind(value) };
+}
+
+/**
+ * Whether the type's control shows the value. As in Obsidian, a date stands
+ * in a date and time field (at midnight) and the other way (without its time).
+ */
+function fitsControl(kind: DisplayPropertyKind, value: unknown): boolean {
+  if (kind !== "date" && kind !== "datetime") {
+    return matchesPropertyKind(kind, value);
+  }
+  return (
+    matchesPropertyKind("date", value) || matchesPropertyKind("datetime", value)
+  );
 }
 
 function propertyBody(
@@ -166,7 +198,7 @@ function propertyRow(
   const { kind, shown } = options;
   const typeLabel = propertyKindLabel(kind);
   const typeName = shown === "list" ? "multitext" : shown;
-  const warning = mismatchWarning(kind, !matchesPropertyKind(kind, value));
+  const warning = mismatchWarning(kind, !fitsControl(kind, value));
   const body = propertyBody(key, value, options);
   const icon = propertyIcon(key, value, kind);
   return `<div class="property-row metadata-property" tabindex="0"${attr("data-property-row", key)}${attr("data-property-key", key)}><div class="metadata-property-key"${attr("data-property-label", key)}><button type="button" tabindex="-1" data-property-type${attr("title", typeLabel)}${attr("aria-label", t("Type of {0}: {1}", key, typeLabel))}><span class="metadata-property-icon">${icon}</span></button><input class="property-key metadata-property-key-input" tabindex="-1"${attr("data-property-name", key)}${attr("aria-label", t("Property name: {0}", key))}${attr("title", key)}${attr("value", key)}></div><div class="metadata-property-value"${attr("data-property-type", typeName)}>${body}</div>${warning}</div>`;
@@ -205,12 +237,16 @@ function editableValue(
     }
     return input;
   }
-  const inputType = {
-    number: "number",
-    date: "date",
-    datetime: "datetime-local",
-  }[kind];
-  return `<input${attr("type", inputType)}${attr("data-property-input", key)}${attr("data-property-kind", kind)}${attr("aria-label", key)}${attr("value", matchesPropertyKind(kind, value) ? text : "")} class="metadata-input-${kind}" tabindex="-1"${kind === "number" ? ' inputmode="decimal" step="any"' : ""}>`;
+  const shown = fitsControl(kind, value) ? text : "";
+  if (kind !== "number") {
+    return dateFieldMarkup({
+      key,
+      kind,
+      value: shown,
+      preferences: options.dates,
+    });
+  }
+  return `<input type="number"${attr("data-property-input", key)} data-property-kind="number"${attr("aria-label", key)}${attr("value", shown)} class="metadata-input-number" tabindex="-1" inputmode="decimal" step="any">`;
 }
 
 /** No value is neither checked nor unchecked, as in Obsidian. */

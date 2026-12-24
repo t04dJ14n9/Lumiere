@@ -17,7 +17,7 @@ test("a space before the time still reads as date and time, and shows in that co
   assert.equal(frontmatter(source)?.values?.at, "2024-01-01 10:00");
   assert.match(
     renderProperties(source),
-    /type="datetime-local" data-property-input="at"[^>]* value="2024-01-01 10:00"/,
+    /data-property-input="at" data-property-kind="datetime"[^>]* data-value="2024-01-01 10:00"/,
   );
 });
 

@@ -23,8 +23,10 @@ import {
 import {
   focusInput,
   inputText,
+  isDateField,
   isNativeInput,
   reportInputValidity,
+  setInputEditable,
   setInputText,
   setInputValidity,
 } from "./value-input";
@@ -68,11 +70,7 @@ export class PropertyField {
       this.captureBaseline(options.source);
     }
     this.original = inputText(options.input);
-    if (isNativeInput(options.input)) {
-      options.input.disabled = !options.editor;
-    } else {
-      options.input.contentEditable = String(!!options.editor);
-    }
+    setInputEditable(options.input, !!options.editor);
     this.registerEvents();
     this.registerLink();
   }
@@ -295,7 +293,8 @@ export class PropertyField {
       }
     });
     this.input.addEventListener("paste", (event) => {
-      if (!isNativeInput(this.input)) {
+      // A date field takes a paste as a whole value itself.
+      if (!isNativeInput(this.input) && !isDateField(this.input)) {
         event.preventDefault();
         // Keep arbitrary clipboard markup out of the property DOM.
         this.input.ownerDocument.execCommand(

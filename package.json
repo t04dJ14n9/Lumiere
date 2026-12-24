@@ -3848,6 +3848,50 @@
             "description": "%config.vscodian.markdown.properties.listPreviewCount.description%",
             "scope": "resource",
             "order": 2
+          },
+          "vscodian.markdown.properties.dateFormat": {
+            "enum": [
+              "default",
+              "YYYY-MM-DD",
+              "YYYY.MM.DD",
+              "YYYY/M/D",
+              "M/D/YYYY",
+              "D/M/YYYY",
+              "DD/MM/YYYY",
+              "DD.MM.YYYY",
+              "DD-MM-YYYY"
+            ],
+            "default": "default",
+            "description": "%config.vscodian.markdown.properties.dateFormat.description%",
+            "scope": "resource",
+            "order": 3
+          },
+          "vscodian.markdown.properties.firstDayOfWeek": {
+            "enum": [
+              "default",
+              "sunday",
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday"
+            ],
+            "default": "default",
+            "description": "%config.vscodian.markdown.properties.firstDayOfWeek.description%",
+            "scope": "resource",
+            "order": 4
+          },
+          "vscodian.markdown.properties.use24HourTime": {
+            "enum": [
+              "default",
+              "on",
+              "off"
+            ],
+            "default": "default",
+            "description": "%config.vscodian.markdown.properties.use24HourTime.description%",
+            "scope": "resource",
+            "order": 5
           }
         }
       },

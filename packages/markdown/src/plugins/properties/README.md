@@ -38,7 +38,21 @@ warning; a click on the warning switches the row to the type's control. An empty
 property with no assigned type takes the kind the same name has in other
 notes; the host sends those kinds apart from the types and never stores them.
 As in Obsidian, a string reads as a date only when the calendar has that day,
-and its time may follow a `T` or a space; editing it writes the `T` form. Collapse is remembered per note and
+and its time may follow a `T` or a space; editing it writes the `T` form. A
+date stands in a date and time field, and the other way round, unchanged until
+edited.
+
+A date or date and time is a field of segments, as in Obsidian 1.16.2
+(`date-field.ts`): the sheet's markup draws its text (`date-markup.ts`), and
+the rules (typing, stepping, paste, what leaving writes) are pure
+(`markdown/properties/dates/`). Digits fill a segment and move on, Up and Down
+step it, Ctrl/Cmd+A takes the whole date, Copy gives the stored form and Paste
+replaces the value; Ctrl/Cmd with an arrow, Home or End does nothing. It is
+written once, on leaving, as `2024-05-02` or
+`2024-05-02T09:07:00`; a save while it has focus takes a finished value and
+leaves a half-typed one. A press on a date part opens a calendar, one on a
+time part the hours and minutes, and Alt+Down moves the keyboard into the
+calendar; their code loads when first opened. Collapse is remembered per note and
 shared by that note's panels. New rows remain drafts until their names are
 accepted.
 Before the sheet exists (the Properties chunk loads after the editor's first
@@ -117,7 +131,14 @@ note opens.
 - `chip-values.ts`: occurrence matching against a concurrently changed list.
 - `selection.ts`: row selection and structured clipboard payloads.
 - `order.ts`: sorting, row drag ordering and cancellation.
-- `value-input.ts`: native/contenteditable text, validity and selection operations.
+- `value-input.ts`: native, contenteditable and date field text, validity and selection operations.
+- `date-markup.ts`: a date field's segments as the sheet draws them.
+- `date-field.ts`: its focus, keys, pointer and saving.
+- `date-field-text.ts`: its typing, input method and clipboard.
+- `date-popup.ts`, `date-popup.css`: where a popup stands and when it closes.
+- `date-calendar.ts`, `date-times.ts`, `date-popup-dom.ts`: the calendar, the time list and their elements.
+- `date-settings.ts`: the date settings, answered to Bases, redrawn on change.
+- `date-alignment.test.ts`: a date starts where other values do.
 - `clipboard-values.ts`: bounded, validated YAML clipboard mapping parsing.
 - `parity.test.ts`: regressions demonstrated failing on the starting implementation.
 - `rules.test.ts`: name/type/menu/tab/tag/clipboard pure rules.
@@ -162,7 +183,13 @@ the refusal is visible in Source mode and with the sheet hidden too.
 Such a note's sheet shows the error, the YAML and a Show source button, which
 opens the note in VS Code's text editor.
 Settings are `vscodian.markdown.properties.display`
-(`visible`, `hidden`, `source`) and `vscodian.markdown.plugins.properties.enabled`.
+(`visible`, `hidden`, `source`), `properties.listPreviewCount`,
+`properties.dateFormat` (`default` or one of eight formats),
+`properties.firstDayOfWeek`, `properties.use24HourTime` (`default`, `on`,
+`off`) and `vscodian.markdown.plugins.properties.enabled`. `default` follows
+the system's locale as the page sees it, and words VS Code's display language.
+The webview answers `properties/datePreferences`, which Bases asks to show its
+dates.
 
 ## Limits and differences from Obsidian
 
@@ -186,7 +213,12 @@ property leaves a blank line where the fence was when the body opens with a
 `---` block, so that block stays body text rather than becoming the properties;
 Add File Property can temporarily show the sheet when properties are hidden.
 Collapse state is kept in the VS Code workspace's storage, so it is not shared
-with unrelated workspaces. Native picker appearance depends on Chromium, OS and locale. Heading/add markup includes Obsidian class aliases (`metadata-properties-title`, `collapse-indicator collapse-icon`, `metadata-add-button`) and a lucide-plus add control. Unfocused text values clamp to three lines, as in Obsidian 1.14.4; focus expands them with scroll. Any value (text, list, JSON or YAML, shown or being edited) is at most 140px tall and scrolls past that, where Obsidian lets focused text reach 300px and lists grow without a limit. The sheet uses 0.875em metadata type in 22px lines, so every single-line row is 30px and names, icons and values share a baseline; 8px top padding, 2rem bottom margin, 2px row gap. All rows are one grid, so the name column is as wide as the longest name (at most 16em or 40%), where Obsidian's is a fixed width. Hover fills the value and editing puts one ring round it, where Obsidian rings the row. Value inputs and links keep Obsidian's `--metadata-input-padding` (4px 8px); as in Obsidian, only tags are pills (`--tag-color` and `--tag-background`, the colours of tags in the text), and the items of any other list are plain values with an ×; both keep `.multi-select-pill`'s focus ring via `::after`. Names and placeholders are the text colour at 72%, because VS Code's light theme gives `descriptionForeground` the text's own colour. JSON and YAML, shown or edited, are one box (`.mod-unknown`, `.property-code`) in the code font and code block colours: a coloured copy under a textarea with transparent text, scrolled by the box (`code-box.ts`), so opening the editor moves nothing and the caret lands where the reader pressed. A draft that is refused stays, says why under its box and puts the caret where the JSON breaks; the reason follows the typing until the draft is valid, and another property may be edited meanwhile. Daily
+with unrelated workspaces. A date property has no Open daily note button, and a
+base's table cells are not editable, so they show dates as text. Unlike
+Obsidian, a stored value that only contains a date (`2024/5/2`, `due
+2024-05-02`) is text with a warning, not that date; a paste with some
+separators left out is refused unless all are; and a quoted stored date keeps
+its quotes when edited. Heading/add markup includes Obsidian class aliases (`metadata-properties-title`, `collapse-indicator collapse-icon`, `metadata-add-button`) and a lucide-plus add control. Unfocused text values clamp to three lines, as in Obsidian 1.14.4; focus expands them with scroll. Any value (text, list, JSON or YAML, shown or being edited) is at most 140px tall and scrolls past that, where Obsidian lets focused text reach 300px and lists grow without a limit. The sheet uses 0.875em metadata type in 22px lines, so every single-line row is 30px and names, icons and values share a baseline; 8px top padding, 2rem bottom margin, 2px row gap. All rows are one grid, so the name column is as wide as the longest name (at most 16em or 40%), where Obsidian's is a fixed width. Hover fills the value and editing puts one ring round it, where Obsidian rings the row. Value inputs and links keep Obsidian's `--metadata-input-padding` (4px 8px); as in Obsidian, only tags are pills (`--tag-color` and `--tag-background`, the colours of tags in the text), and the items of any other list are plain values with an ×; both keep `.multi-select-pill`'s focus ring via `::after`. Names and placeholders are the text colour at 72%, because VS Code's light theme gives `descriptionForeground` the text's own colour. JSON and YAML, shown or edited, are one box (`.mod-unknown`, `.property-code`) in the code font and code block colours: a coloured copy under a textarea with transparent text, scrolled by the box (`code-box.ts`), so opening the editor moves nothing and the caret lands where the reader pressed. A draft that is refused stays, says why under its box and puts the caret where the JSON breaks; the reason follows the typing until the draft is valid, and another property may be edited meanwhile. Daily
 note links are not provided because the editor has no daily-note capability.
 VSCodian shows objects and lists containing objects as pretty-printed
 JSON, where Obsidian shows Unknown. Focus or click the value to edit. Enter

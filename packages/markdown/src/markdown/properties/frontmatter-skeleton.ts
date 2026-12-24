@@ -316,8 +316,12 @@ function chip(text: string, kind: "list" | "tags" | "aliases"): string {
   return `<span class="property-chip multi-select-pill"><span class="multi-select-pill-content">${content}</span><span class="multi-select-pill-remove-button">×</span></span>`;
 }
 
-const field = (type: string, extra: string) =>
-  `<input type="${type}" class="metadata-input-${type === "datetime-local" ? "datetime" : type}" data-property-input="" tabindex="-1" readonly ${extra}>`;
+/**
+ * A date's box, left blank: how it reads depends on the reader's locale and
+ * settings, and asking Intl for them is work the first paint need not do.
+ */
+const dateField = (kind: "date" | "datetime", value: string) =>
+  `<span class="metadata-input-${kind} date-field" data-value="${escape(value)}"></span>`;
 
 function valueMarkup(value: SkeletonValue): string {
   switch (value.type) {
@@ -326,14 +330,10 @@ function valueMarkup(value: SkeletonValue): string {
     case "link":
       return `<span class="metadata-link"><a class="internal-link">${escape(value.label)}</a></span>`;
     case "number":
-      return field(
-        "number",
-        `inputmode="decimal" step="any" value="${value.text}"`,
-      );
+      return `<input type="number" class="metadata-input-number" data-property-input="" tabindex="-1" readonly inputmode="decimal" step="any" value="${value.text}">`;
     case "date":
-      return field("date", `value="${escape(value.text)}"`);
     case "datetime":
-      return field("datetime-local", `value="${escape(value.text)}"`);
+      return dateField(value.type, value.text);
     case "checkbox":
       return `<input type="checkbox" class="metadata-input-checkbox" tabindex="-1" disabled${value.checked ? " checked" : ""}>`;
     case "list": {

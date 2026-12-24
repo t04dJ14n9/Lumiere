@@ -175,15 +175,18 @@
   .property-row:hover .metadata-property-key {
     color: var(--property-foreground);
   }
-  .property-row:hover .metadata-property-value {
+  .property-row:hover .metadata-property-value:not(:has(.date-field)) {
     background: var(--property-hover-fill);
     outline: 1px dashed var(--vscode-contrastActiveBorder, transparent);
     outline-offset: -1px;
   }
 }
-/* One ring, on what is being edited. */
+/* One ring, on what is being edited; a date shows its segment alone. */
 .metadata-property-value:has(
-  :is(input:not([type="checkbox"]), [contenteditable="true"]):focus
+  :is(
+    input:not([type="checkbox"]),
+    [contenteditable="true"]:not(.date-segment)
+  ):focus
 ),
 .metadata-property-value .property-code:focus-within {
   box-shadow: inset 0 0 0 1px var(--property-focus);
@@ -218,36 +221,59 @@
   display: block;
   height: var(--property-row);
 }
-/* A date is as wide as its text, so the picker's button sits beside it. */
-.metadata-property-value input.metadata-input-date[data-property-input],
-.metadata-property-value input.metadata-input-datetime[data-property-input] {
-  width: auto;
-  max-width: 100%;
-}
-.metadata-property-value input::-webkit-datetime-edit,
-.metadata-property-value input::-webkit-datetime-edit-fields-wrapper,
-.metadata-property-value input::-webkit-datetime-edit-month-field,
-.metadata-property-value input::-webkit-datetime-edit-day-field {
-  padding-inline: 0;
-}
-.metadata-property-value input::-webkit-calendar-picker-indicator {
-  opacity: 0.6;
-}
-.property-row:focus-within input::-webkit-calendar-picker-indicator {
-  opacity: 1;
-}
-@media (hover: hover) {
-  .property-row:hover input::-webkit-calendar-picker-indicator {
-    opacity: 1;
-  }
-}
 /*
- * WebKit on the iPad centres a date's value in its field, far from the
- * other values; they all start at the left, as in Obsidian.
+ * A date is its segments as text (date-field.ts): no box of its own, the
+ * focused segment highlighted and no caret, as in Obsidian.
  */
-.metadata-property-value
-  input[data-property-input]::-webkit-date-and-time-value {
-  text-align: start;
+.date-field {
+  display: inline-block;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  white-space: pre-wrap;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+  --property-faint: color-mix(
+    in srgb,
+    var(--property-foreground) 55%,
+    var(--property-background)
+  );
+}
+.date-segment {
+  white-space: pre;
+  outline: 0 solid var(--vscode-contrastActiveBorder, transparent);
+  caret-color: transparent;
+}
+.date-segment::selection {
+  background: transparent;
+}
+.date-separator,
+.date-segment.is-placeholder,
+.date-unfilled {
+  --date-ink: var(--property-faint);
+  color: var(--date-ink);
+}
+.date-segment:focus,
+.date-field.is-all-selected :is(.date-segment, .date-separator) {
+  background: var(--vscode-editor-selectionBackground, #65529266);
+  /* Only high contrast themes give the highlight a text colour of its own. */
+  color: var(
+    --vscode-editor-selectionForeground,
+    var(--date-ink, currentColor)
+  );
+  outline-width: 1px;
+}
+.date-segment:focus .date-unfilled {
+  color: var(--vscode-editor-selectionForeground, var(--date-ink));
+}
+@media (forced-colors: active) {
+  .date-segment:focus,
+  .date-segment:focus .date-unfilled,
+  .date-field.is-all-selected :is(.date-segment, .date-separator) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 .metadata-property-value {
   position: relative;

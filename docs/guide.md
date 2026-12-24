@@ -24,7 +24,8 @@ The recordings below were made with Lumière, before the extension became VSCodi
   Mermaid diagrams (following the VS Code theme), and code blocks with syntax
   highlighting and a Copy button.
 - **Properties.** An editor for a note's front matter with typed fields:
-  text, list, number, checkbox, date, date and time, tags and aliases.
+  text, list, number, checkbox, date, date and time, tags and aliases. Dates
+  are typed part by part or picked from a calendar, in the format you choose.
 - **Obsidian's editing keys.** While a note has focus, Ctrl/Cmd+B, I, K
   (insert link), `/` (comment), L (checklist) and `;` (add property) do what
   they do in Obsidian; in Cursor, K and L open its Edit and Chat instead.

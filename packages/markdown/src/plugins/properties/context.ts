@@ -1,4 +1,5 @@
 import type { PropertyEdit, PropertyValue } from "../../markdown/properties";
+import type { DatePreferences } from "../../markdown/properties/dates/preferences";
 import type {
   PropertyKind,
   PropertyTypes,
@@ -61,6 +62,8 @@ export interface PropertyContext {
   ): string | undefined;
   /** Bind plugin renderers after a reconcile. Presentation only. */
   bindRenderedProperties?(root: HTMLElement): void;
+  /** How dates show: the reader's `properties.dateFormat` and its kin. */
+  datePreferences?(): DatePreferences;
   /** `vscodian.markdown.properties.listPreviewCount` (default 3). */
   listPreviewCount?(): number;
   /** Session-expanded list property keys (tags/aliases/…). */

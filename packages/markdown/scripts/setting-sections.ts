@@ -44,7 +44,16 @@ const SETTING_SECTIONS: readonly (readonly [string, readonly string[]])[] = [
       "obsidianCompat.configFolder",
     ],
   ],
-  ["Properties", ["properties.display", "properties.listPreviewCount"]],
+  [
+    "Properties",
+    [
+      "properties.display",
+      "properties.listPreviewCount",
+      "properties.dateFormat",
+      "properties.firstDayOfWeek",
+      "properties.use24HourTime",
+    ],
+  ],
   [
     "Lists and formatting",
     [

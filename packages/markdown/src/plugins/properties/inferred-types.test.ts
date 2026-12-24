@@ -29,7 +29,7 @@ test("only an empty property with no assigned type takes the vault's kind", () =
       },
     },
   );
-  assert.match(html, /type="date" data-property-input="Due"/);
+  assert.match(html, /data-property-input="Due" data-property-kind="date"/);
   assert.match(html, /data-property-kind="text">soon</);
   assert.match(html, /type="number" data-property-input="at"/);
   assert.match(html, /data-property-list="tags"/);

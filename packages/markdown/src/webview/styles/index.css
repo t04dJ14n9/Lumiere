@@ -12,6 +12,7 @@
 @import "../../plugins/editor/snapshot.css";
 @import "../../plugins/markers/markers.css";
 @import "../../plugins/properties/properties.css";
+@import "../../plugins/properties/date-popup.css";
 @import "../../plugins/inlineTitle/inlineTitle.css";
 @import "../../plugins/links/links.css";
 @import "../../plugins/onlineVideos/onlineVideos.css";

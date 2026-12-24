@@ -42,7 +42,10 @@ function navigateRow(event: KeyboardEvent, options: RowNavigation): boolean {
   )!;
   const input = row.querySelector<HTMLInputElement>("[data-property-name]")!;
   const platform = row.ownerDocument.defaultView?.navigator.platform;
-  const action = rowKeyAction(event, vim, platform);
+  // As in Obsidian, Space on a date's row goes to the date too.
+  const isDateRow =
+    event.key === " " && !!row.querySelector("[data-date-field]");
+  const action = isDateRow ? "value" : rowKeyAction(event, vim, platform);
   if (!action) {
     return false;
   }

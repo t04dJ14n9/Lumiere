@@ -24,6 +24,7 @@ import type { PropertyContext } from "./context";
 import { createPropertyRenderers } from "./renderers";
 import { registerPropertyFolding } from "./folding";
 import { propertyPaste } from "./paste";
+import { registerDateSettings } from "./date-settings";
 import type {} from "./renderers";
 import type { PropertyKind } from "../../markdown/properties/types";
 
@@ -79,6 +80,7 @@ export const propertiesWebview: Plugin<Infer<typeof config>> = {
       }),
       settings.display,
     );
+    const showDates = registerDateSettings(ctx, settings, presentation);
     refreshRenderers = () => {
       // Teardown can unregister a renderer after this context has stopped.
       if (!ctx.isLive) {
@@ -89,6 +91,7 @@ export const propertiesWebview: Plugin<Infer<typeof config>> = {
     };
     registerConfiguration(ctx, presentation, (next) => {
       previewCount = listPreviewCount(next.listPreviewCount);
+      showDates(next);
     });
     registerEmptySheet(ctx, presentation);
     ctx.effect(() => {
@@ -229,6 +232,7 @@ function createSheetContext(
     },
     source: "current",
     propertyEditor: editing.editor("current"),
+    datePreferences: () => ctx.bail("properties/datePreferences")!,
     listPreviewCount: listUi.listPreviewCount,
     expandedLists: listUi.expandedLists,
     expandList: listUi.expandList,

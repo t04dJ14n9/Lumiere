@@ -47,6 +47,9 @@ caret in the block, or its Edit button, shows the source. A block inside an
 embedded note names that note as `this`. Leading tabs read as four spaces each,
 as Obsidian reads them, since YAML refuses tab indentation.
 
+Date values, in cells, headings, cards and lists, show as the reader's
+Properties date settings say, without seconds (`date-display.ts`).
+
 A block embed (`![[Note#^id]]`) shows the block as Obsidian scopes it
 (`src/markdown/metadata/block-extract.ts`): an id on a list item shows that
 item with its bullet and children, an id inside a quote or callout shows the
@@ -158,6 +161,7 @@ read past.
 - `html-embed-block.ts`: a fenced `html-embed` block that names a file into the embed placeholder.
 - `base-embed.ts`: renders an embedded `.base` file's selected view (table, cards or list).
 - `base-embed-views.ts`: the cards and list views, cell values and note links for base embeds.
+- `date-display.ts`: a base date as the reader's settings show it.
 - `base-mount.ts`: loads the Bases runtime (`base-embed.ts`) with the first base shown, so notes with no base never download it; `base-embed-lazy.test.ts`. Also draws a fenced `base` block, with the vault's notes and its note as `this`.
 - `base-block.ts`: the Live Preview block and `render/fence` listener for fenced `base` blocks; `test/unit/embeds/base-block.test.ts`.
 - `webm.ts`: WebM parsing/recovery exports.

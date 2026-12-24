@@ -146,7 +146,10 @@ test("a mismatched value stays visible in its own control under the type's icon 
   const switched = renderProperties(source, types, {
     showsAssigned: (key) => key === "due" || key === "flag",
   });
-  assert.match(switched, /type="date" data-property-input="due"[^>]* value=""/);
+  assert.match(
+    switched,
+    /data-property-input="due" data-property-kind="date"[^>]* data-value=""/,
+  );
   assert.match(switched, /type="checkbox" data-property="flag"/);
   assert.doesNotMatch(switched, /data-property="flag"[^>]* checked/);
   assert.match(switched, /Type mismatch, expected Date/);
@@ -228,11 +231,11 @@ test("top-level !!timestamp date scalars render editable Date controls", () => {
   );
   assert.match(
     html,
-    /type="date"[^>]*data-property-input="created"[^>]*value="2026-10-15"|data-property-input="created"[^>]*type="date"[^>]*value="2026-10-15"/,
+    /data-property-input="created" data-property-kind="date"[^>]* data-value="2026-10-15"/,
   );
   assert.match(
     html,
-    /type="datetime-local"[^>]*data-property-input="updated"[^>]*value="2026-10-15T14:30"|data-property-input="updated"[^>]*type="datetime-local"[^>]*value="2026-10-15T14:30"/,
+    /data-property-input="updated" data-property-kind="datetime"[^>]* data-value="2026-10-15T14:30"/,
   );
   assert.doesNotMatch(html, /data-property-key="created"[\s\S]*Source mode/);
   assert.doesNotMatch(html, /data-property-key="updated"[\s\S]*Source mode/);
@@ -244,13 +247,13 @@ test("!!timestamp with +08:00 or Z keeps wall-clock in datetime-local value", ()
   );
   assert.match(
     html,
-    /data-property-input="local"[^>]*value="2026-10-15T14:30"|value="2026-10-15T14:30"[^>]*data-property-input="local"/,
+    /data-property-input="local"[^>]* data-value="2026-10-15T14:30"/,
   );
   assert.match(
     html,
-    /data-property-input="utc"[^>]*value="2026-10-15T14:30"|value="2026-10-15T14:30"[^>]*data-property-input="utc"/,
+    /data-property-input="utc"[^>]* data-value="2026-10-15T14:30"/,
   );
-  assert.doesNotMatch(html, /value="2026-10-15T06:30"/);
+  assert.doesNotMatch(html, /data-value="2026-10-15T06:30"/);
 });
 
 test("maps with nested !!timestamp do not fall back to Source mode when Date is settable", () => {

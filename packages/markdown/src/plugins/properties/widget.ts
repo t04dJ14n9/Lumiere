@@ -45,6 +45,7 @@ export class PropertyWidget extends WidgetType {
   /** What the cached markup and height were made for. */
   private cachedTypes?: unknown;
   private cachedInferred?: unknown;
+  private cachedDates?: unknown;
   private cachedCollapsed = false;
 
   constructor(
@@ -187,9 +188,11 @@ export class PropertyWidget extends WidgetType {
     const editor = this.context.propertyEditor;
     const types = editor?.types?.();
     const inferred = editor?.inferredTypes?.();
+    const dates = this.context.datePreferences?.();
     const collapsed = editor?.collapsed?.() ?? false;
     if (
       types !== this.cachedTypes ||
+      dates !== this.cachedDates ||
       inferred !== this.cachedInferred ||
       collapsed !== this.cachedCollapsed
     ) {
@@ -197,6 +200,7 @@ export class PropertyWidget extends WidgetType {
       delete this.cachedHeight;
       this.cachedTypes = types;
       this.cachedInferred = inferred;
+      this.cachedDates = dates;
       this.cachedCollapsed = collapsed;
     }
   }

@@ -11,7 +11,7 @@ import { prepareImageActions, type EmbedPasses } from "./pass-images";
 import { IMAGE_EMBED, mountImageEmbedActions } from "./embed-actions";
 import { EmbedBudget } from "./budget";
 import { embeddedNote, RefusedEmbed, withNoteTitle } from "./note";
-import { mountBaseEmbed } from "./base-mount";
+import { mountBaseEmbed, type BaseDates } from "./base-mount";
 import { mountPdfEmbed } from "./pdf-embed";
 import { mountHtmlCard } from "./html-embed";
 import { EmbedLives } from "./embed-lives";
@@ -21,7 +21,7 @@ import { t } from "@workshop/l10n";
 import { withHtmlMedia } from "./html-media";
 import { embedIsWiki } from "./embed-wiki";
 
-interface EmbedOptions {
+interface EmbedOptions extends BaseDates {
   pass: RenderPass;
   render: RenderService;
   resources: Resources;
@@ -232,13 +232,13 @@ class EmbedPass implements PassEmbeds {
       await this.showNote(node, target, resource);
     } else if (resource.kind === "base") {
       await mountBaseEmbed({
+        ...this.options,
         node,
         target,
         resource,
         wiki,
         signal: this.lives.signal(node),
         isActive: () => this.isActive,
-        open: (href, isWiki) => this.options.open(href, isWiki),
       });
     } else if (resource.kind === "html") {
       this.showHtml(node, target, wiki);

@@ -25,12 +25,13 @@ const strip = (html: string) =>
     .trim();
 
 function valueShown(value: string): string {
-  const input =
-    /<input[^>]*type="(number|date|datetime-local)"[^>]*value="([^"]*)"/.exec(
-      value,
-    );
+  const input = /<input[^>]*type="number"[^>]*value="([^"]*)"/.exec(value);
   if (input) {
-    return input[2]!;
+    return input[1]!;
+  }
+  const date = /class="[^"]*date-field"[^>]*data-value="([^"]*)"/.exec(value);
+  if (date) {
+    return date[1]!;
   }
   if (/type="checkbox"/.test(value)) {
     return /\bchecked\b/.test(value) ? "checked" : "unchecked";

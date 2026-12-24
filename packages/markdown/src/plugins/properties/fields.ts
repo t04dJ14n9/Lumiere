@@ -8,6 +8,8 @@ import type { PropertyContext } from "./context";
 import { focusInput } from "./value-input";
 import type { PropertyEditor } from "./control-edits";
 import { PropertyField } from "./field-draft";
+import { bindDateField } from "./date-field";
+import { datePreferences } from "../../webview/ui/date-preferences";
 import { isScrollbarPress } from "./row-click";
 import { highlightData, paintCode } from "./code-box";
 
@@ -44,6 +46,12 @@ export function bindPropertyFields(
           bindJsonDisplay(input, container, source, editor);
         }
         return;
+      }
+      if (input.dataset.dateField !== undefined) {
+        bindDateField(input, {
+          preferences: () => context.datePreferences?.() ?? datePreferences(),
+          isReadOnly: () => editor?.isReadOnly?.() ?? !editor,
+        });
       }
       new PropertyField({
         container,
