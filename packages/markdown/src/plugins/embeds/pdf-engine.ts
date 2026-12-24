@@ -4,7 +4,11 @@
  * (`pdf-documents.ts` shares each among the embeds of one file).
  */
 import type { LocalEngine } from "@embedpdf/engine";
-import type { OpenedPdf, RenderedPdfPage } from "./pdf-documents";
+import {
+  OutsidePageError,
+  type OpenedPdf,
+  type RenderedPdfPage,
+} from "./pdf-documents";
 import { boxArea, type PdfBox } from "./pdf-subpath";
 import { t } from "@workshop/l10n";
 
@@ -123,7 +127,7 @@ async function renderBox(
   const layout = pages[page - 1];
   const area = layout && boxArea(box, layout);
   if (!layout || !area) {
-    throw new Error(t("This part of the page is not in the PDF"));
+    throw new OutsidePageError(t("This part of the page is not in the PDF"));
   }
   const turned = layout.rotation === 90 || layout.rotation === 270;
   // The picture's height over its width, as the page is turned.

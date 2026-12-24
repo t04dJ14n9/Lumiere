@@ -115,6 +115,12 @@ export function pdfFilename(target: string): string {
   }
 }
 
+/** A box's height over its width, as written: the page's turn swaps them. */
+export function boxRatio({ kind, numbers }: PdfBox): number {
+  const [a, b, c, d] = numbers;
+  return kind === "rect" ? Math.abs((d - b) / (c - a)) : d / c;
+}
+
 /** What a page's layout says about where its boxes are. */
 export interface BoxLayout {
   readonly pdfCropBox: {

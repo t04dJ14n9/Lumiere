@@ -31,6 +31,9 @@ export interface RenderedPdfPage {
   readonly rgba: Uint8ClampedArray;
 }
 
+/** A box that has nothing of the PDF in it: the link's mistake, not the file's. */
+export class OutsidePageError extends Error {}
+
 /** A PDF open in the engine, as embeds use it. */
 export interface OpenedPdf {
   readonly pageCount: number;

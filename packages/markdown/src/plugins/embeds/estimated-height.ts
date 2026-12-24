@@ -3,7 +3,7 @@ import { mediaKind } from "../../shared/media-kinds";
 import { embedsNote } from "./clicks";
 import { embedsHtml } from "./html-embed-source";
 import { writtenHeight, writtenWidth } from "./image-size";
-import { parsePdfEmbedSubpath } from "./pdf-subpath";
+import { boxRatio, parsePdfEmbedSubpath } from "./pdf-subpath";
 
 /**
  * CodeMirror sizes a block widget from `estimatedHeight` until it measures
@@ -51,7 +51,8 @@ const BOX_WIDTH = 700;
 function pdfBoxHeight(source: string): number | undefined {
   const target =
     /^!\[\[([^\]|]*)/u.exec(source)?.[1] ??
-    /^!\[[^\]]*\]\(\s*<?([^)>\s]*)/u.exec(source)?.[1];
+    /^!\[[^\]]*\]\(\s*<([^>]*)/u.exec(source)?.[1] ??
+    /^!\[[^\]]*\]\(\s*([^)\s]*)/u.exec(source)?.[1];
   if (!target || !/\.pdf#/iu.test(target)) {
     return undefined;
   }
@@ -59,12 +60,9 @@ function pdfBoxHeight(source: string): number | undefined {
   if (!box) {
     return undefined;
   }
-  const [a, b, c, d] = box.numbers;
-  const ratio =
-    box.kind === "rect" ? Math.abs((d - b) / (c - a)) : d / Math.abs(c);
   const shown = width ?? writtenWidth(source) ?? BOX_WIDTH;
   // A turned page swaps the sides, and a narrow box is very tall: capped.
-  return Math.min(2000, Math.round(shown * ratio));
+  return Math.min(2000, Math.round(shown * boxRatio(box)));
 }
 
 /** Painted heights for note embeds, keyed by Markdown source. */

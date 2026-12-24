@@ -315,9 +315,10 @@ With `page=` and `rect=left,bottom,right,top` (PDF++'s: the PDF's own
 coordinates, y up) or `viewrect=left,top,width,height` (VSCodian PDF's: from
 the page's top left), the embed is a picture of that box, turned as the page
 is, as wide as `width=`, `|300` or the note's line, drawn at the screen's
-pixel ratio and again when it gets much wider. A click does nothing, as on an
-image; a double-click, or the Open PDF button shown on hover, opens the PDF at
-the box; the block's Edit button or the caret shows its source. It is drawn on
+pixel ratio and again when a wider note or a zoom needs many more pixels. A
+click does nothing, as on an image; a double-click, or the Open PDF button shown
+on hover (below a small picture), opens the PDF at the box; a box off its page
+says so and keeps the button; the block's Edit button or the caret shows its source. It is drawn on
 white paper in every theme, as the page embed is (`vscodian.pdf.pageColors` is
 the PDF viewer's alone). `annotation=` in such a link is not followed: the box
 written is drawn. Unlike PDF++, a box cannot be resized with the image keys.

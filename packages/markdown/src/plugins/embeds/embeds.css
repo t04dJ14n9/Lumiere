@@ -748,16 +748,39 @@ button.multi-select-pill {
   color: var(--accent);
   background: var(--vscode-editorWidget-background, #fff);
   font-size: 0.85em;
+  white-space: nowrap;
   cursor: pointer;
+}
+/* On a small picture, a line of text or a formula, it would hide it. */
+.pdf-crop-small .pdf-open-button {
+  z-index: 1;
+  top: 100%;
+  right: auto;
+  left: 0;
+}
+/* Where it is always shown, it takes its own room there. */
+@media (hover: none) {
+  .pdf-crop-small .pdf-open-button {
+    position: static;
+  }
+}
+/* The message of a box off its page has the button under it. */
+.pdf-crop.pdf-embed-error .pdf-open-button {
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
 }
 /* Only where a pointer can rest does the button wait for it. */
 @media (hover: hover) {
   .pdf-crop .pdf-open-button {
     opacity: 0;
+    /* Unseen, it must not take the click meant for the picture. */
+    pointer-events: none;
   }
   .pdf-crop:hover .pdf-open-button,
   .pdf-crop .pdf-open-button:focus-visible {
     opacity: 1;
+    pointer-events: auto;
   }
 }
 

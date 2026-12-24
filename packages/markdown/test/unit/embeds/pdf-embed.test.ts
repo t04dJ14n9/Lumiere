@@ -10,6 +10,7 @@ import {
   pdfFilename,
 } from "../../../src/plugins/embeds/pdf-subpath";
 import { openPdfInEngine } from "../../../src/plugins/embeds/pdf-engine";
+import { OutsidePageError } from "../../../src/plugins/embeds/pdf-documents";
 import { embedEstimatedHeight } from "../../../src/plugins/embeds/estimated-height";
 
 const require = createRequire(import.meta.url);
@@ -336,4 +337,25 @@ test("a box embed reserves a height from its box and width", () => {
     200 + chrome,
   );
   assert.equal(embedEstimatedHeight("![[a.pdf#page=1]]"), 48 + chrome);
+});
+
+test("an angle-bracket path with spaces reserves the box's own height", () => {
+  assert.equal(
+    embedEstimatedHeight("![a](<my paper.pdf#page=1&rect=0,0,200,100>)"),
+    embedEstimatedHeight("![[my paper.pdf#page=1&rect=0,0,200,100]]"),
+  );
+});
+
+test("a box off its page is told apart from a file that cannot be drawn", async () => {
+  const document = await openPdfInEngine(
+    turnedPdf(300, 400, 0),
+    wasmArrayBuffer,
+  );
+  try {
+    const box = { kind: "rect", numbers: [5000, 5000, 6000, 6000] } as const;
+    await assert.rejects(document.render(1, 300, 1, box), OutsidePageError);
+    await assert.rejects(document.render(99, 300, 1, box), OutsidePageError);
+  } finally {
+    await document.close();
+  }
 });
