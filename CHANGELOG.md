@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 (2026-12-25)
+
+- Markdown: the pictures on the extension's page show again where GitHub's
+  image server refuses them: they come from VSCodian's website now.
+
 ## 0.4.0 (2026-12-24)
 
 - PDF: every link in your notes that names a place in a PDF highlights it
