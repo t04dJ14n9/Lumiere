@@ -6,6 +6,9 @@
   "publisher": "t04dj14n9",
   "license": "MIT",
   "icon": "media/marketplace.png",
+  "vsce": {
+    "baseImagesUrl": "https://t04dj14n9.github.io/VSCodian"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/t04dJ14n9/VSCodian"

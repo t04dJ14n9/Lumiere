@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="media/icon.png" alt="Faceted white quartz crystal" width="100">
+  <img src="media/marketplace.png" alt="Faceted white quartz crystal" width="100">
 </p>
 
 <h1 align="center">VSCodian</h1>
