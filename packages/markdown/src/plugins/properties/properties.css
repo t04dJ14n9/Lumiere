@@ -654,7 +654,11 @@
   overflow-wrap: anywhere;
   cursor: text;
 }
-/* The colours and the textarea share one cell; the box scrolls them both. */
+/*
+ * The colours and the textarea share one cell; the box scrolls them both. The
+ * textarea's own text is transparent and its selection can be opaque, as the
+ * themes choose, so the coloured text lies on top and lets the pointer through.
+ */
 .metadata-property-value .property-code {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -665,6 +669,10 @@
 }
 .property-code > * {
   grid-area: 1 / 1;
+}
+.property-code-paint {
+  z-index: 1;
+  pointer-events: none;
 }
 .metadata-property-value .property-code > textarea.metadata-input-yaml {
   height: 0;
@@ -688,10 +696,8 @@
   overflow-wrap: inherit;
   box-shadow: none;
 }
-/* The selection's tint over the coloured text, which stays readable. */
 .property-code > textarea::selection {
   color: transparent;
-  background: color-mix(in srgb, var(--property-focus) 35%, transparent);
 }
 .metadata-property-value .property-code[data-property-invalid] {
   box-shadow: inset 0 0 0 1px var(--vscode-errorForeground, #e88);

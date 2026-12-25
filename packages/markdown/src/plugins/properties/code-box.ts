@@ -99,7 +99,7 @@ function codeTokens(text: string, kind: CodeKind): Token[] {
 }
 
 /**
- * The colouring under a code field, as code blocks colour it. A final empty
+ * The colouring over a code field, as code blocks colour it. A final empty
  * line gets a space, so it takes the height the textarea gives it.
  */
 export function highlightData(text: string, kind: CodeKind): string {
@@ -113,7 +113,7 @@ export function highlightData(text: string, kind: CodeKind): string {
   return !text || text.endsWith("\n") ? `${html} ` : html;
 }
 
-/** A code field: the colours, and on top the textarea that is edited. */
+/** A code field: the textarea that is edited, and on top its text in colours. */
 export function codeBox(
   textarea: string,
   text: string,

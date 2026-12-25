@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { withSheetWindow } from "../../../test/support/sheet-window";
 import { frontmatter, propertyChanges } from "../../markdown/properties";
 import { renderProperties } from "./sheet-html";
@@ -236,6 +237,59 @@ test("pressing the scrollbar of a long JSON value does not open its editor", () 
     assert.equal(press(205), false, "the scrollbar takes no focus");
     assert.equal(press(50), true, "the text does");
   });
+});
+
+test("dragging over a JSON value opens its editor with the same text selected", () => {
+  withSheetWindow((window) => {
+    const { display } = bindJsonProperty('---\nsources: [{id: "one"}]\n---\n');
+    const text = display.textContent ?? "";
+    const mouse = (type: string) =>
+      display.dispatchEvent(
+        new window.MouseEvent(type, { bubbles: true, cancelable: true }),
+      );
+    /** The text node that holds the character at `at`, and where in it. */
+    const nodeAt = (at: number): [Node, number] => {
+      const nodes = document.createTreeWalker(display, 4);
+      while (nodes.nextNode()) {
+        const { length } = nodes.currentNode as Text;
+        if (at <= length) {
+          return [nodes.currentNode, at];
+        }
+        at -= length;
+      }
+      throw new Error("past the text");
+    };
+    const drag = (from: number, to: number) => {
+      mouse("mousedown");
+      display.focus();
+      // The editor in its place would end the drag.
+      assert.equal(display.hidden, false);
+      document.getSelection()!.setBaseAndExtent(...nodeAt(from), ...nodeAt(to));
+      mouse("mouseup");
+      mouse("click");
+      const field = document.querySelector("textarea")!;
+      assert.equal(document.activeElement, field);
+      const { selectionStart, selectionEnd } = field;
+      field.blur();
+      return field.value.slice(selectionStart, selectionEnd);
+    };
+    const at = text.indexOf("one");
+    assert.equal(drag(at, at + 3), "one");
+    // From right to left too, and a plain press selects nothing.
+    assert.equal(drag(at + 3, at), "one");
+    assert.equal(drag(at, at), "");
+  });
+});
+
+test("selected JSON is read above the selection's colour, whatever the theme's", () => {
+  const css = readFileSync(
+    new URL("./properties.css", import.meta.url),
+    "utf8",
+  );
+  const rule = /\n\.property-code-paint \{([^}]*)\}/.exec(css)?.[1] ?? "";
+  // The coloured text lies over the textarea, whose selection may be opaque.
+  assert.match(rule, /z-index: 1;/);
+  assert.match(rule, /pointer-events: none;/);
 });
 
 test("editing a sibling in YAML keeps the exact integer from the source", () => {
