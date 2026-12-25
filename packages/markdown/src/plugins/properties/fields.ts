@@ -82,9 +82,10 @@ function bindJsonDisplay(
   editor: PropertyEditor,
 ): void {
   let input: HTMLTextAreaElement | undefined;
-  let pressed = 0;
+  let isPressed = false;
+  let selected: TextSpan = [0, 0];
   function open() {
-    if (display.hidden) {
+    if (display.hidden || isPressed) {
       return;
     }
     const key = display.dataset.propertyJson!;
@@ -110,17 +111,27 @@ function bindJsonDisplay(
     input.value = text;
     input.rows = Math.min(12, Math.max(3, text.split("\n").length));
     paintCode(input);
-    showCodeField(display, input, asJson ? pressed : 0);
-    pressed = 0;
+    showCodeField(display, input, asJson ? selected : [0, 0]);
+    selected = [0, 0];
   }
-  // Focus opens the editor in the display's place, which would end the drag.
   display.addEventListener("mousedown", (event) => {
     if (isScrollbarPress(event, display)) {
       event.preventDefault();
-    } else {
-      // Read before the focus this press brings hides the display.
-      pressed = textOffset(display, event.clientX, event.clientY);
+      return;
     }
+    if (event.button !== 0) {
+      return;
+    }
+    const caret = pressedOffset(display, event.clientX, event.clientY);
+    // The editor takes the display's place, which would end a drag that
+    // selects text: it opens when the button is let go, anywhere.
+    isPressed = true;
+    const release = () => {
+      isPressed = false;
+      selected = selectedSpan(display) ?? [caret, caret];
+      open();
+    };
+    display.ownerDocument.addEventListener("mouseup", release, { once: true });
   });
   display.addEventListener("focus", open);
   display.addEventListener("click", open);
@@ -146,11 +157,17 @@ function createCodeField(
   return input;
 }
 
-/** The field takes the display's place, scrolled alike, caret where pressed. */
+/** Where a piece of a text starts and ends. */
+type TextSpan = readonly [start: number, end: number];
+
+/**
+ * The field takes the display's place, scrolled alike, with the text selected
+ * that was, or the caret where it was pressed.
+ */
 function showCodeField(
   display: HTMLElement,
   input: HTMLTextAreaElement,
-  caret: number,
+  selected: TextSpan,
 ): void {
   const box = input.parentElement!;
   const { scrollTop } = display;
@@ -158,18 +175,42 @@ function showCodeField(
   input.hidden = false;
   box.scrollTop = scrollTop;
   focusInput(input, "start");
-  input.setSelectionRange(caret, caret);
+  input.setSelectionRange(...selected);
 }
 
 /** How many characters of the element's text come before the point. */
-function textOffset(element: HTMLElement, x: number, y: number): number {
+function pressedOffset(element: HTMLElement, x: number, y: number): number {
   const at = element.ownerDocument.caretRangeFromPoint?.(x, y);
-  if (!at || !element.contains(at.startContainer)) {
-    return 0;
+  return at && element.contains(at.startContainer)
+    ? textOffset(element, at.startContainer, at.startOffset)
+    : 0;
+}
+
+/** What is selected of the element's text; a drag can end outside it. */
+function selectedSpan(element: HTMLElement): TextSpan | undefined {
+  const selection = element.ownerDocument.getSelection();
+  if (!selection || selection.isCollapsed) {
+    return undefined;
   }
+  const range = selection.getRangeAt(0);
+  if (!range.intersectsNode(element)) {
+    return undefined;
+  }
+  const { startContainer, startOffset, endContainer, endOffset } = range;
+  return [
+    element.contains(startContainer)
+      ? textOffset(element, startContainer, startOffset)
+      : 0,
+    element.contains(endContainer)
+      ? textOffset(element, endContainer, endOffset)
+      : (element.textContent ?? "").length,
+  ];
+}
+
+function textOffset(element: HTMLElement, node: Node, offset: number): number {
   const before = element.ownerDocument.createRange();
   before.selectNodeContents(element);
-  before.setEnd(at.startContainer, at.startOffset);
+  before.setEnd(node, offset);
   return before.toString().length;
 }
 
