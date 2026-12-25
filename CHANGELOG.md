@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 (2026-12-25)
+
+- Markdown: in a property shown as code (`sources`, `generated` and other
+  nested values), selected text stays readable; in light themes it vanished.
+- Markdown: dragging over such a value selects its text, ready to be replaced.
+  Until now the first drag selected nothing.
+
 ## 0.4.1 (2026-12-25)
 
 - Markdown: the pictures on the extension's page show again where GitHub's
